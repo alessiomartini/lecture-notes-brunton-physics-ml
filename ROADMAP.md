@@ -34,5 +34,6 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-11-09: corretto bug del PDF scroll: il capitolo 1 partiva da eq. (1.4) perché il contatore di pagine di scroll.py era sfasato di una pagina (dopo la pagina \part); ora `first` è la prima pagina che inizia con "Chapter"/"Appendix".
 - 2026-11-09: installato deno; fotogrammi dei video 1-3 letti; corrette le formule del cap. 1 (pendolo, architettura, loss, vincoli KKT), aggiunti riferimenti al libro.
 - 2026-11-09: progetto avviato: repo, indice playlist, trascrizioni, cap. 1 (video 1-3) scritto e compilato.
