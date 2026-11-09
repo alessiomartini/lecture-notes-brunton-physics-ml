@@ -1,0 +1,12 @@
+build/
+.venv/
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store
+# Third-party material (copyright): kept only locally
+sources/transcripts/
+sources/video/
+sources/*.pdf
+*.mp4
+*.pdf

@@ -1,0 +1,89 @@
+\documentclass[12pt,oneside,openany]{book}
+\input{preamble}
+
+% Compile only some chapters while working on them, e.g.:
+% \includeonly{chapters/ch01-big-picture}
+
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries Physics Informed Machine Learning\par}
+  \vspace{1cm}
+  {\Large Lecture notes\par}
+  \vspace{0.5cm}
+  {\large based on the video lectures by Steven L.~Brunton\\(University of Washington)\par}
+  \vspace{2cm}
+  {\large Personal study notes of Alessio Martini\par}
+  \vfill
+  \begin{minipage}{0.85\textwidth}\small
+    These notes are a personal, non-commercial study aid derived from the YouTube playlist
+    \emph{Physics Informed Machine Learning} by Steve Brunton
+    (\url{https://www.youtube.com/playlist?list=PLMrJAkhIeNNQ0BaKuBKY43k4xMo6NSbBa}), which accompanies the
+    book by S.~L.~Brunton and J.~N.~Kutz, \emph{Data-Driven Science and Engineering: Machine Learning,
+    Dynamical Systems, and Control} (Cambridge University Press; chapters at
+    \url{http://databookuw.com}). Lecture content is paraphrased and re-derived from the (automatic)
+    transcripts of the videos, not transcribed. Any mistakes are mine. All rights on the original lectures
+    and book belong to their authors.
+  \end{minipage}
+  \vspace{1cm}
+\end{titlepage}
+
+\chapter*{How to use these notes}
+\addcontentsline{toc}{chapter}{How to use these notes}
+\begin{paracol}{2}
+
+The playlist has 24 videos. These notes group them by topic: each chapter collects the videos on one
+subject, and its sections follow the videos. Every chapter opens with a \textbf{Sources} box listing the
+videos (each one a link) and, when available, the matching sections of the book by Brunton and Kutz.
+The first chapters give the frame of the whole course (the five stages of machine learning and where physics
+enters each of them); the later ones study one architecture or method at a time (autoencoders, SINDy, Hamiltonian
+and Lagrangian networks, neural operators, PINNs, \dots). The full plan is in \file{ROADMAP.md}.
+
+\paragraph{Boxes.}
+\begin{itemize}
+  \item \textcolor{defcol}{\textbf{Definitions}} (blue), \textcolor{thmcol}{\textbf{theorems and propositions}} (red),
+        \textcolor{exercol}{\textbf{exercises}} and \textcolor{srccol}{\textbf{remarks}} are marked with a
+        coloured bar on the left. A definition box titled \emph{New concepts} marks the first time a concept appears.
+  \item \textcolor{keycol}{\textbf{Key concepts}} boxes close each chapter: retrieval questions first, then the concepts.
+  \item \textcolor{intucol}{\textbf{Intuition}} boxes give the reading of a method in a physicist's language.
+  \item \textcolor{fincol}{\textbf{Application}} boxes say where a method is used in science and engineering.
+  \item \textcolor{cscol}{\textbf{Case study}} boxes follow an example through a lecture.
+  \item \textcolor{srccol}{\textbf{Reading}} boxes point to the book.
+  \item \textbf{Beyond the core} blocks (grey bar on the left, smaller type) hold material that can be
+        skipped on a first reading.
+\end{itemize}
+
+\paragraph{The right column.} The page is laid out for a screen: the text is always on the left and a
+column on the right holds \textcolor{intcol}{\textbf{examples}}, \textcolor{srccol}{\textbf{course notes}}
+(errata and remarks on the lectures), \textcolor{histcol}{\textbf{history}} boxes and
+\textcolor{histcol}{\textbf{asides}} (curiosities), your \textcolor{notecol!80!black}{\textbf{notes}} with their
+\textcolor{anscol}{\textbf{answers}}, and \textcolor{exercol}{\textbf{feedback}} on your solutions.
+
+\paragraph{Video timestamps.} A tag such as \ts{1}{2}{3:10}\ means: chapter~1, video~2 of that
+chapter, at minute 3:10 of the video. Every tag is a link to the video at that second.
+
+\paragraph{Gaps.} The lectures are largely conceptual and the transcripts are automatic captions of
+speech, so equations written on the slides are not in the text. Where an equation or a figure is needed
+and is not in the transcript, the notes say so (``[da completare dal libro]'') and it is to be completed from the book.
+
+\paragraph{Your annotations.} While reading, write directly in the chapter files. The macro
+\verb|\note{...}| prints a comment in the right column next to the text where it is written: a doubt,
+an idea, a reminder. When a doubt is answered, the note and its answer become one box in the right
+column. Requests about the notes themselves are collected in the chapter \emph{Requests about these
+notes}, which also lists how read and unread notes are marked.
+
+\flushside
+\end{paracol}
+
+\include{chapters/ch00-requests}
+
+\tableofcontents
+
+\mainmatter
+\part{The big picture}\label{part:big-picture}
+\include{chapters/ch01-big-picture}
+
+\end{document}
