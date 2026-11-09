@@ -1,7 +1,8 @@
 # Instructions for Claude — Brunton "Physics Informed Machine Learning" notes
 
-Talk to Alessio in Italian; notes, code and docs are in English. Global preferences
-(`~/.claude/rules/alessio-preferences.md`, "Lecture notes") apply in full. The setup is copied from
+@~/.claude/templates/lecture-notes/RULES.md
+
+The setup is copied from
 `../lecture-notes-dynamical-systems-data` (same preamble, build.py, scroll.py, tools/transcripts.py): do as that repo does.
 
 ## Sources, in this order
@@ -16,13 +17,9 @@ Talk to Alessio in Italian; notes, code and docs are in English. Global preferen
    (`data-driven-science-and-engineering-...pdf`, outside git). Mark unfilled gaps "[da completare dal libro]".
 - Every point gets `\ts{C}{V}{m:ss}` (time of the transcript line); `\seg{C}{V}{text}` links a whole video.
   Chapter/video numbers = `CHAPTERS` in `tools/transcripts.py` (regenerates `lecture-notes/videos.tex`).
-- Boxes, right column, keep-the-pace rules: see the preamble and the Dynamical Systems CLAUDE.md. Chapter end: Key concepts box.
-- History boxes: fact-checked, with References. Write LaTeX with the Edit/Write tools (bash heredocs mangle backslashes).
+- Boxes: see the preamble and the Dynamical Systems CLAUDE.md. Write LaTeX with the Edit/Write tools (bash heredocs mangle backslashes).
 
 ## Build and check
 `cd lecture-notes && python build.py all` (first time / new labels) then `python build.py`; output `build/book.pdf`, copied to
 Dropbox `Studio\didattica\Lecture notes - Physics Informed Machine Learning (Brunton).pdf` by `sync-pdfs.ps1`.
-Check `build/main.log` for errors/Overfull; look at the pages. Commit and push to main (no branch/PR).
-
-## Roadmap
-`ROADMAP.md` is the only file for todos, ideas, decisions and diary (protocol in projects-overview/templates). Update it at the end of every session.
+Check `build/main.log` for errors/Overfull; look at the pages. 
