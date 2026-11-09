@@ -15,7 +15,8 @@
 - [ ] Cap. 9: operator learning FNO e DeepONet (video 22-23)
 - [ ] Cap. 10: PINN (video 24)
 - [ ] Appendice "Pseudo-exam and second reading" (esercizi lunghi) quando ce ne saranno
-- [ ] Completare dal libro i punti "[da completare dal libro]" (numeri di sezione, equazioni)
+- [x] Cap. 1: fotogrammi letti, formule corrette, riferimenti al libro (indice)
+- [ ] Leggere le sezioni del libro citate nel box Reading del cap. 1 per eventuali integrazioni
 
 ## Idee
 - [ ] Demo Python dei metodi (SINDy, HNN, PINN) in `code/`, come nel progetto Dynamical Systems
@@ -23,13 +24,15 @@
 
 ## Decisioni e cose provate
 - Capitoli per argomento (non per video); il cap. 1 raggruppa i video 1-3 (panoramica, stadio 1, stadio 2).
-- Fotogrammi dei video: RIMANDATO. yt-dlp senza runtime JS (deno) non trova i formati ("Requested format is not
-  available"); equazioni e figure delle slide non sono quindi nel testo. Fare: installare deno, scaricare 360p, ffmpeg
-  1 fotogramma/30 s, leggere solo le slide con equazioni. Intanto le equazioni standard sono marcate "da verificare sulla slide".
+- Fotogrammi dei video: fatti per il cap. 1 (2026-11-09) dopo aver installato deno (winget, utente) e usato
+  `--remote-components ejs:github`; video 480p scaricati, fotogrammi nei punti con equazioni, mp4 cancellati. Da fare per i
+  capitoli successivi, stessa procedura (vedi CLAUDE.md). Le formule di alcune slide sono lette da fotogrammi a bassa
+  risoluzione (loss del SINDy autoencoder, eq. 1.3): controllare sul paper.
+- La slide dei PINN cita "JCP 378, 2023" ma il vol. 378 è del 2019; la slide di dinamica scrive ẍ = +∇V (segno).
 - Video 11 (SINDy parte 2) non ha sottotitoli su YouTube: servirebbe Whisper locale (non installato) o solo il libro.
-- Il libro (Dropbox\Studio\data-driven-science-...pdf) non è stato ancora usato per il cap. 1: le lezioni sono concettuali;
-  i riferimenti ai capitoli sono "[da completare dal libro]".
+- Libro: per il cap. 1 usato solo l'indice (box Reading con i capitoli 3.5, 4, 6, 7.1, 7.3, 12.7); le sezioni non sono state lette.
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-11-09: installato deno; fotogrammi dei video 1-3 letti; corrette le formule del cap. 1 (pendolo, architettura, loss, vincoli KKT), aggiunti riferimenti al libro.
 - 2026-11-09: progetto avviato: repo, indice playlist, trascrizioni, cap. 1 (video 1-3) scritto e compilato.

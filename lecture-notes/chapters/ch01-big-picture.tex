@@ -15,9 +15,24 @@
 
 \smallskip
 \textbf{Transcripts} \file{sources/transcripts/C01-V0*.txt} (automatic captions, local only).
-\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: [da completare dal libro] (the lectures
-point to the book for the general machine-learning background; section numbers to be added).
+\textbf{Slides} read from video frames (one frame every 30 s or so, at the points where equations appear).
+\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: Ch.~4 (regression, optimisation as the
+cornerstone of regression, the Pareto front and \emph{lex parsimoniae}), Ch.~6 (neural networks, back-propagation,
+stochastic gradient descent, the diversity of neural networks), Sec.~7.1 and 7.3 (dynamical systems from data, SINDy),
+Sec.~12.7 (machine learning ROMs); see the Reading box below.
 \end{sources}
+
+\begin{reading}[Where the book covers this chapter]
+\begin{itemize}
+  \item \emph{Five stages, training as optimisation}: Sec.~4.4 \emph{Optimization as the cornerstone of regression}, 4.2
+        (gradient descent), 6.3--6.4 (back-propagation and stochastic gradient descent, the optimiser of stage 5).
+  \item \emph{Parsimony} (stage 4, sparsity terms): Sec.~4.5 \emph{The Pareto front and lex parsimoniae} (Occam's razor), Sec.~3.5 (sparse regression).
+  \item \emph{Zoo of architectures}: Sec.~6.7 \emph{The diversity of neural networks}; Sec.~6.6 neural networks for dynamical systems.
+  \item \emph{What to learn} (continuous or discrete time): Sec.~7.1 \emph{Overview, motivations, and challenges}.
+  \item \emph{Autoencoders and reduced models}: Sec.~12.7 \emph{Machine learning ROMs}; SINDy: Sec.~7.3.
+\end{itemize}
+Section titles read from the table of contents of the book; the sections themselves were not read for this chapter.
+\end{reading}
 
 \section*{Motivation}
 Machine learning builds models from data with optimisation and regression. Humans have done that for
@@ -52,13 +67,13 @@ squeezes each video frame down to a short latent vector $\vb z$ (the minimal sta
 the frame \ts{1}{1}{6:53}. Nothing forces $\vb z$ to mean anything physical.
 
 \emph{Physics informed} machine learning asks for more: not just coordinates $\vb z$ that compress the
-video, but also a differential equation for how they evolve in time \ts{1}{1}{7:34}. For the damped
-pendulum, with angle $\theta$, damping $\gamma$ and $g/L$ the squared natural frequency,
+video, but also a differential equation for how they evolve in time \ts{1}{1}{7:34}. In the slide the autoencoder
+is drawn as an encoder $\varphi$ and a decoder $\psi$ with a block $f$ for the dynamics between them. For the damped
+pendulum, with angle $\theta$, damping $\delta$ and $g/L$ the squared natural frequency,
 \begin{equation}\label{eq:pendulum}
-  \ddot\theta+\gamma\dot\theta+\frac{g}{L}\sin\theta=0 .
+  \ddot\theta=-\frac{g}{L}\sin\theta-\delta\,\dot\theta .
 \end{equation}
-Equation~\eqref{eq:pendulum} is the equation Brunton writes on the slide \ts{1}{1}{7:55} (the transcript only says
-``the damped pendulum equation''; the form above is the standard one, to be checked against the slide). It
+Equation~\eqref{eq:pendulum} is the equation written in the slide under the latent block \ts{1}{1}{7:55}. It
 can be used in two ways \ts{1}{1}{8:15}:
 
 \begin{enumerate}
@@ -101,7 +116,10 @@ Stage five, written out, is
 \end{equation}
 where $(\vb x_i,\vb y_i)$ are the $N$ training pairs and $\ell$ is the per-sample error. This is the whole of
 machine learning in one line \ts{1}{1}{13:03}\ts{1}{1}{13:44}. Equation~\eqref{eq:training} is our summary of what
-Brunton says in words; it is not copied from a slide.
+Brunton says in words; in the slides the stages are just a list: 1.~Decide on problem (what are we modelling?),
+2.~Curate data (what data will inform the model?), 3.~Design an architecture (RNN, autoencoder, DMD, SINDy?),
+4.~Craft a loss function (what models are ``good''?), 5.~Employ optimisation (what algorithms to train the model?)
+\ts{1}{1}{13:20}.
 
 Each stage is an opportunity to embed physics, and, in reverse, to extract it \ts{1}{1}{14:25}\ts{1}{1}{14:46}.
 The transcripts of the following videos all refer to this diagram. Note that the stages are not a linear
@@ -131,21 +149,35 @@ planetary data are simple, in the Earth-centred frame they are hard to model \ts
 
 \paragraph{Stage 3: architecture.} Examples shown \ts{1}{1}{25:22}:
 \begin{enumerate}
-  \item a \textbf{Lagrangian neural network}, for mechanical systems such as the double pendulum, built so that
-        energy is conserved \ts{1}{1}{25:42};
-  \item the \textbf{SINDy autoencoder}: an autoencoder finds good coordinates and then the sparsest model in a
-        library of candidate terms describes their dynamics, applying the principle of parsimony (``as simple as
-        possible, but no simpler''), which has guided science from Aristotle to Einstein \ts{1}{1}{26:23}\ts{1}{1}{26:43};
-  \item the \textbf{tensor basis network} of Julia Ling and collaborators, a closure model for turbulent flows
-        with an extra input layer that makes the prediction invariant under Galilean transformations
-        \ts{1}{1}{27:04}\ts{1}{1}{27:46}.
+  \item a \textbf{Lagrangian neural network} (Cranmer, Greydanus, Hoyer, Battaglia, Spergel, Ho, arXiv 2020), for
+        mechanical systems such as the double pendulum, built so that energy is conserved. The slide compares a baseline
+        network, which learns $\ddot q$ from $(q,\dot q)$ and does not conserve energy, with a network that learns the
+        Lagrangian $\mathcal L$ and obtains the acceleration from the Euler--Lagrange equation,
+        $\ddot q=\bigl(\partial^2\mathcal L/\partial\dot q^2\bigr)^{-1}\bigl(\partial\mathcal L/\partial q-\dot q\,\partial^2\mathcal L/\partial q\partial\dot q\bigr)$,
+        by taking gradients of the network. This needs no canonical coordinates, only generalised ones
+        \ts{1}{1}{25:42};
+  \item the \textbf{SINDy autoencoder} (Champion, Lusch, Kutz, Brunton, PNAS 2019): an autoencoder $\mathbf x\mapsto\mathbf z\mapsto\hat{\mathbf x}$
+        finds good coordinates and then the sparsest model in a library $\Theta(\mathbf z)$ of candidate terms, with
+        coefficient matrix $\Xi$, describes their dynamics, applying the principle of parsimony (``as simple as
+        possible, but no simpler''), which has guided science from Aristotle to Einstein. Its loss, shown on the slide, has four terms:
+        \begin{equation}\label{eq:sindy-ae-loss}
+          \|\mathbf x-\psi(\mathbf z)\|_2^2+\lambda_1\|\dot{\mathbf x}-(\nabla_{\mathbf z}\psi(\mathbf z))\,\Theta(\mathbf z^T)\Xi\|_2^2
+          +\lambda_2\|(\nabla_{\mathbf x}\mathbf z)\dot{\mathbf x}-\Theta(\mathbf z^T)\Xi\|_2^2+\lambda_3\|\Xi\|_1,
+        \end{equation}
+        called reconstruction loss, SINDy loss in $\mathbf x$, SINDy loss in $\mathbf z$ and SINDy regularisation
+        \ts{1}{1}{26:23}\ts{1}{1}{26:43} (the symbols in~\eqref{eq:sindy-ae-loss} were read from a low-resolution frame; check against the paper);
+  \item the \textbf{tensor basis network} of Julia Ling and collaborators (JFM 807, 2016), a closure model for turbulent flows
+        with an extra input layer, the tensor input layer, that makes the prediction invariant under Galilean transformations;
+        the slide compares an ordinary network (input layer, hidden layers, output layer) with the one with an invariant input
+        layer and a final hidden layer merged with the tensor input \ts{1}{1}{27:04}\ts{1}{1}{27:46}.
 \end{enumerate}
 Choosing an architecture that has the right physics is an \emph{inductive bias}, a preference built into the
 model that steers all the downstream learning, usually without being stated \ts{1}{1}{28:27}.
 
 \paragraph{Stage 4: loss function.} Sparsity and parsimony are measured by an $\ell_1$ or $\ell_0$ term. The most
-famous case is the \textbf{physics informed neural network} (PINN): a feed-forward network maps
-space and time to the flow field; from its output one computes the terms of the governing partial differential
+famous case is the \textbf{physics informed neural network} (PINN; slide credited to Raissi, Perdikaris and Karniadakis,
+\emph{J.\ Comput.\ Phys.}; the slide prints ``378, 2023'', but volume 378 is the 2019 paper): a feed-forward network maps
+space and time $(x,y,z,t)$ to the flow field $(u,v,w,p)$, velocity and pressure; from its output one computes the terms of the governing partial differential
 equation (Navier--Stokes, a divergence-free condition, the elastic beam equation \dots) and adds the residual of
 that equation to the loss \ts{1}{1}{28:48}\ts{1}{1}{29:50}. With the physics in the loss one can use much less
 data and obtain much better models \ts{1}{1}{30:31}. A whole lecture is devoted to it (Chapter on PINNs, planned).
@@ -155,6 +187,25 @@ term competes with the data term, and never goes exactly to zero. With a \emph{c
 optimisation (Lagrange multipliers, constrained least squares) the constraints, say energy conservation in an
 incompressible flow, hold exactly, to numerical precision, \emph{by construction} \ts{1}{1}{30:52}\ts{1}{1}{31:53}\ts{1}{1}{32:35}.
 It costs more human effort but enforces the physics much better \ts{1}{1}{33:17}.
+
+The slide shows the idea for a SINDy regression with linear constraints $C\boldsymbol\xi=\mathbf d$ (the figure is a
+fluid flow whose energy must be conserved). The soft version minimises a model error plus a constraint term
+with Lagrange multiplier $\mathbf z$,
+\begin{equation}\label{eq:constrained-ls}
+  \min_{\boldsymbol\xi,\mathbf z}\ \|\Theta(X)\,\Xi-\dot X\|_2^2+\mathbf z^T(C\boldsymbol\xi-\mathbf d),
+\end{equation}
+(model error plus constraints in the slide), and setting the derivatives to zero gives one linear system, the
+Karush--Kuhn--Tucker (KKT) system,
+\begin{equation}
+  \begin{bmatrix}2\hat\Theta(X)^T\hat\Theta(X)&C^T\\ C&0\end{bmatrix}
+  \begin{bmatrix}\boldsymbol\xi\\ \mathbf z\end{bmatrix}=
+  \begin{bmatrix}2\hat\Theta(X)^T\dot X(:)\\ \mathbf d\end{bmatrix},
+\end{equation}
+whose solution satisfies $C\boldsymbol\xi=\mathbf d$ exactly \ts{1}{1}{32:15}. (Notation as printed in the slide, where $\hat\Theta$ is
+the library matrix acting on the vectorised coefficients and $\dot X(:)$ the vectorised derivative data.)
+Another slide, on \emph{physics informed DMD} (piDMD), compares the energy eigenstates of a quantum particle in a hexagonal
+well, governed by $i\hbar\,\frac{d}{dt}|\Psi(t)\rangle=\hat H|\Psi(t)\rangle$: with the symmetry enforced (piDMD, rank 15)
+the eigenstates are clean, with plain DMD of the same rank they are noisy \ts{1}{1}{34:18}.
 
 \begin{intuition}[Soft versus hard constraints]
 A penalty term in the loss is a \emph{soft} constraint: the optimiser trades it off against the data fit and
@@ -171,10 +222,12 @@ them from data \ts{1}{1}{34:39}.
 
 \begin{example}[Model reduction of a fluid, in five stages]\label{ex:model-reduction}
 \ts{1}{1}{35:00} \emph{Problem:} replace an expensive fluid simulation by a simpler one that runs faster on a
-smaller computer. \emph{Data:} snapshots of the full numerical simulation. \emph{Architecture:} an autoencoder,
-from the high-dimensional state to a low-dimensional $\vb z$ and back, plus a dynamical system for $\vb z$ (three
-networks, with parameters $\boldsymbol\theta_1,\boldsymbol\theta_2,\boldsymbol\theta_3$). \emph{Loss:} the
-reconstruction error plus the error of the dynamics. \emph{Optimisation:} tune all $\boldsymbol\theta_j$ together
+smaller computer. \emph{Data:} snapshots $X$ of the full numerical simulation (a cylinder wake in the slide).
+\emph{Architecture:} $f(\vb x,\boldsymbol\theta)=f_3\circ f_2\circ f_1$, three networks with parameters
+$\boldsymbol\theta_1,\boldsymbol\theta_2,\boldsymbol\theta_3$: the encoder $f_1(\vb x,\boldsymbol\theta_1)$ takes the
+high-dimensional state $\vb x$ to a low-dimensional $\vb z$, the network $f_2(\vb z,\boldsymbol\theta_2)$ gives the dynamics $\dot{\vb z}$
+in the latent space, and the decoder $f_3(\dot{\vb z},\boldsymbol\theta_3)$ maps back to $\dot{\vb x}$.
+\emph{Loss:} $\mathcal L(\boldsymbol\theta,X)$. \emph{Optimisation:} tune all $\boldsymbol\theta_j$ together
 to minimise the loss over the data.
 \end{example}
 
@@ -274,7 +327,11 @@ A digital twin is, in Brunton's words, a hierarchy of models of different fideli
 high-fidelity ones, and learned models in the middle that stitch them together \ts{1}{2}{25:21}. Data come from a
 pyramid, with cheap and plentiful low-fidelity simulation at the base and rare, costly flight or field tests at the top
 \ts{1}{2}{27:24}. A good surrogate hopes to take the best of both worlds: lower cost \emph{and} lower error
-\ts{1}{2}{28:26}. A dedicated module is planned.
+\ts{1}{2}{28:26}. The slide (Kapteyn, Pretorius, Willcox, \emph{Nat.\ Comput.\ Sci.}\ 2021; Brunton et al., \emph{AIAA J.}\ 2021)
+lists three properties: a hierarchy of multi-fidelity models; hybrid physics-based and ML/AI models; end-to-end
+adjoint-free optimisation. The data pyramid has low-fidelity and high-fidelity simulations and laboratory and field
+experiments, feeding the twin with data and receiving back requests (\emph{active learning}); the twin then drives an
+optimisation \ts{1}{3}{31:24}\ts{1}{3}{32:46}. A dedicated module is planned.
 \end{coursenote}
 
 \begin{history}[The digital twin]
@@ -300,6 +357,10 @@ Most problems of interest vary in time, and then even the form of the question i
         acceleration $=-\nabla V$, learn the potential $V$; or learn a Hamiltonian or a Lagrangian; in chemistry, a free
         energy \ts{1}{2}{31:11}\ts{1}{2}{31:52}. Each choice has its own advantages and drawbacks given what is known.
 \end{enumerate}
+The slide shows the first two forms, $\frac{d}{dt}\vb x=\vb f(\vb x)$ and $\vb x_{k+1}=\vb F(\vb x_k)$, over a Lorenz
+attractor with a cloud of initial conditions (red) that spreads out, and then replaces the second with
+$\ddot{\vb x}=\nabla V(\vb x)$. The slide writes the plus sign; with $F=ma$ and $F=-\nabla V$ the sign is minus, as
+Brunton says in words, so that is a convention (or a slip) of the slide.
 
 \begin{intuition}[Chaos changes the question]
 In a chaotic system a tiny uncertainty in the initial condition is amplified exponentially, so predicting
@@ -453,7 +514,11 @@ In most systems we cannot measure all the variables: the brain, the flow around 
 can help fill in the gaps \ts{1}{3}{26:57}. Example: of the Lorenz system $(x,y,z)$ only $x(t)$ is measured; dynamical
 systems theory says when the full state can be recovered (time-delay embedding), and a custom neural network can
 learn the coordinate transformation and a simple differential equation on it \ts{1}{3}{28:19}\ts{1}{3}{29:42}
-\ts{1}{3}{30:02}. (The autoencoder lecture, Video 9, is a later chapter.)
+\ts{1}{3}{30:02}. The slides are \emph{Time delay coordinates \& latent variables} (the three Lorenz time series
+$x,y,z$, of which only $x$ is kept; Brunton, Brunton, Proctor, Kaiser, Kutz, \emph{Nature Communications} 2017, i.e.\ HAVOK) and
+\emph{Discovering governing equations with deep delay autoencoders} (Bakarji, Champion, Kutz, Brunton), which shows the
+learned latent trajectory and a polynomial model $\dot z_i=\sum c\,z_1^a z_2^b z_3^c\dots$ with sparse
+coefficients. (The autoencoder lecture, Video 9, is a later chapter.)
 
 \subsection{Data for digital twins: multi-fidelity and active learning}
 Data come with different cost and fidelity: rough low-fidelity simulations for rapid design, a few

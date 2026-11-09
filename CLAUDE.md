@@ -8,9 +8,10 @@ Talk to Alessio in Italian; notes, code and docs are in English. Global preferen
 1. Transcripts `sources/transcripts/CXX-VYY.txt` (auto-captions, no punctuation; fix mis-hearings: "Brenton" ->
    Brunton, "Lran" -> Lagrangian, "Cindy" -> SINDy, "pins" -> PINNs). Paraphrase, never transcribe; never drop content.
    Video 11 has NO captions (YouTube had none): needs Whisper or the book, see ROADMAP.
-2. What is on screen (equations, figures): not in the transcripts. Frames were NOT sampled yet (yt-dlp cannot get formats
-   without a JS runtime, install deno; then ffmpeg 1 frame/30 s). Until then mark equations taken from memory/standard
-   form "to be checked against the slide".
+2. What is on screen (equations, figures): frames at the key points (ch.1 done; `sources/video/f/`, gitignored). Download:
+   `yt-dlp -f "bv*[height<=480]" --remote-components ejs:github -o "<id>.%(ext)s" <url>` (needs deno, installed 2026-11-09 with
+   winget), then `ffmpeg -ss <s> -i <id>.mp4 -frames:v 1 f/<id>_<s>.png`; read only the slides with equations (montage 2x3);
+   delete the mp4 afterwards. Slides show equations the captions lack: always check them.
 3. Gaps from the book *Data-Driven Science and Engineering* (Brunton & Kutz): PDF is in `E:\Alessio\Dropbox\Studio\`
    (`data-driven-science-and-engineering-...pdf`, outside git). Mark unfilled gaps "[da completare dal libro]".
 - Every point gets `\ts{C}{V}{m:ss}` (time of the transcript line); `\seg{C}{V}{text}` links a whole video.
