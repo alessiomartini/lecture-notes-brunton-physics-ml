@@ -83,6 +83,16 @@ def compile_chapter(p):
                     first, breaks = i + 1, tuple(b + delta for b in breaks)
                     break
             doc.close()
+    # A \part page is its own page (openany) typeset just before the first chapter of the part: it must open that chapter's
+    # long page, not close the previous file (ch00 is stitched whole, so it would swallow the trailing part page).
+    import pypdfium2 as pdfium
+    doc = pdfium.PdfDocument(pdf)
+    starts_part = lambda i: doc[i].get_textpage().get_text_range()[:12].lstrip().startswith('Part ')
+    if p.endswith('ch00-requests'):
+        last = len(doc) - 1 if starts_part(len(doc) - 1) else None
+    elif first >= 2 and starts_part(first - 2):
+        first, breaks = first - 1, tuple(b - 1 for b in breaks)
+    doc.close()
     out = os.path.join(S, stem(p) + '.pdf')
     with LOCK:   # pdfium is not thread-safe: stitch one chapter at a time (pdflatex runs stay parallel)
         n = stitch(pdf, out, first, last, breaks)
