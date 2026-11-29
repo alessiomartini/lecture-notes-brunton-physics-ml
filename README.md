@@ -28,4 +28,6 @@ python -m venv .venv && .venv/Scripts/pip install yt-dlp
 python tools/transcripts.py
 cd lecture-notes && python build.py all     # first time; later: python build.py   -> build/book.pdf
 ```
+
+Needs the private repo `alessiomartini/yt-transcripts` cloned next to this one (shared transcript core).
 Never commit the book, videos or transcripts (copyright).
