@@ -17,15 +17,17 @@
   {\large based on the video lectures by Steven L.~Brunton\\(University of Washington)\par}
   \vspace{2cm}
   {\large Personal study notes of Alessio Martini\par}
+  \vspace{0.3cm}
+  \InputIfFileExists{build/version.tex}{}{\def\notesversion{?}\def\notesdate{\today}}%
+  {\normalsize Version \notesversion, \notesdate\par}
   \vfill
-  \begin{minipage}{0.85\textwidth}\small
+  \begin{minipage}{0.9\textwidth}\small\raggedright
     These notes are a personal, non-commercial study aid derived from the YouTube playlist
     \emph{Physics Informed Machine Learning} by Steve Brunton
     (\url{https://www.youtube.com/playlist?list=PLMrJAkhIeNNQ0BaKuBKY43k4xMo6NSbBa}), which accompanies the
     book by S.~L.~Brunton and J.~N.~Kutz, \emph{Data-Driven Science and Engineering: Machine Learning,
     Dynamical Systems, and Control} (Cambridge University Press; chapters at
-    \url{http://databookuw.com}). Lecture content is paraphrased and re-derived from the (automatic)
-    transcripts of the videos, not transcribed. Any mistakes are mine. All rights on the original lectures
+    \url{http://databookuw.com}). \emph{How they were made.} The source is the videos: their automatic YouTube captions, paraphrased and re-derived, not transcribed; equations written on the slides are read from video frames. The notes were written with Claude Code (Anthropic), using Claude Opus~5.5 and Claude Sonnet~5.5, under written rules: paraphrase, never invent; every point linked to the second of the video it comes from; book sections cited for further reading. Not reviewed by the lecturer: mistakes are possible. All rights on the original lectures
     and book belong to their authors.
   \end{minipage}
   \vspace{1cm}
@@ -56,11 +58,14 @@ and Lagrangian networks, neural operators, PINNs, \dots). The full plan is in \f
         skipped on a first reading.
 \end{itemize}
 
-\paragraph{The right column.} The page is laid out for a screen: the text is always on the left and a
-column on the right holds \textcolor{intcol}{\textbf{examples}}, \textcolor{srccol}{\textbf{course notes}}
-(errata and remarks on the lectures), \textcolor{histcol}{\textbf{history}} boxes and
-\textcolor{histcol}{\textbf{asides}} (curiosities), your \textcolor{notecol!80!black}{\textbf{notes}} with their
+\paragraph{Note boxes.} Everything is in the text, right after the paragraph it belongs to:
+\textcolor{intcol}{\textbf{examples}} and \textcolor{thmcol}{\textbf{proofs}} (boxed like the theorems),
+\textcolor{srccol}{\textbf{asides}}, your \textcolor{notecol!80!black}{\textbf{notes}} with their
 \textcolor{anscol}{\textbf{answers}}, and \textcolor{exercol}{\textbf{feedback}} on your solutions.
+\textcolor{cnotecol}{\textbf{Course notes}} (grey) and \textcolor{histcol}{\textbf{history}} (brown) are
+PDF comments: an icon in the right margin, level with their paragraph; click it, or open the comments
+pane of the viewer. They hold plain text only (formulas as \LaTeX\ source, timestamps as [V1.2 @ 3:10]
+without link) and are not printed.
 
 \paragraph{Video timestamps.} A tag such as \ts{1}{2}{3:10}\ means: chapter~1, video~2 of that
 chapter, at minute 3:10 of the video. Every tag is a link to the video at that second.
@@ -69,9 +74,9 @@ chapter, at minute 3:10 of the video. Every tag is a link to the video at that s
 the text; they are read from video frames and added. Where a symbol was hard to read in a low-resolution frame the notes say so.
 
 \paragraph{Your annotations.} While reading, write directly in the chapter files. The macro
-\verb|\note{...}| prints a comment in the right column next to the text where it is written: a doubt,
-an idea, a reminder. When a doubt is answered, the note and its answer become one box in the right
-column. Requests about the notes themselves are collected in the chapter \emph{Requests about these
+\verb|\note{...}| prints a comment in a yellow box right after the paragraph where it is written: a doubt,
+an idea, a reminder. When a doubt is answered, the note and its answer become one box in the
+text. Requests about the notes themselves are collected in the chapter \emph{Requests about these
 notes}, which also lists how read and unread notes are marked.
 
 \flushside

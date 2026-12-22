@@ -3,9 +3,8 @@
 Personal LaTeX study notes of Steve Brunton's YouTube playlist
 [Physics Informed Machine Learning](https://www.youtube.com/playlist?list=PLMrJAkhIeNNQ0BaKuBKY43k4xMo6NSbBa)
 (24 videos), companion to Brunton & Kutz, *Data-Driven Science and Engineering* (http://databookuw.com).
-Same layout as the other lecture notes (see `lecture-notes-dynamical-systems-data`): 31.5x18 cm screen page,
-right column for notes/answers/history, `\ts{chapter}{video}{m:ss}` tags that link to the video at that second,
-scroll book (one long page per chapter).
+Same layout as the other lecture notes (see `lecture-notes-dynamical-systems-data`): A4, one column,
+course notes and history as PDF comments, `\ts{chapter}{video}{m:ss}` tags that link to the video at that second.
 
 ## Status
 Chapter 1 (videos 1-3: the big picture, stage 1 problem, stage 2 data) is written and built. Plan of the other
@@ -17,7 +16,7 @@ sources/playlist.md          playlist index (video -> chapter)
 sources/playlist.json        yt-dlp --flat-playlist -J (not copyrighted)
 sources/transcripts/         auto-captions and clean transcripts (local only, gitignored)
 tools/transcripts.py         CHAPTERS map; builds playlist.md, transcripts CXX-VYY.txt, lecture-notes/videos.tex
-lecture-notes/               main.tex, preamble.tex, chapters/, build.py, scroll.py
+lecture-notes/               main.tex, preamble.tex, chapters/, build.py
 ```
 
 ## Run

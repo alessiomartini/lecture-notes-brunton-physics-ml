@@ -19,6 +19,7 @@
 - [ ] Leggere le sezioni del libro citate nel box Reading del cap. 1 per eventuali integrazioni
 
 ## Idee
+- [ ] HTML version of the notes with collapsible examples/proofs (not possible in a PDF)
 - [ ] Demo Python dei metodi (SINDy, HNN, PINN) in `code/`, come nel progetto Dynamical Systems
 - [ ] Collegare i capitoli a quelli di lecture-notes-dynamical-systems-data (DMD, SINDy, Koopman) con RECALL box
 
@@ -34,6 +35,7 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-22: layout back to A4, one column: no right column, examples/proofs inline, course notes (grey) and history (brown) as real PDF comments (margin icon, text in popup); scroll build dropped; abstract says how the notes were made.
 - 2026-11-29: tools/transcripts.py imports the shared core from the private repo yt-transcripts (clone it next to this repo); regenerated outputs byte-identical.
 - 2026-11-09: corretto bug del PDF scroll: il capitolo 1 partiva da eq. (1.4) perché il contatore di pagine di scroll.py era sfasato di una pagina (dopo la pagina \part); ora `first` è la prima pagina che inizia con "Chapter"/"Appendix".
 - 2026-11-09: installato deno; fotogrammi dei video 1-3 letti; corrette le formule del cap. 1 (pendolo, architettura, loss, vincoli KKT), aggiunti riferimenti al libro.
