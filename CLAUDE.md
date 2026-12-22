@@ -3,7 +3,7 @@
 @~/.claude/templates/lecture-notes/RULES.md
 
 The setup is copied from
-`../lecture-notes-dynamical-systems-data` (same preamble, build.py, tools/transcripts.py): do as that repo does.
+`../lecture-notes-brunton-dynamical-systems-data` (same preamble, build.py, tools/transcripts.py): do as that repo does.
 
 ## Sources, in this order
 1. Transcripts `sources/transcripts/CXX-VYY.txt` (auto-captions, no punctuation; fix mis-hearings: "Brenton" ->

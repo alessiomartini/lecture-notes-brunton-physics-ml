@@ -21,7 +21,7 @@
 ## Idee
 - [ ] HTML version of the notes with collapsible examples/proofs (not possible in a PDF)
 - [ ] Demo Python dei metodi (SINDy, HNN, PINN) in `code/`, come nel progetto Dynamical Systems
-- [ ] Collegare i capitoli a quelli di lecture-notes-dynamical-systems-data (DMD, SINDy, Koopman) con RECALL box
+- [ ] Collegare i capitoli a quelli di lecture-notes-brunton-dynamical-systems-data (DMD, SINDy, Koopman) con RECALL box
 
 ## Decisioni e cose provate
 - Capitoli per argomento (non per video); il cap. 1 raggruppa i video 1-3 (panoramica, stadio 1, stadio 2).

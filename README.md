@@ -3,7 +3,7 @@
 Personal LaTeX study notes of Steve Brunton's YouTube playlist
 [Physics Informed Machine Learning](https://www.youtube.com/playlist?list=PLMrJAkhIeNNQ0BaKuBKY43k4xMo6NSbBa)
 (24 videos), companion to Brunton & Kutz, *Data-Driven Science and Engineering* (http://databookuw.com).
-Same layout as the other lecture notes (see `lecture-notes-dynamical-systems-data`): A4, one column,
+Same layout as the other lecture notes (see `lecture-notes-brunton-dynamical-systems-data`): A4, one column,
 course notes and history as PDF comments, `\ts{chapter}{video}{m:ss}` tags that link to the video at that second.
 
 ## Status
