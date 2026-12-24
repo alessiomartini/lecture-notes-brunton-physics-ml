@@ -739,8 +739,9 @@ The work was brand new at the time of the lecture \ts{4}{4}{17:30}\ts{4}{4}{17:5
 
 \begin{exercise}[Michaelis--Menten as a null vector]\label{ex:michaelis}
 With the library $(1,x,x^2,\dot x,x\dot x,x^2\dot x)$ write a vector $\boldsymbol\xi\neq\vb 0$ with
-$\Theta\boldsymbol\xi=\vb 0$ for the kinetics above. Why is $x\boldsymbol\theta\cdot\boldsymbol\xi=0$ another one in a
-larger library, and which of the two should the algorithm prefer?
+$\Theta\boldsymbol\xi=\vb 0$ for the kinetics above. This library has a second, independent null vector: find it (think
+of what one may multiply the relation by). Which of the two should the algorithm prefer, and what happens to the null
+space as the library grows?
 \end{exercise}
 
 \subsection{The curse of dimensionality}\label{sec:curse}
@@ -825,6 +826,235 @@ $d$, and how many coefficients does a whole model $\Xi$ have?
 Use only $a_2\to-a_2$ to decide which cubic monomials may appear in $\dot a_1$, in $\dot a_2$ and in $\dot a_3$. Which
 additional relations between coefficients come from $(a_1,a_2,a_3)\to(-a_1,a_3,a_2)$?
 \end{exercise}
+
+% ------------------------------------------------------------------
+\section{Challenge 3: the optimisation}\label{sec:sindy-optimisation}
+
+\begin{recall}[What has to be solved]
+Data in good coordinates, derivatives, and a library in which the dynamics should be sparse: what is left is to find
+a sparse coefficient vector for each equation (\cref{def:sindy})
+\ts{4}{5}{0:01}\ts{4}{5}{0:42}\ts{4}{5}{1:22}\ts{4}{5}{1:42}.
+\end{recall}
+\flushside
+
+The philosophy is \emph{parsimonious modelling}, the minimal model that describes the data and no simpler, a principle
+valid for two thousand years \ts{4}{5}{2:03}. Others pursue it too: Bongard and Lipson, and Schmidt and Lipson, with
+genetic programming; Miles Cranmer with neural networks and genetic programming \ts{4}{5}{2:23}. In SINDy it is a
+generalised linear regression for the columns of $\Xi$, which should be as sparse as possible while still fitting
+\ts{4}{5}{2:43}\ts{4}{5}{3:05}.
+
+Plain least squares (the pseudo-inverse of $\Theta$) gives a little of every term, spreading the error and
+over-fitting. It may fit $\dot x$ on the training data better than a sparse model, but physics gives no reason to
+believe that the true model has 81 terms at once: the regression must penalise non-sparsity
+\ts{4}{5}{3:25}\ts{4}{5}{3:45}\ts{4}{5}{4:06}. The first paper compared this with the LASSO (\emph{least absolute
+shrinkage and selection operator}, Tibshirani 1996), which was a bit of an oversimplification: it is morally the goal,
+but other algorithms usually work better \ts{4}{5}{4:26}.
+
+\subsection{Sequentially thresholded least squares}\label{sec:stlsq}
+
+The group's own algorithm is as simple as it sounds \ts{4}{5}{4:47}\ts{4}{5}{5:07}.
+
+\begin{definition}[New concepts: sequentially thresholded least squares]\label{def:stlsq}
+For one equation, with threshold $\tau>0$:
+\begin{enumerate}
+  \item solve the least-squares problem $\boldsymbol\xi=\argmin\|\dot{\vb x}-\Theta\boldsymbol\xi\|_2$ with all
+        columns;
+  \item set to zero every coefficient with $|\xi_i|<\tau$ (\emph{hard threshold});
+  \item solve least squares again on the remaining columns only;
+  \item repeat 2 and 3 until the set of active terms no longer changes.
+\end{enumerate}
+\end{definition}
+
+It tends to converge far better than the LASSO, is fast and accurate, and gives very good sparse models
+\ts{4}{5}{5:29}\ts{4}{5}{5:49}. It balances the model error against the sparsity, the number of non-zero terms, through
+a parameter $\lambda$ (in practice translated into the threshold) \ts{4}{5}{6:09}, as in the objective on the slide,
+\begin{equation}\label{eq:l0}
+  \|\dot{\vb X}-\Theta(\vb X)\,\Xi\|+\lambda\|\Xi\|_0 .
+\end{equation}
+
+\begin{exercise}[Thresholding with orthonormal columns]\label{ex:stlsq}
+Let $\Theta^T\Theta=I$. (a) How many iterations does \cref{def:stlsq} need? (b) Show that
+$\argmin\tfrac12\|\vb y-\Theta\boldsymbol\xi\|^2+\lambda\|\boldsymbol\xi\|_0$ is a hard threshold of $\Theta^T\vb y$,
+and find the threshold in terms of $\lambda$. (c) What replaces it for the $\ell_1$ penalty?
+\end{exercise}
+
+\subsection{The Pareto front again}
+
+\begin{recall}[Sparsity against error]
+A very large $\lambda$ cares only about sparsity, and the sparsest model has no terms: minimal complexity, huge error.
+With $\lambda=0$ one recovers least squares: maximal complexity, small training error. Sweeping $\lambda$ gives a
+family from under-fit to over-fit, with a \emph{Pareto-optimal} elbow where the good sparse models are
+(\cref{sec:pareto}, \cref{fig:pareto}) \ts{4}{5}{6:30}\ts{4}{5}{6:50}\ts{4}{5}{7:11}\ts{4}{5}{7:31}.
+\end{recall}
+\flushside
+
+On withheld validation data least squares performs far worse than on the training set, because it over-fits; the
+cross-validated error has a minimum at a smaller complexity, which better reflects the underlying physics, and that is
+where the cross-validated SINDy models should sit \ts{4}{5}{7:51}\ts{4}{5}{8:12}. The complexity is set by $\lambda$ or
+by the threshold. When the answer is unknown it is useful to keep two to four models along the curve and compare which
+terms switch on and off: one learns about the system from that \ts{4}{5}{8:32}\ts{4}{5}{8:52}. There are also model
+selection criteria (Mangan, Brunton, Kutz, Proctor, \emph{Proc.\ R.\ Soc.\ A} 2017), and the genetic-programming
+approaches use cross-validated measures of parsimony too \ts{4}{5}{9:14}.
+
+\subsection{SR3: sparse relaxed regularised regression}\label{sec:sr3}
+
+\begin{recall}[SR3]
+SR3 reaches sparse solutions in far fewer iterations than standard methods and with better conditioning
+(\cref{sec:stage5}) \ts{4}{5}{9:36}.
+\end{recall}
+\flushside
+
+The home-made algorithm was adopted because it worked. With optimisation experts, Peng Zheng, Sasha Aravkin and
+Travis Askham, it was shown to be a formal relaxation of the $\ell_0$ problem (the LASSO being another one), which led
+to the more general \emph{SR3} \ts{4}{5}{9:36}\ts{4}{5}{9:57}\ts{4}{5}{10:19} (Zheng, Askham, Brunton, Kutz, Aravkin,
+\emph{IEEE Access} 2019).
+
+\begin{definition}[New concepts: SR3 and relaxation]\label{def:sr3}
+To \emph{relax} a problem is to replace a hard constraint or identity by a soft one. SR3 introduces a second variable
+$\vb w$ tied only approximately to $\vb x$,
+\begin{equation}\label{eq:sr3}
+  \min_{\vb x,\vb w}\ \tfrac12\|\vb A\vb x-\vb b\|^2+\lambda R(\vb w)+\tfrac1{2\eta}\|\vb C\vb x-\vb w\|^2 :
+\end{equation}
+$\vb w$ carries the regulariser and can be very sparse, $\vb x$ fits the data and stays close to it. Here $\vb C$ is a
+linear map chosen by the problem (the identity for sparse regression), not a constraint matrix.
+\end{definition}
+
+This splitting makes the algorithm converge much better; the code is open source and the paper open access
+\ts{4}{5}{10:39}. The slide writes four problems in this form:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Problem} & \textbf{Objective (minimised over both variables)}\\
+\midrule
+sparse regression & $\tfrac12\|\vb A\vb x-\vb b\|^2+\lambda\|\vb w\|_1+\tfrac1{2\eta}\|\vb x-\vb w\|^2$\\
+matrix completion (low rank) & $\tfrac12\|\mathcal A(\vb X)-\vb D\|^2+\lambda\|\vb W\|_*+\tfrac1{2\eta}\|\vb X-\vb W\|_F^2$\\
+compressed sensing & $\tfrac12\|\mathcal A\circ\mathcal F(\vb x)-\vb b\|^2+\lambda\|\vb w\|_1+\tfrac1{2\eta}\|\vb x-\vb w\|^2$\\
+total-variation derivative & $\tfrac12\|\vb A\vb x-\vb b\|^2+\lambda\|\vb w\|_1+\tfrac1{2\eta}\|\vb D\vb x-\vb w\|^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+SR3 also serves as a ``souped-up'' version of the thresholded least squares, to which further regularising terms and
+constraints known in advance can be added \ts{4}{5}{10:59}\ts{4}{5}{11:20}.
+
+\begin{exercise}[Alternating minimisation]\label{ex:sr3}
+In \cref{eq:sr3} with $\vb C=I$ and $R=\|\cdot\|_1$, minimise over $\vb x$ at fixed $\vb w$, then over $\vb w$ at fixed
+$\vb x$. Which matrix has to be inverted, and why is it better conditioned than $\vb A^T\vb A$?
+\end{exercise}
+
+\subsection{Constraints: energy conservation}\label{sec:sindy-constraints}
+
+In reduced-order models of fluids one does not search the library blindly: there is prior knowledge. In incompressible
+flows energy is conserved, and one knows how: by a skew symmetry of the quadratic nonlinearity
+\ts{4}{5}{11:20}\ts{4}{5}{11:40}\ts{4}{5}{12:01}. Jean-Christophe Loiseau pointed this out soon after the first SINDy
+paper and built it into the optimisation: some coefficients must be equal, equal and opposite, or multiples of each
+other \ts{4}{5}{12:21}\ts{4}{5}{12:41}. Because thresholded least squares is a sequence of least-squares solves, the
+constraints are easy to satisfy at every step: the constrained solve is the KKT system of \cref{sec:kkt},
+\cref{eq:cls}. It was a major improvement in model performance \ts{4}{5}{13:02}\ts{4}{5}{13:22}. The slide (Loiseau and
+Brunton, \emph{J.\ Fluid Mech.}\ 838, 2018) goes from the integral identity to the model coefficients,
+\begin{equation}\label{eq:energy}
+  \int_\Omega\vb u\cdot(\vb u\cdot\nabla)\vb u\dd\Omega=0\quad\Longrightarrow\quad\vb a\cdot\mathcal N(\vb a)=0,
+\end{equation}
+and lists, for three modes, the resulting conditions on the coefficients $\xi_i^{(a_k)}$ of $\dot a_k$
+\ts{4}{5}{13:43}\ts{4}{5}{14:05}:
+\begin{equation*}
+\begin{gathered}
+  \xi_8^{(a_1)}+\xi_6^{(a_2)}+\xi_5^{(a_3)}=0,\qquad\xi_4^{(a_1)}=\xi_7^{(a_2)}=\xi_9^{(a_3)}=0,\\
+  \xi_5^{(a_1)}=-\xi_4^{(a_2)},\quad\xi_7^{(a_1)}=-\xi_5^{(a_2)},\quad\xi_6^{(a_1)}=-\xi_4^{(a_3)},\quad
+  \xi_9^{(a_1)}=-\xi_6^{(a_3)},\quad\xi_8^{(a_2)}=-\xi_7^{(a_3)},\quad\xi_9^{(a_2)}=-\xi_8^{(a_3)}.
+\end{gathered}
+\end{equation*}
+A model satisfying them conserves energy by construction; deriving them is \cref{ex:kkt}(b)
+\ts{4}{5}{14:26}.
+
+\begin{coursenote}[Eight or ten constraints]
+The lecture says "I guess eight constraints". The slide has eight lines containing ten scalar equations, as quoted in
+chapter 2.
+\end{coursenote}
+
+For two flows, an open cavity and a cylinder wake, the slide compares the amplitude $a_\Delta(t)$ of the
+high-fidelity simulation with Galerkin projections on three and seven POD modes, the previous standard, and with
+cubic and constrained SINDy models \ts{4}{5}{14:46}: the projections are qualitatively right but not quantitatively,
+while the SINDy models agree much better because the constraints are enforced by construction
+\ts{4}{5}{15:08}.
+
+\begin{coursenote}[What the plots show]
+The lecture calls the plotted quantity the drag coefficient; the axis of the slide is a_Delta(t), a mode amplitude.
+\end{coursenote}
+
+Being sparse, such models can be simplified by hand into very readable expressions. Loiseau's model of the cylinder
+wake, the simplest and most accurate Brunton knows of, is a spring--mass--damper with nonlinear damping
+\ts{4}{5}{15:29},
+\begin{equation}\label{eq:damper}
+  \ddot x-\underbrace{(0.2-0.24\,x^2-0.15\,\dot x^2)}_{k(x,\dot x)}\,\dot x+1.26\,x=0 .
+\end{equation}
+
+\begin{exercise}[The amplitude of the wake oscillator]\label{ex:damper}
+In \cref{eq:damper} assume $x\approx a\cos\omega t$. With $\omega^2=1.26$, require that the work done by the damping
+term over one period vanish, and estimate $a$. Is the cycle stable?
+\end{exercise}
+
+\subsection{Stability by construction}
+
+Alan Kaptanoglu, a PhD student, built into the SINDy optimisation a condition for global boundedness of quadratic
+models derived by Schlegel and Noack (\emph{J.\ Fluid Mech.}\ 2015): the resulting linear-plus-quadratic models are
+guaranteed to be stable for all times \ts{4}{5}{15:49}\ts{4}{5}{16:10}; a video and a paper of his are linked from the
+lecture \ts{4}{5}{16:31}.
+
+\subsection{Abrupt changes}
+
+Systems can change suddenly: a piece of a wing breaks off, rotors get gummed up, and a parameter changes. Most of the
+model stays the same and one or two terms change, appear or disappear. A version of SINDy for abrupt changes learns
+these small corrections much faster than a new model from scratch, which is what real-time control needs
+\ts{4}{5}{16:51}\ts{4}{5}{17:12}. On the slide (Quade, Abel, Kutz, Brunton, \emph{Chaos} 2018) the Lorenz parameter
+$\rho$ jumps and only one coefficient has to be updated:
+\begin{equation*}
+\begin{array}{@{}ll@{}}
+\textbf{before} & \textbf{after}\\[2pt]
+\dot x=-10.00x+10.00y & \dot x=-10.00x+10.00y\\
+\dot y=27.96x-0.99y-1.00xz & \dot y=15.00x-1.00y-1.00xz\\
+\dot z=-2.67z+1.00xy & \dot z=-2.67z+1.00xy
+\end{array}
+\end{equation*}
+
+Sparse optimisation is by now a set of commodity algorithms, with more to choose from than named here. With the right
+coordinates, data and library it finds the model robustly, and it is also where partially known physics, such as
+stability or conservation laws, can be built in \ts{4}{5}{17:33}\ts{4}{5}{17:54}\ts{4}{5}{18:15}.
+
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item What is solved for in SINDy, and why is it a \emph{linear} regression although the dynamics are nonlinear?
+  \item What do interpretable and generalisable mean, and how does sparsity help?
+  \item Name the four challenges. Which classic choice answers each?
+  \item Why avoid differentiating noisy data, and how does the weak form do it?
+  \item Why can data on a single attractor leave two models indistinguishable?
+  \item When the state is high-dimensional, or only one signal is measured, which coordinates can one use?
+  \item How are control inputs, parameters and rational functions put into the framework?
+  \item How fast does a polynomial library grow, and why does conditioning matter?
+  \item Write the thresholded least-squares algorithm and the SR3 objective.
+  \item How are energy conservation and symmetry imposed, and what is the difference between imposing them in the
+        library and in the optimiser?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{SINDy} $\dot{\vb X}\approx\Theta(\vb X)\Xi$ with sparse columns (\cref{def:sindy}, \cref{eq:sindy}).
+  \keyconcept{Parsimony} Few variables, few terms; interpretable and generalisable (\cref{def:interpretable}).
+  \keyconcept{PDEs} $u_t=\Theta(u)\boldsymbol\xi$ with derivatives in the library (\cref{sec:pde-sindy}).
+  \keyconcept{Data} Rate, duration and transients; integral and weak forms against noise (\cref{def:weak}).
+  \keyconcept{Coordinates} POD amplitudes, autoencoder latents (\cref{sec:sindy-coordinates}), time delays
+  (\cref{def:delay}).
+  \keyconcept{Library} Start small; control and parameters as columns (\cref{sec:sindyc}); conditioning
+  (\cref{def:erc}).
+  \keyconcept{Implicit SINDy} $\Theta(\vb X,\dot x)\boldsymbol\xi=\vb 0$; SINDy-PI moves one term to the other side
+  (\cref{sec:implicit}).
+  \keyconcept{Optimisers} Thresholded least squares (\cref{def:stlsq}), SR3 (\cref{def:sr3}), Pareto front and
+  cross-validation.
+  \keyconcept{Physics} Equality constraints (\cref{sec:sindy-constraints}), symmetry (\cref{sec:library-symmetry}),
+  stability.
+\end{description}
+\end{keyconcepts}
 
 \flushside
 \end{paracol}
