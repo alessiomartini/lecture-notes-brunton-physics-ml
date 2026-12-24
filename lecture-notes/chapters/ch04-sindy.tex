@@ -229,7 +229,8 @@ from zero:
         \ts{4}{1}{22:03}\ts{4}{1}{22:23}\ts{4}{1}{22:44}{} (\cref{sec:sindy-optimisation}).
 \end{enumerate}
 
-The lectures close with success stories in fluid dynamics and elsewhere \ts{4}{1}{23:46}.
+Success stories in fluid dynamics and elsewhere are also announced; those lectures are not part of this playlist
+\ts{4}{1}{23:46}.
 
 \begin{exercise}[Writing Lorenz as a library]\label{ex:lorenz-library}
 With the library $(1,x,y,z,x^2,xy,xz,y^2,yz,z^2)$ write $\Xi\in\R^{10\times3}$ for \cref{eq:lorenz}. How many
@@ -419,7 +420,7 @@ one wants an ODE that can be analysed \ts{4}{3}{3:07}?
 The library expresses an enormous space of model structures. For polynomials in $x,y,z$ up to fifth order the
 lecture counts 81 terms, hence 81 coefficients in each column of $\Xi$: $\binom{81}{2}$ models with exactly two
 terms, $\binom{81}{3}$ with three, and, calling sparse a model with at most ten terms, a sum of binomial coefficients
-``of more than a quadrillion'' \ts{4}{3}{3:28}\ts{4}{3}{3:49}\ts{4}{3}{4:30}. Sparse optimisation finds the right
+``more than a quadrillion models'' \ts{4}{3}{3:28}\ts{4}{3}{3:49}\ts{4}{3}{4:30}. Sparse optimisation finds the right
 structure in this space very efficiently \ts{4}{3}{4:52}.
 
 \begin{coursenote}[Erratum: counting the library]
@@ -742,8 +743,8 @@ The work was brand new at the time of the lecture \ts{4}{4}{17:30}\ts{4}{4}{17:5
 \begin{exercise}[Michaelis--Menten as a null vector]\label{ex:michaelis}
 With the library $(1,x,x^2,\dot x,x\dot x,x^2\dot x)$ write a vector $\boldsymbol\xi\neq\vb 0$ with
 $\Theta\boldsymbol\xi=\vb 0$ for the kinetics above. This library has a second, independent null vector: find it (think
-of what one may multiply the relation by). Which of the two should the algorithm prefer, and what happens to the null
-space as the library grows?
+of what one may multiply the relation by). Compare the sparsity of the two and the models they give. What does this say
+about uniqueness as the library grows?
 \end{exercise}
 
 \subsection{The curse of dimensionality}\label{sec:curse}
@@ -751,7 +752,7 @@ space as the library grows?
 The strength of the library is the number of structures it encodes, millions of five- or six-term models, searched by
 sparse regression to find with high probability the sparsest correct one \ts{4}{4}{18:12}\ts{4}{4}{18:33}. The other
 side is the number of columns (\cref{fig:library-size}): harmless for three variables at fifth order, but for ten
-variables at tenth order the library would be gigantic (``hundreds of thousands, probably millions'') and far too
+variables at tenth order the library would be gigantic (``hundreds of thousands \dots\ probably millions'') and far too
 ill-conditioned for any sparse regression \ts{4}{4}{18:54}\ts{4}{4}{19:15}. The two aims compete: few columns, yet a
 large model space. It is one more reason to reduce the number of state variables \ts{4}{4}{19:36}.
 
@@ -804,7 +805,7 @@ that respect it \ts{4}{4}{24:02}. Yifei Guan did this for electroconvection (Gua
 \ts{4}{4}{25:03}. The slide lists five symmetries,
 $(a_1,a_2,a_3)\to(a_1,-a_2,a_3)$, $(a_1,a_2,-a_3)$, $(a_1,-a_2,-a_3)$, $(-a_1,a_3,a_2)$, $(-a_1,-a_3,-a_2)$: a model
 must be equivariant under them (\cref{def:equivariance}), which excludes many terms of the library from the start
-\ts{4}{4}{25:24}\ts{4}{4}{25:46}. What remains of a cubic library is
+\ts{4}{4}{25:24}\ts{4}{4}{25:46}. The slide's table of what remains of a cubic library is
 \begin{equation}\label{eq:guan}
 \begin{aligned}
   \dot a_1&=\xi_1a_1+\xi_2a_2^2-\xi_2a_3^2+\xi_3a_1^3+\xi_4a_1a_2^2+\xi_4a_1a_3^2,\\
@@ -813,7 +814,15 @@ must be equivariant under them (\cref{def:equivariance}), which excludes many te
 \end{aligned}
 \end{equation}
 eight unknown coefficients. The library is less than half as large, $\Theta$ is better conditioned, and better models
-are identified from less data, because there are fewer unknowns \ts{4}{4}{26:06}.
+are identified from less data, because there are fewer unknowns \ts{4}{4}{26:06}. The lecture speaks here of
+\emph{constrained} SINDy \ts{4}{4}{25:03}.
+
+\begin{remark}[Our check: one relation is not a symmetry]
+The five symmetries alone leave \emph{nine} coefficients: that of $a_1a_2$ in $\dot a_2$ (with the opposite one of
+$a_1a_3$ in $\dot a_3$) is independent of $\xi_2$. The table sets it to $-\xi_2$, which is the condition for the
+quadratic terms to conserve $a_1^2+a_2^2+a_3^2$, the energy constraint $\vb a\cdot\mathcal N(\vb a)=0$ of
+\cref{eq:energy}.
+\end{remark}
 
 This flexibility, designing the library, enforcing symmetries and physics, putting in one's intuition about the system,
 is one of the favourite features of SINDy \ts{4}{4}{26:26}. Next: the optimisation, ``the engine'' of machine learning
@@ -902,7 +911,7 @@ approaches use cross-validated measures of parsimony too \ts{4}{5}{9:14}.
 
 \begin{recall}[SR3]
 SR3 reaches sparse solutions in far fewer iterations than standard methods and with better conditioning
-(\cref{sec:stage5}) \ts{4}{5}{9:36}.
+(\cref{sec:stage5}).
 \end{recall}
 \flushside
 
@@ -920,6 +929,12 @@ $\vb w$ tied only approximately to $\vb x$,
 $\vb w$ carries the regulariser and can be very sparse, $\vb x$ fits the data and stays close to it. Here $\vb C$ is a
 linear map chosen by the problem (the identity for sparse regression), not a constraint matrix.
 \end{definition}
+
+\begin{coursenote}[Which variable is sparse]
+The lecture (V4.5, 10:19-10:39) says that the coefficient vector C can be as sparse as possible and W, close to it,
+gives the fit. On the slide the roles are the other way round: w carries the regulariser and x fits the data. The
+factor 1/eta here plays the role of kappa in chapter 2.
+\end{coursenote}
 
 This splitting makes the algorithm converge much better; the code is open source and the paper open access
 \ts{4}{5}{10:39}. The slide writes four problems in this form:
@@ -958,7 +973,8 @@ Brunton, \emph{J.\ Fluid Mech.}\ 838, 2018) goes from the integral identity to t
 \begin{equation}\label{eq:energy}
   \int_\Omega\vb u\cdot(\vb u\cdot\nabla)\vb u\dd\Omega=0\quad\Longrightarrow\quad\vb a\cdot\mathcal N(\vb a)=0,
 \end{equation}
-and lists, for three modes, the resulting conditions on the coefficients $\xi_i^{(a_k)}$ of $\dot a_k$
+and lists, for three modes, the resulting conditions on the coefficients $\xi_i^{(a_k)}$ of $\dot a_k$, where
+$i=4,\dots,9$ labels $a_1^2,a_1a_2,a_1a_3,a_2^2,a_2a_3,a_3^2$ (the ordering implied by the relations, not printed)
 \ts{4}{5}{13:43}\ts{4}{5}{14:05}:
 \begin{equation*}
 \begin{gathered}
@@ -967,7 +983,8 @@ and lists, for three modes, the resulting conditions on the coefficients $\xi_i^
   \xi_6^{(a_1)}=-\xi_4^{(a_3)},\quad\xi_9^{(a_1)}=-\xi_6^{(a_3)},\quad\xi_8^{(a_2)}=-\xi_7^{(a_3)},\quad\xi_9^{(a_2)}=-\xi_8^{(a_3)}.
 \end{gathered}
 \end{equation*}
-A model satisfying them conserves energy by construction; deriving them is \cref{ex:kkt}(b)
+The quadratic terms of a model satisfying them conserve energy by construction (linear terms can still inject or
+dissipate it); deriving them is \cref{ex:kkt}(b)
 \ts{4}{5}{14:26}.
 
 \begin{coursenote}[Eight or ten constraints]
@@ -976,10 +993,10 @@ chapter 2.
 \end{coursenote}
 
 For two flows, an open cavity and a cylinder wake, the slide compares the amplitude $a_\Delta(t)$ of the
-high-fidelity simulation with Galerkin projections on three and seven POD modes, the previous standard, and with
-cubic and constrained SINDy models \ts{4}{5}{14:46}: the projections are qualitatively right but not quantitatively,
-while the SINDy models agree much better because the constraints are enforced by construction
-\ts{4}{5}{15:08}.
+high-fidelity simulation with Galerkin projections on three and seven POD modes, the previous standard, and with SINDy
+models (for the cavity cubic ones, constrained and unconstrained, whose curves almost coincide)
+\ts{4}{5}{14:46}: the projections are qualitatively right but not quantitatively, while the SINDy models agree much
+better. The lecture attributes this to the constraints enforced by construction \ts{4}{5}{15:08}.
 
 \begin{coursenote}[What the plots show]
 The lecture calls the plotted quantity the drag coefficient; the axis of the slide is a_Delta(t), a mode amplitude.
