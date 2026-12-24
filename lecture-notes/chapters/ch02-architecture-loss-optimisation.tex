@@ -358,5 +358,171 @@ A network is trained with the loss~\eqref{eq:pinn-loss}. (a) Does $\lambda\to\in
 differential equation? What is missing? (b) Why can a large $\lambda$ make the optimisation harder?
 \end{exercise}
 
+% ------------------------------------------------------------------
+\section{Stage 5: employing an optimisation algorithm}\label{sec:stage5}
+
+Architecture, loss and optimisation are tightly coupled: one picks a space of functions, a score, and then an
+algorithm that tunes the parameters to minimise the loss averaged over the data
+\ts{2}{3}{0:21}\ts{2}{3}{0:42}\ts{2}{3}{1:02}. This last step, too, can carry physics \ts{2}{3}{1:24}.
+
+\subsection{Equality constraints: energy conservation in SINDy}\label{sec:kkt}
+
+Jean-Christophe Loiseau (then a postdoc at KTH, later in Paris) used SINDy to build low-order models of an
+incompressible flow: find the sparse coefficients $\boldsymbol\xi$ for which a few library columns of $\Theta$ add up
+to $\dot x,\dot y,\dot z$ \ts{2}{3}{1:45}\ts{2}{3}{2:05}\ts{2}{3}{2:26}\ts{2}{3}{2:46}. The naive version minimises
+the model error plus a sparsity term, and ignores much of what is known \ts{2}{3}{3:06}\ts{2}{3}{3:26}. From
+first principles, incompressibility gives a set of equality constraints on the coefficients (ten in this example)
+that any model must satisfy to conserve energy \ts{2}{3}{3:47}\ts{2}{3}{4:08}. Adding them to the loss only
+\emph{suggests} energy conservation: error and constraint terms fight each other, and the result may be neither
+exact nor accurate. Solving instead a \emph{constrained} least-squares problem through its KKT
+(Karush--Kuhn--Tucker) system,
+\begin{equation}\label{eq:cls}
+  \min_{\boldsymbol\xi}\ \|\Theta\boldsymbol\xi-\dot{\vb x}\|_2^2\quad\text{subject to}\quad C\boldsymbol\xi=\mathbf d ,
+\end{equation}
+minimises the error while satisfying the constraints exactly; with known equality constraints and a
+least-squares fit this is much more powerful, and it has been extended to other fluid and sparse models
+\ts{2}{3}{4:28}\ts{2}{3}{4:48}\ts{2}{3}{5:09}\ts{2}{3}{5:29}\ts{2}{3}{5:50}\ts{2}{3}{6:10} (the linear system is
+\cref{sec:five-stages}).
+
+\begin{exercise}[The KKT system and the ten constraints]\label{ex:kkt}
+(a) Starting from~\eqref{eq:cls} with a Lagrange multiplier $\mathbf z$, derive the linear system for
+$(\boldsymbol\xi,\mathbf z)$ and compare it with the one of \cref{sec:five-stages}. (b) For a quadratic model
+$\dot x_i=\sum_{jk}Q_{ijk}x_jx_k$ in three variables, write the condition that the energy $\tfrac12\sum_i x_i^2$
+is conserved for every $\vb x$, and count the independent linear constraints on $Q$.
+\end{exercise}
+
+\subsection{Matrix manifolds: physics informed DMD}\label{sec:pidmd}
+
+Physics informed dynamic mode decomposition (piDMD) is due to Peter Baddoo and coauthors
+\ts{2}{3}{6:10}\ts{2}{3}{6:31}\ts{2}{3}{6:51}. Take data of quantum oscillations in a hexagonal potential: physics
+says that the operator must be Hermitian, and a data-driven model should keep that symmetry
+\ts{2}{3}{7:12}\ts{2}{3}{7:32}. One may promote it with a loss term, but often one can restrict the search to
+Hermitian matrices only \ts{2}{3}{7:53}. On the eigenmodes, standard DMD is noisy while piDMD matches the ground
+truth far better \ts{2}{3}{8:13}\ts{2}{3}{8:33}.
+
+\begin{definition}[New concepts: DMD and physics informed DMD]\label{def:pidmd}
+Let the columns of $\vb X$ be snapshots of the state and those of $\vb Y$ their time derivatives (or the next
+snapshots). \emph{Dynamic mode decomposition} finds the best linear model of low rank,
+\begin{equation}
+  A_{\mathrm{DMD}}=\operatorname*{argmin}_{\rank A\le r}\|\vb Y-A\vb X\|_F ,
+\end{equation}
+and \emph{piDMD} replaces the search set by a manifold $\mathcal M$ of matrices with the required property,
+$A=\operatorname*{argmin}_{A\in\mathcal M}\|\vb Y-A\vb X\|_F$ \ts{2}{3}{8:54}\ts{2}{3}{9:14}\ts{2}{3}{9:35}. The name
+\emph{manifold} (``many folds'') means a possibly curved surface in the space of all matrices.
+\end{definition}
+
+The low rank of plain DMD is already a piece of physics built into the optimisation
+\ts{2}{3}{8:54}\ts{2}{3}{9:14}. Properties one may impose \ts{2}{3}{10:16}\ts{2}{3}{10:37}\ts{2}{3}{10:58}\ts{2}{3}{11:19}:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Physics} & \textbf{Matrix set} $\mathcal M$\\
+\midrule
+self-adjoint operator & symmetric or Hermitian\\
+conservative (unitary) dynamics & orthogonal or unitary\\
+shift (translation) invariance & circulant (Toeplitz)\\
+local interactions & tridiagonal\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In many cases the constrained problem has an exact solution; when it has none, one falls back on a penalty
+\ts{2}{3}{11:39}\ts{2}{3}{11:59}. It is called a \emph{Procrustes problem}: in the Greek myth Procrustes forces
+his victims to fit a bed, stretching the short ones and cutting the long ones, as the solution is here warped
+onto the manifold \ts{2}{3}{11:59}\ts{2}{3}{12:20}\ts{2}{3}{12:40}.
+
+\begin{exercise}[The unitary Procrustes problem]\label{ex:procrustes}
+Show that $\min_{A^\dagger A=1}\|\vb Y-A\vb X\|_F$ is solved by $A=UV^\dagger$, where $\vb Y\vb X^\dagger=U\Sigma V^\dagger$
+is a singular value decomposition. Hint: expand the norm and see which single term depends on $A$.
+\end{exercise}
+
+\subsection{The general recipe: from physics to a set to search}
+
+The recipe: (1) write the physics as a mathematical expression (translation or rotation invariance, a quantum
+symmetry, energy conservation); (2) turn it into a structure the model must satisfy (a matrix manifold, equality
+constraints); (3) design an optimisation algorithm that works under that structure. It applies to neural networks
+as well \ts{2}{3}{13:01}\ts{2}{3}{13:21}\ts{2}{3}{13:43}. The architecture is a space of functions
+(\cref{def:architecture}); linear equality constraints, such as Loiseau's, cut out a \emph{subspace} of it, while
+symmetric, Toeplitz or tridiagonal and more general properties select subspaces or curved \emph{submanifolds}
+\ts{2}{3}{14:03}\ts{2}{3}{14:24}\ts{2}{3}{14:45}\ts{2}{3}{15:06}. Linear constraints often have closed-form
+solutions (the KKT system), and, as Procrustes problems show, so do many manifold constraints
+\ts{2}{3}{15:26}\ts{2}{3}{15:46}.
+
+The soft alternative is legitimate: add to the error the distance between the prediction $\hat{\vb y}$ and its
+projection $P_{\mathcal M}\hat{\vb y}$ onto the manifold,
+\begin{equation}\label{eq:soft-manifold}
+  \mathcal L=\|\vb y-\hat{\vb y}\|_2^2+\lambda\,\|\hat{\vb y}-P_{\mathcal M}\hat{\vb y}\|_2^2 ,
+\end{equation}
+which ``shrink-wraps'' the solutions onto it \ts{2}{3}{15:46}\ts{2}{3}{16:07}\ts{2}{3}{16:27}. A constrained
+algorithm costs more human effort but guarantees that the solution lies on the manifold
+(\cref{fig:constraint}); ``whenever I can'', Brunton does that
+\ts{2}{3}{16:48}\ts{2}{3}{17:09}\ts{2}{3}{17:30}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[very thick, defcol] (0,0) .. controls (2.5,1.8) and (5,1.8) .. (8,0.3) node[right] {$\mathcal M$};
+  \fill (3.4,3) circle (2pt) node[above] {unconstrained fit};
+  \fill[fincol] (3.7,2.1) circle (2pt) node[right] {soft: near $\mathcal M$};
+  \fill[thmcol] (3.95,1.55) circle (2pt) node[below] {constrained: on $\mathcal M$};
+  \draw[->, dashed] (3.4,3) -- (3.68,2.18);
+\end{tikzpicture}
+\caption{A penalty pulls the solution towards the set $\mathcal M$ of physical models; a constraint keeps it on
+$\mathcal M$ (schematic).}\label{fig:constraint}
+\end{nfigure}
+
+Symmetry is again the main source of such sets: it may be partial knowledge one has, or something one sees in the
+data, and it says on which subspace or submanifold the model should live
+\ts{2}{3}{17:51}\ts{2}{3}{18:12}\ts{2}{3}{18:32}. Sam Otto, with Kutz and Brunton, discusses three uses:
+\textbf{enforcing} symmetry by constraints, \textbf{promoting} it by loss terms and \textbf{discovering} symmetries
+one did not know the system had \ts{2}{3}{18:53}\ts{2}{3}{19:13}.
+
+\subsection{A different kind of optimiser: symbolic regression}
+
+In symbolic regression (older literature: genetic programming, evolutionary algorithms) the architecture is a
+space of compositional expression trees. PySR, by Miles Cranmer, is presented as the state of the art: from
+experimental or simulation data it learns differential equations or conservation laws, usually more interpretable
+than a neural network \ts{2}{3}{19:54}\ts{2}{3}{20:14}. Bongard, Lipson, Schmidt and others have used the idea for
+a couple of decades \ts{2}{3}{20:35}. The training is a guided trial and error: the trees that fit well are bred
+into new generations by crossover, mutation and cloning \ts{2}{3}{20:55}\ts{2}{3}{21:16}\ts{2}{3}{21:37}. This is a
+very different optimiser from least squares or stochastic gradient methods, and choosing which functional blocks
+it combines is a way of putting physics in \ts{2}{3}{21:57}\ts{2}{3}{22:18}. A boot camp on optimisation is
+announced \ts{2}{3}{22:38}.
+
+\subsection{Parsimony needs its own algorithms}
+
+Models that capture the physics tend to be as simple as possible and no simpler; concretely, low-dimensional
+(two-norm) and sparse (one- or zero-norm, \cref{def:norms}) \ts{2}{3}{22:58}\ts{2}{3}{23:19}\ts{2}{3}{23:39}.
+Each norm has its own algorithms (their geometry is in Ch.~3 of the book), and there are dozens for the sparsest
+solution \ts{2}{3}{24:00}\ts{2}{3}{24:21}\ts{2}{3}{24:42}. In SINDy one wants the fewest columns of $\Theta$, that is a
+coefficient matrix with small $\ell_0$ or $\ell_1$ norm \ts{2}{3}{25:03}\ts{2}{3}{25:45}\ts{2}{3}{26:05}:
+
+\begin{enumerate}
+  \item \textbf{Least squares} has a closed form: the pseudo-inverse, computed with the SVD \ts{2}{3}{26:46}.
+  \item \textbf{Ridge, LASSO, elastic net} (penalties $\ell_2$, $\ell_1$, both) each have their own solvers
+        \ts{2}{3}{26:26}\ts{2}{3}{26:46}.
+  \item \textbf{SR3} (sparse relaxed regularised regression), by Peng Zheng, Travis Askham, Brunton, Kutz and
+        Aleksandr Aravkin, finds sparse solutions in far fewer iterations than standard methods, more accurately and
+        with better conditioning \ts{2}{3}{27:07}\ts{2}{3}{27:28}\ts{2}{3}{27:48}.
+\end{enumerate}
+
+A sparse model always implies an algorithm under the hood, often not plain stochastic gradient descent nor least
+squares \ts{2}{3}{28:09}\ts{2}{3}{28:30}. Hyperparameters are optimised too: sweeping $\lambda$ from $\infty$ (no
+terms, bad error) to $0$ (very complex, overfit) traces a \emph{Pareto front} of models, and cross-validation picks
+the minimum of the validation error, as in \cref{fig:pareto}
+\ts{2}{3}{28:50}\ts{2}{3}{29:12}\ts{2}{3}{29:32}.
+
+\begin{definition}[New concept: Pareto front]
+The set of models for which neither error nor complexity can be lowered without raising the other. After the
+economist Vilfredo Pareto.
+\end{definition}
+
+In the end everything in machine learning is an optimisation problem \ts{2}{3}{29:53}. Often it is a commodity (a
+pseudo-inverse, or Adam for a neural network) that can be left in one line of code; sometimes a custom algorithm is
+needed for an unusual loss or constraint, or it is the best way to put physics in
+\ts{2}{3}{30:15}\ts{2}{3}{30:36}\ts{2}{3}{30:57}\ts{2}{3}{31:18}\ts{2}{3}{31:39}. It is the most labour-intensive
+way (inventing an algorithm can be a whole PhD) and the gold standard: a loss \emph{promotes} physics, a constrained
+optimisation \emph{enforces} it \ts{2}{3}{32:00}\ts{2}{3}{32:21}.
+
 \flushside
 \end{paracol}
