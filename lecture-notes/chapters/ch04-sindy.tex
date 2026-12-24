@@ -568,5 +568,263 @@ A noiseless signal $x(t)=a\cos\omega t+b\sin\omega t$ is sampled. What is the ra
 model for the delay coordinates and find its eigenvalues.
 \end{exercise}
 
+% ------------------------------------------------------------------
+\section{Challenge 2: the library}\label{sec:library}\label{sec:sindy-library}
+
+\begin{recall}[Where the library sits]
+Measure, approximate the time derivatives, build a library $\Theta$, regress sparsely: each column of $\Xi$ lists the
+active terms of one equation (\cref{def:sindy}). Data and coordinates have been treated; the question now is how to
+build $\Theta$ so that the dynamics has a chance of being sparse in it
+\ts{4}{4}{0:00}\ts{4}{4}{1:02}\ts{4}{4}{2:03}.
+\end{recall}
+\flushside
+
+SINDy is a generalised linear regression, so the effort, and the creative freedom, goes into $\Theta$: one designs
+libraries with the properties the system is expected to have \ts{4}{4}{2:44}\ts{4}{4}{3:04}.
+
+\subsection{Choosing the functions}
+
+In fluids the Navier--Stokes equations have a quadratic nonlinearity, the convective term, so low-dimensional fluid
+models are often linear plus quadratic; cubic, quartic or quintic terms are sometimes added to account for low-energy
+phenomena that were truncated from the model \ts{4}{4}{3:25}\ts{4}{4}{3:45}. For a new system the advice is to add
+complexity until something clicks \ts{4}{4}{4:06}\ts{4}{4}{4:27}\ts{4}{4}{4:47}:
+
+\begin{enumerate}
+  \item linear terms only (a DMD model): is $\dot{\vb x}$ reproduced, and is the forecast obtained by integrating the
+        model reasonable? If so, stop;
+  \item if not, add quadratic terms;
+  \item then cubic terms, and so on. Do not start from a fifth-order polynomial basis.
+\end{enumerate}
+
+Some systems need other functions: trigonometric ones for a pendulum or any variable living on a periodic space
+($2\pi$-periodic basis functions), Bessel or Airy functions, anything \ts{4}{4}{5:08}\ts{4}{4}{5:28}. But try isolated
+libraries first and only then combine them.
+
+\subsection{Conditioning}\label{sec:library-conditioning}
+
+The worry is the conditioning of $\Theta$: if it is ill-conditioned, the sparse coefficients cannot be computed
+accurately, especially with noise. The library should be neither too large nor have nearly linearly dependent columns:
+over a range of data $\sin x$ looks much like a combination of $x$, $x^3$ and $x^5$, so a library containing both
+polynomials and sine can be ill-conditioned \ts{4}{4}{5:48}\ts{4}{4}{6:09}.
+
+Strictly, what matters is not the condition number. The lecture points to a theorem in one of Joel Tropp's ``greed is
+good'' papers on when a sparse model is recovered exactly, stated (in the lecture) for the LASSO, which is close enough
+to what SINDy does \ts{4}{4}{19:56}\ts{4}{4}{20:16}\ts{4}{4}{20:37}. It involves a generalised condition number on the
+sparse subspaces of the matrix, the \emph{ERC}; computing it is very hard (NP-hard, in the lecture's words), but it
+says what to care about \ts{4}{4}{20:57}: if columns outside the true model are nearly parallel to the true ones, the
+identification will be wrong \ts{4}{4}{21:17}. Hence keep $\Theta$ as small as possible, since every added column
+brings more near-dependences, and add rich transient data from many initial conditions, which make the columns more
+independent \ts{4}{4}{21:38}\ts{4}{4}{21:59}. The next box is added here; its formula is not in the video.
+
+\begin{definition}[New concepts: condition number and exact recovery condition]\label{def:erc}
+The \emph{condition number} $\sigma_{\max}(\Theta)/\sigma_{\min}(\Theta)$ bounds how much the least-squares solution
+can amplify relative errors. For normalised columns $\boldsymbol\theta_j$ and a set $\Lambda$ of true columns,
+Tropp's \emph{exact recovery condition} is
+\begin{equation}\label{eq:erc}
+  \max_{j\notin\Lambda}\ \bigl\|\Theta_\Lambda^{+}\boldsymbol\theta_j\bigr\|_1<1
+\end{equation}
+($\Theta_\Lambda^+$: pseudo-inverse of the columns in $\Lambda$): no wrong column is well represented by the right
+ones. It guarantees that $\ell_1$ minimisation (basis pursuit) and orthogonal matching pursuit recover exact data
+with support $\Lambda$.
+\end{definition}
+
+\begin{coursenote}[Which paper, and what is hard]
+"Greed is good: algorithmic results for sparse approximation" is J. Tropp, IEEE Trans. Inform. Theory 50 (2004); its
+companion on noisy data and l1 relaxation is "Just relax" (2006). The lecture hesitantly says 2009. For one given
+support the condition is easy to evaluate; the difficulty is that the true support is unknown, so a guarantee has to
+cover all supports of that size.
+\end{coursenote}
+
+\subsection{Control, forcing, time and parameters}\label{sec:sindyc}
+
+The right-hand side need not depend on the state alone: there may be external forcing, control variables, explicit
+time dependence. All of this enters as extra columns \ts{4}{4}{6:30}. In \emph{SINDy with control} (Kaiser, Kutz,
+Brunton, \emph{Proc.\ R.\ Soc.\ A} 2018) the library contains functions of the state, of the input $\vb u$, and cross
+terms,
+\begin{equation}
+  \dot{\vb X}=\Theta(\vb X,\vb U)\,\Xi,\qquad \Theta=\bigl(1,\ x,\ u,\ x^2,\ xu,\ u^2,\ \dots\bigr),
+\end{equation}
+which matters for disambiguating the internal dynamics from the effect of the actuation, when the system can be kicked
+and transients excited. It is closely related to Josh Proctor's DMD with control \ts{4}{4}{6:50}\ts{4}{4}{7:11}.
+
+\begin{casestudy}[Predator and prey under trapping]
+Two species, a predator and a prey, evolve freely; from time 100 humans intervene, say by trapping hares for their
+pelts, with a known rate \ts{4}{4}{7:32}\ts{4}{4}{7:53}. A SINDy model in $x_1,x_2$ that ignores the control is
+completely wrong once the trapping policy changes (yellow curve on the slide); with the control columns the model (blue)
+follows the future almost perfectly \ts{4}{4}{8:13}\ts{4}{4}{8:33}. If a system is being actively controlled, the
+control must be in the library.
+\end{casestudy}
+\flushside
+
+\begin{coursenote}[Which species is which]
+The spoken order suggests x_1 = predator and x_2 = prey; the slide labels them "Prey, x_1" and "Predator, x_2".
+\end{coursenote}
+
+Proctor applies this to epidemics: to model a disease one cannot stop treating, vaccinating or deploying bed nets, so
+the internal dynamics and the control must be separated without switching the control off
+\ts{4}{4}{8:54}\ts{4}{4}{9:14}. Kaiser extended it to a full framework: unknown dynamics, controllers entering, data
+collected while trying different control strategies, sparse nonlinear models of both \ts{4}{4}{9:14}. The accurate and
+cheap models can then drive model predictive control, reinforcement learning and the like
+\ts{4}{4}{9:35}\ts{4}{4}{9:56}. On systems such as Lorenz they predict much further ahead than neural networks, also
+with more noise, because they have learned the true sparse dynamics and so generalise better
+\ts{4}{4}{10:17}: the slide plots the prediction horizon (logarithmic scale) against the noise level $\eta$ from
+$0.01$ to $0.5$, SINDYc above the network throughout.
+
+One can add time columns and their cross terms; a climate model might need the $\mathrm{CO_2}$ emissions and the solar
+cycle as external variables \ts{4}{4}{10:38}\ts{4}{4}{10:58}. The first paper already included \emph{parameters}, such
+as bifurcation parameters, and discrete time: model step $k+1$ as a sparse nonlinear function of step $k$
+\ts{4}{4}{10:58}\ts{4}{4}{11:18}.
+
+\begin{example}[The logistic map with a parameter]\label{ex:logistic}
+The noisy logistic map $x_{k+1}=\mu x_k(1-x_k)+\eta_k$ is measured at ten values of $\mu$. With a column $\mu$ in the
+library, terms such as $\mu x$, $\mu^2x$ and $\mu x^2$ become available besides $x$, $x^2$, $x^3$ (on the slide
+$\dot{\vb x}=\vb f(\vb x;\mu)$, $\dot\mu=0$). The form of the map is learned from a few noisy measurements, and the
+learned model fills in the whole bifurcation diagram, without noise, at all parameter values
+\ts{4}{4}{11:18}\ts{4}{4}{11:39}\ts{4}{4}{12:00}. What must be in the library depends on how one expects the parameter
+to enter.
+\end{example}
+\flushside
+
+\subsection{Rational functions: implicit SINDy}\label{sec:implicit}
+
+Dynamics that are a ratio of polynomials are very hard for plain SINDy, since a rational function is not a sparse
+combination of the columns. This was Niall Mangan's work as a postdoc with Kutz and Proctor (Mangan, Brunton, Proctor,
+Kutz, \emph{IEEE Trans.}\ 2016); the example is Michaelis--Menten kinetics of an enzyme,
+$\dot x=0.6-\frac{1.5x}{0.3+x}$ \ts{4}{4}{12:21}\ts{4}{4}{12:42}\ts{4}{4}{13:03}. Multiply by the (unknown) denominator:
+\begin{equation}\label{eq:implicit}
+  \dot x_k=\frac{f_N(\vb x)}{f_D(\vb x)}\quad\Longrightarrow\quad f_N(\vb x)-f_D(\vb x)\,\dot x_k=0
+  \quad\Longrightarrow\quad\Theta(\vb X,\dot x_k)\,\boldsymbol\xi_k=\vb 0 .
+\end{equation}
+
+\begin{definition}[New concepts: implicit SINDy]\label{def:implicit}
+The library is doubled, $\Theta(\vb X,\dot x_k)=\bigl(\Theta_N(\vb X),\ \diag(\dot x_k)\,\Theta_D(\vb X)\bigr)$, and
+one seeks a sparse vector in its \emph{null space}: with $N=\mathrm{null}(\Theta)$, find $\boldsymbol\alpha$ such that
+$\boldsymbol\xi=N\boldsymbol\alpha$ is sparse (alternating directions method), then
+$\dot x_k=-\Theta_N\boldsymbol\xi_N/\Theta_D\boldsymbol\xi_D$. \emph{Implicit} because the model is a relation
+involving $\dot x$, not yet solved for it.
+\end{definition}
+
+The sparsest solution of $\Theta\boldsymbol\xi=\vb 0$ is $\boldsymbol\xi=\vb 0$, a useless model: one needs the
+sparsest \emph{non-zero} vector in the null space, for which algorithms exist from about the last ten years
+\ts{4}{4}{13:23}\ts{4}{4}{13:44}\ts{4}{4}{14:05}\ts{4}{4}{14:26}. The problem is ill-posed, since with a little noise the
+dimension of the (numerical) null space explodes; with noiseless data, complicated rational kinetics can be learned
+\ts{4}{4}{14:46}\ts{4}{4}{15:07}.
+
+Kadierdan Kaheman, a PhD student with Kutz and Brunton, made it robust (\emph{SINDy-PI}; Kaheman, Kutz, Brunton,
+\emph{Proc.\ R.\ Soc.\ A} 2020) \ts{4}{4}{15:07}. If one term is certainly present, move it to the right-hand side:
+the regression no longer equals zero and the null-space problem disappears. Since one does not know which term, sweep
+over all candidates $\theta_i$, one at a time, in parallel \ts{4}{4}{15:27}\ts{4}{4}{15:48}\ts{4}{4}{16:08}:
+\begin{equation}\label{eq:sindy-pi}
+  \theta_i=\Theta(\vb X,\dot{\vb X}\,|\,\theta_i)\,\boldsymbol\xi_i
+\end{equation}
+($\theta_i$ removed from the library). A wrong guess gives a dense, inaccurate model; a right one gives a sparse,
+accurate one, as robust as ordinary SINDy, which copes with moderate noise, and the different candidates offer
+consistency checks \ts{4}{4}{16:29}\ts{4}{4}{16:49}. On the slide, $\theta=x\dot x$ works and $\dot x\sin x$ does not:
+\begin{equation*}
+  x\dot x=-0.3\,\dot x+0.18-0.9\,x\quad\Longrightarrow\quad\dot x=0.6-\frac{1.5x}{0.3+x} .
+\end{equation*}
+
+This reaches systems that were out of the question before, such as the Belousov--Zhabotinsky reaction, four coupled
+nonlinear PDEs with rational terms \ts{4}{4}{16:49}\ts{4}{4}{17:10},
+\begin{equation*}
+\begin{aligned}
+  \partial_\tau x&=\tfrac1\epsilon\Bigl(\tfrac{fz(q-x)}{q+x}+x-x^2-\beta x+s\Bigr)+\tfrac{D_x}{D_u}\Delta x,&
+  \partial_\tau z&=x-z-\alpha z+\gamma u+\tfrac{D_z}{D_u}\Delta z,\\
+  \partial_\tau s&=\tfrac1{\epsilon_2}(\beta x-s+\chi u)+\tfrac{D_s}{D_u}\Delta s,&
+  \partial_\tau u&=\tfrac1{\epsilon_3}\Bigl[\alpha z-\bigl(\gamma+\tfrac\chi2\bigr)u\Bigr]+\tfrac{D_u}{D_u}\Delta u,
+\end{aligned}
+\end{equation*}
+where the original SINDy would need far cleaner and more abundant data and would struggle with the rational terms.
+The work was brand new at the time of the lecture \ts{4}{4}{17:30}\ts{4}{4}{17:51}.
+
+\begin{exercise}[Michaelis--Menten as a null vector]\label{ex:michaelis}
+With the library $(1,x,x^2,\dot x,x\dot x,x^2\dot x)$ write a vector $\boldsymbol\xi\neq\vb 0$ with
+$\Theta\boldsymbol\xi=\vb 0$ for the kinetics above. Why is $x\boldsymbol\theta\cdot\boldsymbol\xi=0$ another one in a
+larger library, and which of the two should the algorithm prefer?
+\end{exercise}
+
+\subsection{The curse of dimensionality}\label{sec:curse}
+
+The strength of the library is the number of structures it encodes, millions of five- or six-term models, searched by
+sparse regression to find with high probability the sparsest correct one \ts{4}{4}{18:12}\ts{4}{4}{18:33}. The other
+side is the number of columns (\cref{fig:library-size}): harmless for three variables at fifth order, but for ten
+variables at tenth order the library would be gigantic (``hundreds of thousands, probably millions'') and far too
+ill-conditioned for any sparse regression \ts{4}{4}{18:54}\ts{4}{4}{19:15}. The two aims compete: few columns, yet a
+large model space. It is one more reason to reduce the number of state variables \ts{4}{4}{19:36}.
+
+\begin{coursenote}[Sizes]
+Number of monomials of degree at most d in n variables: C(n+d, d). Three variables, degree 5: 56 (the lecture says
+about 81). Ten variables, degree 10: 184756.
+\end{coursenote}
+
+\begin{nfigure}
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.72\linewidth, height=6cm, xlabel={state variables $n$}, ylabel={columns $p$},
+  xmin=1, xmax=10, ymin=1, ymax=10000, legend pos=north west, legend cell align=left, grid=major]
+  \addplot[thick, defcol, mark=*] coordinates {(1,3)(2,6)(3,10)(4,15)(5,21)(6,28)(7,36)(8,45)(9,55)(10,66)};
+  \addplot[thick, intcol, mark=square*] coordinates {(1,4)(2,10)(3,20)(4,35)(5,56)(6,84)(7,120)(8,165)(9,220)(10,286)};
+  \addplot[thick, thmcol, mark=triangle*] coordinates {(1,6)(2,21)(3,56)(4,126)(5,252)(6,462)(7,792)(8,1287)(9,2002)(10,3003)};
+  \legend{degree 2, degree 3, degree 5}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Size of a polynomial library, $p=\binom{n+d}{d}$ (added here, not a figure of the lecture).}
+\label{fig:library-size}
+\end{nfigure}
+
+The SVD keeps the library small, and a deep autoencoder is ``that on steroids'', finding as few dynamic variables as
+possible (\cref{sec:sindy-coordinates}) \ts{4}{4}{21:59}\ts{4}{4}{22:20}. A third route, by Gel\ss, Klus, Eisert and
+Sch\"utte (\emph{Multidimensional approximation of nonlinear dynamical systems}, MANDy, DOI 10.1115/1.4043148), writes
+the library in \emph{tensor-train} form \ts{4}{4}{22:40}\ts{4}{4}{23:00}.
+
+\begin{definition}[New concepts: tensor train]\label{def:tt}
+A tensor with $d$ indices is written as a chain of three-index \emph{cores}
+$\vb T^{(k)}\in\R^{r_{k-1}\times n_k\times r_k}$,
+\begin{equation}\label{eq:tt}
+  \vb T=\sum_{k_0=1}^{r_0}\cdots\sum_{k_d=1}^{r_d}\vb T^{(1)}_{k_0,:,k_1}\otimes\dots\otimes\vb T^{(d)}_{k_{d-1},:,k_d},
+  \qquad r_0=r_d=1 .
+\end{equation}
+The storage grows like $\sum_kr_{k-1}n_kr_k$, linearly in $d$ for bounded ranks $r_k$, instead of $\prod_kn_k$.
+Physicists call it a matrix product state.
+\end{definition}
+
+The library becomes a compact tensor representation that allows much larger polynomial models, avoiding part of the
+ill-conditioning and of the curse of dimensionality. In the paper the tensor-train basis identifies the correct
+system, where the plain generalised linear model sometimes recovers only a portion of the dynamics
+\ts{4}{4}{23:00}\ts{4}{4}{23:21}\ts{4}{4}{23:42}.
+
+\subsection{Building in symmetry}\label{sec:library-symmetry}
+
+Prior physical knowledge can be built into $\Theta$: for an odd or a $2\pi$-periodic symmetry, choose library elements
+that respect it \ts{4}{4}{24:02}. Yifei Guan did this for electroconvection (Guan, Brunton, Novosselov,
+\emph{R.\ Soc.\ Open Sci.}\ 2021): the data are reduced by POD and the model is for the mode amplitudes $a_1,a_2,a_3$
+\ts{4}{4}{24:23}\ts{4}{4}{24:43}. Their trajectories show a striking symmetry: flipped or rotated, nothing changes
+\ts{4}{4}{25:03}. The slide lists five symmetries,
+$(a_1,a_2,a_3)\to(a_1,-a_2,a_3)$, $(a_1,a_2,-a_3)$, $(a_1,-a_2,-a_3)$, $(-a_1,a_3,a_2)$, $(-a_1,-a_3,-a_2)$: a model
+must be equivariant under them (\cref{def:equivariance}), which excludes many terms of the library from the start
+\ts{4}{4}{25:24}\ts{4}{4}{25:46}. What remains of a cubic library is
+\begin{equation}\label{eq:guan}
+\begin{aligned}
+  \dot a_1&=\xi_1a_1+\xi_2a_2^2-\xi_2a_3^2+\xi_3a_1^3+\xi_4a_1a_2^2+\xi_4a_1a_3^2,\\
+  \dot a_2&=\xi_5a_2-\xi_2a_1a_2+\xi_6a_1^2a_2+\xi_7a_2^3+\xi_8a_2a_3^2,\\
+  \dot a_3&=\xi_5a_3+\xi_2a_1a_3+\xi_6a_1^2a_3+\xi_8a_2^2a_3+\xi_7a_3^3,
+\end{aligned}
+\end{equation}
+eight unknown coefficients. The library is less than half as large, $\Theta$ is better conditioned, and better models
+are identified from less data, because there are fewer unknowns \ts{4}{4}{26:06}.
+
+This flexibility, designing the library, enforcing symmetries and physics, putting in one's intuition about the system,
+is one of the favourite features of SINDy \ts{4}{4}{26:26}. Next: the optimisation, ``the engine'' of machine learning
+\ts{4}{4}{26:47}\ts{4}{4}{27:07}.
+
+\begin{exercise}[Counting the library]\label{ex:library-size}
+Derive $p=\binom{n+d}{d}$. How many columns does the implicit library of \cref{def:implicit} have for the same $n$ and
+$d$, and how many coefficients does a whole model $\Xi$ have?
+\end{exercise}
+
+\begin{exercise}[Symmetry selects terms]\label{ex:symmetry}
+Use only $a_2\to-a_2$ to decide which cubic monomials may appear in $\dot a_1$, in $\dot a_2$ and in $\dot a_3$. Which
+additional relations between coefficients come from $(a_1,a_2,a_3)\to(-a_1,a_3,a_2)$?
+\end{exercise}
+
 \flushside
 \end{paracol}
