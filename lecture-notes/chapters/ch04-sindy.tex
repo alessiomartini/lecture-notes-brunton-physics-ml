@@ -46,7 +46,7 @@ also sparse among all the terms one could write \ts{4}{1}{2:46}\ts{4}{1}{3:07}.
 There is a third use. A flow needs about $10^5$ degrees of freedom in a computer, yet the field can be written as a
 combination of a few modes with amplitudes $x,y,z$, and SINDy then finds a sparse ODE for the amplitudes, for
 instance a classic model of the cylinder wake by Bernd Noack and colleagues, rediscovered from measurement data alone
-\ts{4}{1}{3:27}\ts{4}{1}{3:48}\ts{4}{1}{4:08} (\cref{sec:sindy-coordinates}).
+\ts{4}{1}{3:27}\ts{4}{1}{3:48}\ts{4}{1}{4:08}{} (\cref{sec:sindy-coordinates}).
 
 The method appeared in \emph{PNAS} in 2016 (Brunton, Proctor, Kutz). The series reviews what has been learned in the
 five years since about noisy data, high-dimensional and stochastic systems, and the practical pitfalls of using SINDy
@@ -133,20 +133,21 @@ $\rho=28$ and two coefficients equal to $-1$); $-2.6665$ and $1.0000$ (for $\bet
   \foreach \x/\c in {0/defcol,0.25/thmcol,0.5/intcol} \draw[col,\c] (\x,0) -- (\x,3);
   \node at (0.25,-0.45) {$\dot{\vb X}$};
   \node at (1.05,1.5) {$=$};
-  \foreach \x/\c in {1.6/srccol!45,1.85/defcol,2.1/defcol,2.35/intcol,2.6/srccol!45,2.85/intcol,3.1/thmcol,
-    3.35/srccol!45,3.6/srccol!45,3.85/srccol!45} \draw[col,\c] (\x,0) -- (\x,3);
-  \foreach \x/\l in {1.6/1,1.85/x,2.1/y,2.35/z,2.6/x^2,2.85/xy,3.1/xz,3.35/y^2,3.6/yz,3.85/z^2}
+  \foreach \x/\c/\l in {1.6/srccol!45/1,2.05/defcol/x,2.5/defcol/y,2.95/intcol/z,3.4/srccol!45/x^2,3.85/intcol/xy,
+    4.3/thmcol/xz,4.75/srccol!45/y^2,5.2/srccol!45/yz,5.65/srccol!45/z^2} {
+    \draw[col,\c] (\x,0) -- (\x,3);
     \node[font=\scriptsize] at (\x,3.3) {$\l$};
-  \node at (4.3,1.5) {$\cdots$};
-  \node at (2.7,-0.45) {$\Theta(\vb X)$};
-  \foreach \x in {4.9,5.25,5.6} \draw[col,srccol!20] (\x,1) -- (\x,3);
-  \foreach \y in {2.8,2.55} \fill[defcol] (4.9,\y) circle (2.2pt);
-  \foreach \y in {2.8,2.55,1.55} \fill[thmcol] (5.25,\y) circle (2.2pt);
-  \foreach \y in {2.3,1.8} \fill[intcol] (5.6,\y) circle (2.2pt);
-  \node at (5.25,0.55) {$\Xi$};
-  \node[font=\scriptsize] at (4.9,3.3) {$\boldsymbol\xi_1$};
-  \node[font=\scriptsize] at (5.25,3.3) {$\boldsymbol\xi_2$};
-  \node[font=\scriptsize] at (5.6,3.3) {$\boldsymbol\xi_3$};
+  }
+  \node at (6.15,1.5) {$\cdots$};
+  \node at (3.6,-0.45) {$\Theta(\vb X)$};
+  \foreach \x in {6.9,7.35,7.8} \draw[col,srccol!20] (\x,1) -- (\x,3);
+  \foreach \y in {2.8,2.55} \fill[defcol] (6.9,\y) circle (2.2pt);
+  \foreach \y in {2.8,2.55,1.55} \fill[thmcol] (7.35,\y) circle (2.2pt);
+  \foreach \y in {2.3,1.8} \fill[intcol] (7.8,\y) circle (2.2pt);
+  \node at (7.35,0.55) {$\Xi$};
+  \node[font=\scriptsize] at (6.9,3.3) {$\boldsymbol\xi_1$};
+  \node[font=\scriptsize] at (7.35,3.3) {$\boldsymbol\xi_2$};
+  \node[font=\scriptsize] at (7.8,3.3) {$\boldsymbol\xi_3$};
 \end{tikzpicture}
 \caption{SINDy for the Lorenz system: few columns of the library (coloured) reproduce each derivative; the dots are
 the non-zero coefficients. Time runs along the columns (redrawn from the slide of V4.1, library cut at degree
@@ -180,7 +181,7 @@ truth:
 \end{aligned}
 \end{equation*}
 There is so much spatio-temporal data that one may subsample small patches in space and time, and the smaller problem
-is often still well enough conditioned to give the true equation \ts{4}{1}{19:18} (the slide calls the sampled
+is often still well enough conditioned to give the true equation \ts{4}{1}{19:18}{} (the slide calls the sampled
 problem the compressed one). Since then new models have been found, for instance for plasmas \ts{4}{1}{19:39}. From
 an ensemble of random walkers, looking at the evolving distribution, one recovers the diffusion (heat) equation: PDEs
 can be learned in a deterministic or in an ensemble, statistical, setting \ts{4}{1}{20:00}. The first paper treats
@@ -217,15 +218,15 @@ from zero:
 \begin{enumerate}
   \item[0.] \textbf{The data}: how much, and of what quality? SINDy needs fairly clean data, sampled fast, and enough
         of it to tell different dynamical systems apart and pick the right one
-        \ts{4}{1}{22:44}\ts{4}{1}{23:04}\ts{4}{1}{23:25} (\cref{sec:sindy-data}).
+        \ts{4}{1}{22:44}\ts{4}{1}{23:04}\ts{4}{1}{23:25}{} (\cref{sec:sindy-data}).
   \item[1.] \textbf{The coordinates}: what should be measured? Measurements from a brain need not be the variables in
-        which the dynamics are sparse \ts{4}{1}{21:22}\ts{4}{1}{21:42} (\cref{sec:sindy-coordinates}).
+        which the dynamics are sparse \ts{4}{1}{21:22}\ts{4}{1}{21:42}{} (\cref{sec:sindy-coordinates}).
   \item[2.] \textbf{The library}: which terms? Even with the right variables the dynamics may not be polynomial: sines,
-        cosines, Bessel functions \ts{4}{1}{21:42} (\cref{sec:sindy-library}).
+        cosines, Bessel functions \ts{4}{1}{21:42}{} (\cref{sec:sindy-library}).
   \item[3.] \textbf{The optimisation}: which algorithm? Five years earlier this looked like the hard part and turns out
         to be perhaps the easiest; it is also where much of physics informed learning enters, by enforcing partial
         knowledge so that the sparse solution is physical by construction
-        \ts{4}{1}{22:03}\ts{4}{1}{22:23}\ts{4}{1}{22:44} (\cref{sec:sindy-optimisation}).
+        \ts{4}{1}{22:03}\ts{4}{1}{22:23}\ts{4}{1}{22:44}{} (\cref{sec:sindy-optimisation}).
 \end{enumerate}
 
 The lectures close with success stories in fluid dynamics and elsewhere \ts{4}{1}{23:46}.
@@ -252,7 +253,7 @@ The slide of the four challenges highlights \emph{Challenge 0: the data, how muc
 
 \subsection{Sampling rate and duration}
 
-A slide titled \emph{Sampling Requirements} (Champion, Brunton, Kutz, \emph{SIADS} 2019) \ts{4}{2}{3:30} shows a Lorenz
+A slide titled \emph{Sampling Requirements} (Champion, Brunton, Kutz, \emph{SIADS} 2019) \ts{4}{2}{3:30}{} shows a Lorenz
 trajectory with a short arc around one lobe highlighted, a histogram of the \emph{time around lobe} (from about $0.6$
 to $1.8$), and a plane spanned by the sampling rate (samples per period) and the sampling duration (periods), split
 into the regions \emph{correct model identified} and \emph{correct model not identified} \ts{4}{2}{4:30}. For Lorenz
@@ -288,8 +289,8 @@ a signal $f$ as the function whose integral matches $f-f(0)$ while the total var
 which removes noise but keeps jumps. The \emph{integral form} integrates the model instead:
 $\vb x(t)-\vb x(0)=\bigl(\int_0^t\Theta(\vb x(s))\dd s\bigr)\,\Xi$. The \emph{weak form} of a PDE
 $\partial_t u=\sum_k c_kF_k$ multiplies it by a test function $w$ vanishing at the boundary of a space-time domain
-$\Omega$, integrates, and moves derivatives onto $w$ by parts:
-$-\int_\Omega u\,\partial_t w=\sum_kc_k\int_\Omega w\,F_k$. It is called weak because it asks less regularity of the
+$\Omega$, integrates, and moves derivatives onto $w$ by parts, for the time derivative
+$-\int_\Omega u\,\partial_t w=\sum_kc_k\int_\Omega w\,F_k$, and likewise for the space derivatives inside $F_k$. It is called weak because it asks less regularity of the
 solution. Each domain and test function gives one row of the regression.
 \end{definition}
 
@@ -313,7 +314,7 @@ turbulent field and a small box marked in it \ts{4}{2}{10:30}. The residual drop
 the labels mark \emph{Navier--Stokes} at $N=4$ and \emph{augmented NS} at $N=5$, in the other \emph{Euler} at $N=3$
 and \emph{Navier--Stokes} at $N=4$.
 
-For Alves and Fiuza \ts{4}{2}{11:10} the method samples random volumes $\Omega_i$ of the data, integrates the
+For Alves and Fiuza \ts{4}{2}{11:10}{} the method samples random volumes $\Omega_i$ of the data, integrates the
 candidate terms over each volume and solves
 $\argmin_{\boldsymbol\xi}\|\langle\partial_tf\rangle_\Omega-\langle\Theta\rangle_\Omega\boldsymbol\xi\|_2^2
 +\lambda\|\boldsymbol\xi\|_0$. The example is the Vlasov equation
@@ -347,7 +348,8 @@ row of the regression?
 
 \subsection{Disambiguating models}
 
-A slide titled \emph{Disambiguating Multiple Consistent Models} \ts{4}{2}{13:50} shows the same circular orbit twice,
+After the schematic of \cref{fig:sindy} once more \ts{4}{2}{12:10}, a slide titled \emph{Disambiguating Multiple
+Consistent Models} \ts{4}{2}{14:10}{} shows the same circular orbit twice,
 once for a linear oscillator and once for a system with a nonlinear term (\cref{fig:disambiguate}):
 \begin{equation}\label{eq:two-models}
 \begin{aligned}
@@ -355,7 +357,7 @@ once for a linear oscillator and once for a system with a nonlinear term (\cref{
   \dot y&=-\omega x, &\qquad \dot y&=-\omega x+\mu y-Ay\,(x^2+y^2).
 \end{aligned}
 \end{equation}
-Trajectories started off the circle are then added \ts{4}{2}{14:30}\ts{4}{2}{15:10}: for the linear model they are
+Trajectories started off the circle are then added \ts{4}{2}{14:30}\ts{4}{2}{15:30}: for the linear model they are
 other circles, for the nonlinear one they spiral towards the first circle.
 
 \begin{nfigure}
@@ -906,7 +908,7 @@ SR3 reaches sparse solutions in far fewer iterations than standard methods and w
 
 The home-made algorithm was adopted because it worked. With optimisation experts, Peng Zheng, Sasha Aravkin and
 Travis Askham, it was shown to be a formal relaxation of the $\ell_0$ problem (the LASSO being another one), which led
-to the more general \emph{SR3} \ts{4}{5}{9:36}\ts{4}{5}{9:57}\ts{4}{5}{10:19} (Zheng, Askham, Brunton, Kutz, Aravkin,
+to the more general \emph{SR3} \ts{4}{5}{9:36}\ts{4}{5}{9:57}\ts{4}{5}{10:19}{} (Zheng, Askham, Brunton, Kutz, Aravkin,
 \emph{IEEE Access} 2019).
 
 \begin{definition}[New concepts: SR3 and relaxation]\label{def:sr3}
@@ -961,8 +963,8 @@ and lists, for three modes, the resulting conditions on the coefficients $\xi_i^
 \begin{equation*}
 \begin{gathered}
   \xi_8^{(a_1)}+\xi_6^{(a_2)}+\xi_5^{(a_3)}=0,\qquad\xi_4^{(a_1)}=\xi_7^{(a_2)}=\xi_9^{(a_3)}=0,\\
-  \xi_5^{(a_1)}=-\xi_4^{(a_2)},\quad\xi_7^{(a_1)}=-\xi_5^{(a_2)},\quad\xi_6^{(a_1)}=-\xi_4^{(a_3)},\quad
-  \xi_9^{(a_1)}=-\xi_6^{(a_3)},\quad\xi_8^{(a_2)}=-\xi_7^{(a_3)},\quad\xi_9^{(a_2)}=-\xi_8^{(a_3)}.
+  \xi_5^{(a_1)}=-\xi_4^{(a_2)},\quad\xi_7^{(a_1)}=-\xi_5^{(a_2)},\\
+  \xi_6^{(a_1)}=-\xi_4^{(a_3)},\quad\xi_9^{(a_1)}=-\xi_6^{(a_3)},\quad\xi_8^{(a_2)}=-\xi_7^{(a_3)},\quad\xi_9^{(a_2)}=-\xi_8^{(a_3)}.
 \end{gathered}
 \end{equation*}
 A model satisfying them conserves energy by construction; deriving them is \cref{ex:kkt}(b)
