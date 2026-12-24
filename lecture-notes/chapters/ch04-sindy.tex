@@ -1,0 +1,240 @@
+% !TEX root = ../main.tex
+\chapter{Sparse identification of nonlinear dynamics (SINDy)}\label{ch:sindy}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{4}{1}{V4.1 SINDy: Sparse Machine Learning Models 5 Years Later!} & 24:06 & The algorithm, why sparsity, the Lorenz system, PDEs, the four challenges.\\
+\seg{4}{2}{V4.2 SINDy, Part 2: Training Data \& Disambiguating Models} & 17:32 & The data. \textbf{No captions:} only what is on the slides (\cref{sec:sindy-data}).\\
+\seg{4}{3}{V4.3 SINDy, Part 3: Effective Coordinates for Parsimonious Models} & 19:40 & SVD, SINDy autoencoder, lift and drag, time delays.\\
+\seg{4}{4}{V4.4 SINDy, Part 4: The Library of Candidate Nonlinearities} & 27:17 & Control, parameters, rational and implicit models, curse of dimensionality, symmetry.\\
+\seg{4}{5}{V4.5 SINDy, Part 5: The Optimization Algorithms} & 18:28 & Thresholded least squares, Pareto front, SR3, constraints, stability, abrupt changes.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcripts} \file{sources/transcripts/C04-V01.txt}, \file{C04-V03.txt} to \file{C04-V05.txt} (automatic
+captions, local only); none for V4.2.
+\textbf{Slides} read from video frames.
+\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: Sec.~7.3 (SINDy); not re-read for this
+chapter.
+\end{sources}
+
+% ------------------------------------------------------------------
+\section{The SINDy algorithm}\label{sec:sindy}
+
+SINDy, the \emph{sparse identification of nonlinear dynamics}, takes time-series data and extracts dynamical-system
+models that are interpretable and generalisable \ts{4}{1}{0:00}\ts{4}{1}{0:41}. The model may be an ordinary
+differential equation for the minimal state $\vb x$ of the system, or a partial differential equation for a field
+$\vb u$ evolving in space and time \ts{4}{1}{1:02},
+\begin{equation}\label{eq:ode-pde}
+  \frac{d}{dt}\vb x=\vb f(\vb x),\qquad \frac{\partial\vb u}{\partial t}=\vb N(\vb u).
+\end{equation}
+Two running examples: from trajectories of the chaotic Lorenz system one should recover, among all the models that
+could describe them, the Lorenz equations themselves; from a movie of the flow past a cylinder, a partial
+differential equation such as Navier--Stokes, with the minimal ingredients that describe the balance of velocity and
+vorticity \ts{4}{1}{1:23}\ts{4}{1}{2:05}.
+
+A model that merely fits is not the goal: many machine-learning methods forecast these systems accurately over long
+times but are opaque \ts{4}{1}{2:26}. The bet is that among all dynamical systems that could have produced the data,
+the ones that nature uses are simple: the Lorenz equations have seven terms, and the Navier--Stokes equations are
+also sparse among all the terms one could write \ts{4}{1}{2:46}\ts{4}{1}{3:07}.
+
+There is a third use. A flow needs about $10^5$ degrees of freedom in a computer, yet the field can be written as a
+combination of a few modes with amplitudes $x,y,z$, and SINDy then finds a sparse ODE for the amplitudes, for
+instance a classic model of the cylinder wake by Bernd Noack and colleagues, rediscovered from measurement data alone
+\ts{4}{1}{3:27}\ts{4}{1}{3:48}\ts{4}{1}{4:08} (\cref{sec:sindy-coordinates}).
+
+The method appeared in \emph{PNAS} in 2016 (Brunton, Proctor, Kutz). The series reviews what has been learned in the
+five years since about noisy data, high-dimensional and stochastic systems, and the practical pitfalls of using SINDy
+for scientific discovery \ts{4}{1}{4:29}\ts{4}{1}{5:11}\ts{4}{1}{5:31}. It goes through the steps of the algorithm:
+which data, which coordinates, which library, which optimisation \ts{4}{1}{5:53}.
+
+\begin{application}[Where sparse models have been used]
+Fluid flows (electroconvection, turbulent wakes), fusion reactors, chemical kinetics in the human body, plasma
+dynamics, nonlinear optics, mechanical systems \ts{4}{1}{6:34}\ts{4}{1}{6:54}. A separate video on sparse fluid
+models is announced; it is not part of this playlist \ts{4}{1}{6:13}.
+\end{application}
+\flushside
+
+Much of the world changes in time. For a double pendulum the laws can be written from first principles and used for
+control; for the brain, an ecosystem or an epidemic the governing equations are unknown, and there automated model
+discovery could matter most \ts{4}{1}{7:15}\ts{4}{1}{7:35}\ts{4}{1}{7:56}.
+
+\subsection{Why sparse: interpretable and generalisable}\label{sec:parsimony}
+
+A model discovered from data that is to be used in safety-critical control (autopilots, autonomy, robots working
+with humans) has to be understood, and has to hold outside its training data
+\ts{4}{1}{8:37}\ts{4}{1}{8:57}\ts{4}{1}{9:18}. Rather than defining the two words, the lecture shows the ideal
+example, $F=ma$.
+
+\begin{definition}[New concepts: interpretable and generalisable]\label{def:interpretable}
+A model is \emph{interpretable} if its terms can be written down, analysed and explained: $F=ma$ has three
+quantities, each with units. It is \emph{generalisable} if it stays valid outside the regime it was learned in: the
+law Newton (as the story goes) read off falling apples still designs missions to the Moon
+\ts{4}{1}{9:38}\ts{4}{1}{9:59}.
+\end{definition}
+
+A deep network trained on movies of falling apples can produce new movies of falling apples, but it is of no help in
+designing a space mission \ts{4}{1}{10:19}. The principle behind the preference is parsimony: since Aristotle, the
+right physical model has typically been the simplest one, ``as simple as possible, but not simpler'' (the slide
+credits Einstein) \ts{4}{1}{10:40}. Mathematically one asks for two things \ts{4}{1}{11:00}:
+
+\begin{itemize}
+  \item \textbf{low dimension}: as few degrees of freedom as possible;
+  \item \textbf{sparsity}: as few terms in the dynamics as the observations require.
+\end{itemize}
+
+The Lorenz model of 1963 is the prototype: the rich, chaotic convection of the atmosphere in three mode amplitudes
+and seven terms, mostly linear, a few quadratic \ts{4}{1}{11:21}\ts{4}{1}{11:42}\ts{4}{1}{12:03},
+\begin{equation}\label{eq:lorenz}
+  \dot x=\sigma(y-x),\qquad \dot y=x(\rho-z)-y,\qquad \dot z=xy-\beta z .
+\end{equation}
+
+\subsection{The warm-up problem: Lorenz}
+
+Pretend that governing equations exist but are unknown, and that only $x,y,z$ are measured in time, one row per
+instant; assume for now that $\dot x,\dot y,\dot z$ can be computed, a large assumption to be relaxed
+\ts{4}{1}{12:24}\ts{4}{1}{12:44}. The simplest attempt is a linear model, the best-fit $3\times3$ matrix
+$\vb A$ with $\dot{\vb x}\approx\vb A\vb x$, which is what dynamic mode decomposition (\cref{def:pidmd}) does
+\ts{4}{1}{13:05}\ts{4}{1}{13:25}. It cannot work here: such a system has a single fixed point at the origin and can
+have neither the several fixed points, nor the unstable periodic orbits, nor the chaos of Lorenz \ts{4}{1}{13:46}.
+
+SINDy therefore enlarges the set of candidate right-hand sides with nonlinear terms, $x^2,xy,y^2,\dots$, here up
+to fifth order. Every column of this library is computable from the measured $x,y,z$
+\ts{4}{1}{14:07}\ts{4}{1}{14:28}.
+
+\begin{definition}[New concepts: library of candidate terms, sparse identification]\label{def:sindy}
+Collect $m$ measurements of an $n$-dimensional state as rows of $\vb X\in\R^{m\times n}$, and their time
+derivatives in $\dot{\vb X}$. A \emph{library} $\Theta(\vb X)\in\R^{m\times p}$ has one column per candidate
+function of the state (constant, monomials, trigonometric functions, \dots) evaluated on the data. SINDy solves
+\begin{equation}\label{eq:sindy}
+  \dot{\vb X}\approx\Theta(\vb X)\,\Xi,\qquad \Xi=(\boldsymbol\xi_1,\dots,\boldsymbol\xi_n)\in\R^{p\times n},
+\end{equation}
+with every column $\boldsymbol\xi_k$ \emph{sparse}; its non-zero entries are the active terms of $\dot x_k$. It is a
+\emph{generalised linear regression}: nonlinear in $\vb x$, linear in the unknowns $\Xi$. ``Identification'' is the
+control-theory word for building a model of a system from measurements (\emph{system identification}).
+\end{definition}
+
+The whole objective is to find the fewest columns of $\Theta$ that add up to $\dot x$, to $\dot y$ and to $\dot z$
+(\cref{fig:sindy}) \ts{4}{1}{14:48}\ts{4}{1}{15:08}. Twenty years ago this meant a combinatorial search over all
+sparse subsets; now it is a commodity, with dozens of sparse optimisation algorithms (LASSO, hard thresholding,
+\dots) \ts{4}{1}{15:29}. The regression delivers both the \emph{structure} (which terms are active) and the
+\emph{parameters}: $\dot x$ linear in $x$ and $y$; $\dot y$ with $x$, $y$ and $xz$; $\dot z$ with $z$ and $xy$.
+These are exactly the Lorenz equations, obtained from data alone \ts{4}{1}{15:50}\ts{4}{1}{16:10}. The slide prints
+the identified coefficients: $-9.9996$ and $9.9998$ (for $\sigma=10$); $27.9980$, $-0.9997$, $-0.9999$ (for
+$\rho=28$ and two coefficients equal to $-1$); $-2.6665$ and $1.0000$ (for $\beta=8/3$).
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, col/.style={line width=3pt, line cap=round}]
+  \foreach \x/\c in {0/defcol,0.25/thmcol,0.5/intcol} \draw[col,\c] (\x,0) -- (\x,3);
+  \node at (0.25,-0.45) {$\dot{\vb X}$};
+  \node at (1.05,1.5) {$=$};
+  \foreach \x/\c in {1.6/srccol!45,1.85/defcol,2.1/defcol,2.35/intcol,2.6/srccol!45,2.85/intcol,3.1/thmcol,
+    3.35/srccol!45,3.6/srccol!45,3.85/srccol!45} \draw[col,\c] (\x,0) -- (\x,3);
+  \foreach \x/\l in {1.6/1,1.85/x,2.1/y,2.35/z,2.6/x^2,2.85/xy,3.1/xz,3.35/y^2,3.6/yz,3.85/z^2}
+    \node[font=\scriptsize] at (\x,3.3) {$\l$};
+  \node at (4.3,1.5) {$\cdots$};
+  \node at (2.7,-0.45) {$\Theta(\vb X)$};
+  \foreach \x in {4.9,5.25,5.6} \draw[col,srccol!20] (\x,1) -- (\x,3);
+  \foreach \y in {2.8,2.55} \fill[defcol] (4.9,\y) circle (2.2pt);
+  \foreach \y in {2.8,2.55,1.55} \fill[thmcol] (5.25,\y) circle (2.2pt);
+  \foreach \y in {2.3,1.8} \fill[intcol] (5.6,\y) circle (2.2pt);
+  \node at (5.25,0.55) {$\Xi$};
+  \node[font=\scriptsize] at (4.9,3.3) {$\boldsymbol\xi_1$};
+  \node[font=\scriptsize] at (5.25,3.3) {$\boldsymbol\xi_2$};
+  \node[font=\scriptsize] at (5.6,3.3) {$\boldsymbol\xi_3$};
+\end{tikzpicture}
+\caption{SINDy for the Lorenz system: few columns of the library (coloured) reproduce each derivative; the dots are
+the non-zero coefficients. Time runs along the columns (redrawn from the slide of V4.1, library cut at degree
+two).}\label{fig:sindy}
+\end{nfigure}
+
+In almost every system where the answer was known, the sparsest model that explains the data turned out to be the
+true one. That is the hope for discovering new, still interpretable and generalisable, dynamics
+\ts{4}{1}{16:31}\ts{4}{1}{16:52}. The open questions (right variables, right library, right optimiser) are the
+subject of the next parts; an open-source implementation, \textbf{PySINDy}, is on GitHub, described in JOSS and on
+arXiv, and meant to grow with its community \ts{4}{1}{16:52}\ts{4}{1}{17:12}\ts{4}{1}{17:33}.
+
+\subsection{Partial differential equations}\label{sec:pde-sindy}
+
+For spatio-temporal data one builds the same generalised linear regression. From measurements of the vorticity
+$\omega$ and of the velocity components $u,v$ in space and time, the time derivative $\omega_t$ is written as a
+sparse combination of a library of partial derivatives and nonlinear products of them
+\ts{4}{1}{17:53}\ts{4}{1}{18:15},
+\begin{equation}\label{eq:pde-sindy}
+  \omega_t=\Theta(\omega,u,v)\,\boldsymbol\xi .
+\end{equation}
+The regression finds that the Navier--Stokes equations are the sparsest dynamics consistent with the data
+\ts{4}{1}{18:35}. This is work of Sam Rudy, then a PhD student with Kutz and Brunton (Rudy, Brunton, Proctor, Kutz,
+\emph{Sci.\ Adv.}\ 2017); Hayden Schaeffer showed independently, in a paper shortly after the first SINDy one, that the
+idea extends to PDEs \ts{4}{1}{18:57}\ts{4}{1}{19:18}. At Reynolds number 100 the slide compares the result with the
+truth:
+\begin{equation*}
+\begin{aligned}
+  \text{identified: } & \omega_t+0.9931\,u\,\omega_x+0.9910\,v\,\omega_y=0.0099\,\omega_{xx}+0.0099\,\omega_{yy},\\
+  \text{true: } & \omega_t+(\vb u\cdot\nabla)\,\omega=\tfrac{1}{Re}\nabla^2\omega .
+\end{aligned}
+\end{equation*}
+There is so much spatio-temporal data that one may subsample small patches in space and time, and the smaller problem
+is often still well enough conditioned to give the true equation \ts{4}{1}{19:18} (the slide calls the sampled
+problem the compressed one). Since then new models have been found, for instance for plasmas \ts{4}{1}{19:39}. From
+an ensemble of random walkers, looking at the evolving distribution, one recovers the diffusion (heat) equation: PDEs
+can be learned in a deterministic or in an ensemble, statistical, setting \ts{4}{1}{20:00}. The first paper treats
+many PDEs, and in every case with a known answer the sparsest one was correct \ts{4}{1}{20:21}; the slide's table is
+reproduced in \cref{tab:pdes}.
+
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}\footnotesize
+\begin{tabularx}{\linewidth}{@{}l L l l@{}}
+\toprule
+\textbf{PDE} & \textbf{Form} & \textbf{Error, no noise} & \textbf{Error, noise}\\
+\midrule
+Korteweg--de Vries & $u_t+6uu_x+u_{xxx}=0$ & $1\pm0.2\%$ & $7\pm5\%$\\
+Burgers & $u_t+uu_x-\epsilon u_{xx}=0$ & $0.15\pm0.06\%$ & $0.8\pm0.6\%$\\
+Schr\"odinger & $iu_t+\tfrac12u_{xx}-\tfrac{x^2}{2}u=0$ & $0.25\pm0.01\%$ & $10\pm7\%$\\
+Nonlinear Schr\"odinger & $iu_t+\tfrac12u_{xx}+|u|^2u=0$ & $0.05\pm0.01\%$ & $3\pm1\%$\\
+Kuramoto--Sivashinsky & $u_t+uu_x+u_{xx}+u_{xxxx}=0$ & $1.3\pm1.3\%$ & $52\pm1.4\%$\\
+Reaction--diffusion & $u_t=0.1\nabla^2u+\lambda(A)u-\omega(A)v$, $v_t=0.1\nabla^2v+\omega(A)u+\lambda(A)v$, with
+$A^2=u^2+v^2$, $\omega=-\beta A^2$, $\lambda=1-A^2$ & $0.02\pm0.01\%$ & $3.8\pm2.4\%$\\
+Navier--Stokes & $\omega_t+(\vb u\cdot\nabla)\omega=\tfrac{1}{Re}\nabla^2\omega$ & $1\pm0.2\%$ & $7\pm6\%$\\
+\bottomrule
+\end{tabularx}
+\caption{Coefficient errors of the identified PDEs (slide of V4.1, Rudy et al.). The one-dimensional cases use 256 to
+1024 points and 101 to 501 snapshots; reaction--diffusion and Navier--Stokes use only 1.14\% and 2.22\% of the
+data.}\label{tab:pdes}
+\end{center}
+
+\subsection{The four challenges}\label{sec:challenges}
+
+The pipeline is: generate data, build a library of candidate terms, apply a sparse optimisation to find the fewest
+terms that describe the data. Each step hides a difficulty \ts{4}{1}{20:41}\ts{4}{1}{21:01}. The slides number them
+from zero:
+
+\begin{enumerate}
+  \item[0.] \textbf{The data}: how much, and of what quality? SINDy needs fairly clean data, sampled fast, and enough
+        of it to tell different dynamical systems apart and pick the right one
+        \ts{4}{1}{22:44}\ts{4}{1}{23:04}\ts{4}{1}{23:25} (\cref{sec:sindy-data}).
+  \item[1.] \textbf{The coordinates}: what should be measured? Measurements from a brain need not be the variables in
+        which the dynamics are sparse \ts{4}{1}{21:22}\ts{4}{1}{21:42} (\cref{sec:sindy-coordinates}).
+  \item[2.] \textbf{The library}: which terms? Even with the right variables the dynamics may not be polynomial: sines,
+        cosines, Bessel functions \ts{4}{1}{21:42} (\cref{sec:sindy-library}).
+  \item[3.] \textbf{The optimisation}: which algorithm? Five years earlier this looked like the hard part and turns out
+        to be perhaps the easiest; it is also where much of physics informed learning enters, by enforcing partial
+        knowledge so that the sparse solution is physical by construction
+        \ts{4}{1}{22:03}\ts{4}{1}{22:23}\ts{4}{1}{22:44} (\cref{sec:sindy-optimisation}).
+\end{enumerate}
+
+The lectures close with success stories in fluid dynamics and elsewhere \ts{4}{1}{23:46}.
+
+\begin{exercise}[Writing Lorenz as a library]\label{ex:lorenz-library}
+With the library $(1,x,y,z,x^2,xy,xz,y^2,yz,z^2)$ write $\Xi\in\R^{10\times3}$ for \cref{eq:lorenz}. How many
+entries are non-zero, and how does that compare with the ``seven terms'' of the lecture? Which entries change if $y$
+is measured in units twice as small?
+\end{exercise}
+
+\flushside
+\end{paracol}
