@@ -13,13 +13,13 @@ The setup is copied from
    `yt-dlp -f "bv*[height<=480]" --remote-components ejs:github -o "<id>.%(ext)s" <url>` (needs deno, installed 2026-11-09 with
    winget), then `ffmpeg -ss <s> -i <id>.mp4 -frames:v 1 f/<id>_<s>.png`; read only the slides with equations (montage 2x3);
    delete the mp4 afterwards. Slides show equations the captions lack: always check them.
-3. Gaps from the book *Data-Driven Science and Engineering* (Brunton & Kutz): PDF is in `E:\Alessio\Dropbox\Studio\`
-   (`data-driven-science-and-engineering-...pdf`, outside git). Mark unfilled gaps "[da completare dal libro]".
+3. Gaps from the book *Data-Driven Science and Engineering* (Brunton & Kutz): PDF is in `E:\Alessio\Dropbox\Studio\ml-dl\ml-e-fisica\`
+   (`Brunton, Kutz - Data-Driven Science and Engineering (2nd ed).pdf`, outside git). Mark unfilled gaps "[da completare dal libro]".
 - Every point gets `\ts{C}{V}{m:ss}` (time of the transcript line); `\seg{C}{V}{text}` links a whole video.
   Chapter/video numbers = `CHAPTERS` in `tools/transcripts.py` (regenerates `lecture-notes/videos.tex`).
 - Boxes: see the preamble and the Dynamical Systems CLAUDE.md. Write LaTeX with the Edit/Write tools (bash heredocs mangle backslashes).
 
 ## Build and check
 `cd lecture-notes && python build.py all` (first time / new labels) then `python build.py`; output `build/book.pdf`, copied to
-Dropbox `Studio\didattica\Lecture notes - Physics Informed Machine Learning (Brunton).pdf` by `sync-pdfs.ps1`.
+Dropbox `Studio\ml-dl\ml-e-fisica\Lecture notes - Physics Informed Machine Learning (Brunton).pdf` by `sync-pdfs.ps1`.
 Check `build/main.log` for errors/Overfull; look at the pages. 

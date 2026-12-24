@@ -165,7 +165,7 @@ planetary data are simple, in the Earth-centred frame they are hard to model \ts
           +\lambda_2\|(\nabla_{\mathbf x}\mathbf z)\dot{\mathbf x}-\Theta(\mathbf z^T)\Xi\|_2^2+\lambda_3\|\Xi\|_1,
         \end{equation}
         called reconstruction loss, SINDy loss in $\mathbf x$, SINDy loss in $\mathbf z$ and SINDy regularisation
-        \ts{1}{1}{26:23}\ts{1}{1}{26:43} (the symbols in~\eqref{eq:sindy-ae-loss} were read from a low-resolution frame; check against the paper);
+        \ts{1}{1}{26:23}\ts{1}{1}{26:43} (here $\dot{\vb z}=(\nabla_{\vb x}\vb z)\dot{\vb x}$; symbols checked on the slide of Video 2.2);
   \item the \textbf{tensor basis network} of Julia Ling and collaborators (JFM 807, 2016), a closure model for turbulent flows
         with an extra input layer, the tensor input layer, that makes the prediction invariant under Galilean transformations;
         the slide compares an ordinary network (input layer, hidden layers, output layer) with the one with an invariant input
@@ -547,7 +547,7 @@ improve its chances.
 digital twins, benchmark systems (the analogue of ImageNet for dynamics and control, from static data sets to
 interactive simulations and real laboratory equipment \ts{1}{1}{42:12}\ts{1}{1}{43:37}), and on architectures:
 ResNets and U-Nets, Fourier neural operators, SINDy and symbolic regression, PINNs, DeepONets \ts{1}{1}{44:18}.
-Chapter~2 of these notes covers the stages 3--5 in the lectures that follow.
+\Cref{ch:architecture} covers the stages 3--5 in the lectures that follow.
 
 \begin{keyconcepts}
 \keyquestions

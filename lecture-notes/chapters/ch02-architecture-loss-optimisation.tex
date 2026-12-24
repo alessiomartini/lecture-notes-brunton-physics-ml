@@ -1,0 +1,789 @@
+% !TEX root = ../main.tex
+\chapter{Architecture, loss function and optimisation}\label{ch:architecture}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{2}{1}{V2.1 AI/ML+Physics Part 3: Designing an Architecture} & 36:30 & Stage 3: what ``physics'' means for a model; an architecture as a parametrised space of functions; a tour of architectures; invariance and equivariance.\\
+\seg{2}{2}{V2.2 AI/ML+Physics Part 4: Crafting a Loss Function} & 23:12 & Stage 4: PINNs, conservation laws as penalties, the $\ell_2$ and $\ell_1$ norms, sparse regression, symmetry in the loss.\\
+\seg{2}{3}{V2.3 AI/ML+Physics Part 5: Employing an Optimization Algorithm} & 32:35 & Stage 5: constrained least squares, physics informed DMD, matrix manifolds, symbolic regression, sparse optimisers.\\
+\seg{2}{4}{V2.4 AI/ML+Physics: Recap and Summary} & 24:01 & The five stages again.\\
+\seg{2}{5}{V2.5 AI/ML+Physics: Preview of Upcoming Modules and Bootcamps} & 19:01 & What the later modules contain.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcripts} \file{sources/transcripts/C02-V0*.txt} (automatic captions, local only).
+\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: Ch.~4 (regression and optimisation),
+Ch.~6 (neural networks and their diversity), Sec.~7.3 (SINDy).
+\end{sources}
+
+% ------------------------------------------------------------------
+\section{Stage 3: designing an architecture}\label{sec:stage3}
+
+The third of the five stages (\cref{def:five-stages}) is the choice of the \emph{architecture}
+\ts{2}{1}{0:00}. The neural network ``zoo'' (a figure of the book by Brunton and Kutz, inspired by one of the
+Asimov Institute) shows a few of the ways of stitching building blocks together: autoencoders, generative
+adversarial networks, recurrent networks and many more; it was already five years old at the time of the
+lecture, so it covers only a corner of what exists \ts{2}{1}{1:03}\ts{2}{1}{1:45}. The questions are: what is an
+architecture, which types exist, and which implicit assumptions about the physics does a choice carry
+\ts{2}{1}{1:45}.
+
+Many architectures are inspired by nervous systems, which process real-world data to take decisions and move
+bodies \ts{2}{1}{2:06}\ts{2}{1}{2:27}. A hand drawing by S.~Ramón y Cajal of a section of the hippocampus,
+suggested to Brunton by Bing Brunton, shows a multiscale structure with connections between regions that do
+different computations; neuroscience is only scratching its surface \ts{2}{1}{2:48}\ts{2}{1}{3:08}.
+Convolutional networks for images were inspired by observations on the visual cortex, and the two fields keep
+growing together \ts{2}{1}{3:28}\ts{2}{1}{3:49}.
+
+The architectures announced for the course are residual networks (ResNet, deep networks with jump
+connections), U-Nets (whose structure assumes a world that is multiscale in space and time), operator
+networks such as the Fourier neural operator, SINDy (sparse identification of nonlinear dynamics, which is
+\emph{not} a neural network but a generalised linear regression that learns a differential equation, and
+still parametrises a space of functions) and physics informed neural networks
+\ts{2}{1}{4:29}\ts{2}{1}{4:50}\ts{2}{1}{5:11}\ts{2}{1}{5:31}. Each gets at least half an hour or an hour, with code
+and case studies; Brunton says he has about five hours on SINDy alone \ts{2}{1}{5:52}.
+
+\subsection{What ``physics'' means here}\label{sec:what-is-physics}
+
+Before speaking of physics informed models one must say what is meant by physics. The encyclopaedic
+definition (matter, energy, change) is not a working one for machine learning \ts{2}{1}{6:54}; what matters is
+which properties we want the models to have \ts{2}{1}{7:14}. Nor is physics limited to matter and energy:
+there is a physics of the brain or of a colony of ants, rules that govern complex systems and that machine
+learning might learn and enforce \ts{2}{1}{8:17}.
+
+\begin{definition}[New concepts: what makes a model ``physical'']\label{def:physical}
+We ask a machine learning model of a physical system for three properties.
+\begin{enumerate}
+  \item \textbf{Interpretability and generalisability.} $F=ma$ or $E=mc^2$ are very simple descriptions among
+        all the complicated ones one could write for a falling apple, and the same law that describes the apple
+        describes a rocket going to the Moon \ts{2}{1}{7:35}\ts{2}{1}{7:57}.
+  \item \textbf{Parsimony.} A model should be as simple as possible to describe the data and no simpler (the
+        line attributed to Einstein). Simple models are more interpretable and tend to generalise because they
+        do not overfit \ts{2}{1}{8:38}\ts{2}{1}{8:59}\ts{2}{1}{9:20}.
+  \item \textbf{Symmetries, invariances, conservation laws.} Most partial differential equations of physics
+        come from the conservation of mass, momentum or energy, and the fundamental invariances of the laws show
+        up as symmetries of the data: a pendulum behaves in the same way if translated, a fluid flow if rotated
+        \ts{2}{1}{10:01}\ts{2}{1}{10:22}\ts{2}{1}{11:03}.
+\end{enumerate}
+\end{definition}
+
+Parsimony has been the gold standard of physics ``for 2\,000 years, from Aristotle to Einstein'': each great
+step (astrology to astronomy, alchemy to chemistry) produced simpler and more universal descriptions
+\ts{2}{1}{9:20}\ts{2}{1}{9:41}. For each property one can ask two things: how to \emph{enforce} or
+\emph{promote} it in a model, and how to \emph{discover} it from data. The same principles apply to the
+architecture, to the loss function and to the optimisation \ts{2}{1}{11:23}\ts{2}{1}{11:44}. We would like
+models with all these properties, and the centuries of physics learned ``the old-fashioned way'' should not be
+forgotten \ts{2}{1}{12:04}\ts{2}{1}{12:24}.
+
+\subsection{Two architectures for the pendulum}
+
+A video of a pendulum is a time series of very high-dimensional vectors: each frame of about a megapixel is
+reshaped into a long column, and the columns are stacked in a matrix \ts{2}{1}{12:45}\ts{2}{1}{13:05}. A human
+sees one pendulum described by one angle: two variables, $\theta$ and $\dot\theta$, carry the dynamics
+\ts{2}{1}{13:26}. An autoencoder (\cref{fig:autoencoder}) performs this compression through an
+\emph{information bottleneck}; choosing it means assuming that the physical system is low-dimensional. It
+needs its own loss function \ts{2}{1}{13:47}\ts{2}{1}{14:08}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, block/.style={draw=defcol, thick, fill=defcol!8, minimum width=1.5cm, align=center}]
+  \node[block, minimum height=2.8cm] (x) {$\vb x$\\ pixels};
+  \node[block, minimum height=1.9cm, right=0.9cm of x] (e) {encoder\\ $\varphi$};
+  \node[block, minimum height=0.9cm, minimum width=1.2cm, fill=thmcol!10, draw=thmcol, right=0.9cm of e] (z) {$\vb z$};
+  \node[block, minimum height=1.9cm, right=0.9cm of z] (d) {decoder\\ $\psi$};
+  \node[block, minimum height=2.8cm, right=0.9cm of d] (xh) {$\hat{\vb x}$\\ pixels};
+  \draw[->] (x) -- (e); \draw[->] (e) -- (z); \draw[->] (z) -- (d); \draw[->] (d) -- (xh);
+  \draw[->, thmcol] (z.north) .. controls +(0.7,0.9) and +(-0.7,0.9) .. node[above] {$\dot{\vb z}=\vb f(\vb z)$} (z.north);
+\end{tikzpicture}
+\caption{An autoencoder: the latent vector $\vb z$ is the bottleneck. A second model, for instance SINDy, gives
+the dynamics of $\vb z$.}\label{fig:autoencoder}
+\end{nfigure}
+
+Compression is not enough: we may want the differential equation that governs $\theta$ and $\dot\theta$,
+something like $F=ma$ for the pendulum (\cref{eq:pendulum}). An architecture good at this is SINDy: a library
+of terms that could appear on the right-hand side, and an optimisation that finds the fewest of them that add
+up to the observed dynamics \ts{2}{1}{14:28}\ts{2}{1}{14:48}\ts{2}{1}{15:09}. The first architecture assumes
+that the physics is low-dimensional, the second that it is sparse \ts{2}{1}{15:30}\ts{2}{1}{15:51}. Kathleen
+Champion, with Kutz and Brunton, combined them: a deep autoencoder that learns a low-dimensional coordinate
+system together with a SINDy model of the dynamics in it (the loss is \cref{eq:sindy-ae-loss})
+\ts{2}{1}{15:51}\ts{2}{1}{16:11}\ts{2}{1}{16:32}. Even a physical architecture usually needs a custom loss
+function to find the best model in its space of functions \ts{2}{1}{16:32}\ts{2}{1}{16:52}.
+
+\subsection{An architecture is a space of functions}
+
+There are hundreds or thousands of kinds of neural networks, and much of machine learning is not neural at
+all: generalised linear regression, support vector machines, Gaussian mixture models, $k$-means clustering
+\ts{2}{1}{17:12}. In the end a model takes inputs $\vb x$ and builds a function that predicts an output
+$\vb y$ \ts{2}{1}{17:33}\ts{2}{1}{17:53}.
+
+\begin{definition}[New concepts: architecture and parameters]\label{def:architecture}
+An \emph{architecture} is a parametrised family of functions
+$\mathcal F=\{\vb x\mapsto\vb f(\vb x;\boldsymbol\theta):\boldsymbol\theta\in\R^p\}$. Choosing it restricts the
+(infinite-dimensional) space of all input--output maps to $\mathcal F$; the free \emph{parameters}
+$\boldsymbol\theta$ are then tuned, with a loss function and an optimisation algorithm, to fit the observed data
+\ts{2}{1}{18:34}\ts{2}{1}{18:54}\ts{2}{1}{19:35}.
+\end{definition}
+
+For a neural network $\boldsymbol\theta$ are the weights. For SINDy the outputs are the time derivatives
+$\dot{\vb x}$, the family is made of sums of library terms (here polynomials), and $\boldsymbol\theta$ are
+their coefficients \ts{2}{1}{18:13}\ts{2}{1}{18:34}:
+\begin{equation}
+  \dot{\vb x}\approx\Theta(\vb x)\,\Xi ,\qquad \Theta(\vb x)=\bigl[1,\ \vb x,\ \vb x^{2},\ \dots\bigr],
+  \qquad \boldsymbol\theta=\Xi .
+\end{equation}
+Function spaces are very broad: think of the Hilbert space spanned by the sines and cosines of a Fourier basis
+\ts{2}{1}{18:54}. A feed-forward network that widens and then narrows, an autoencoder with an aggressive
+bottleneck and a SINDy library are three different restrictions of it \ts{2}{1}{19:14}\ts{2}{1}{19:35}. The
+pictures of U-Nets and autoencoders look nice, but what they do is parametrise functions, and some
+parametrisations are better than others for a given physics: they can enforce symmetries or conservation laws,
+or promote parsimony \ts{2}{1}{19:56}\ts{2}{1}{20:18}\ts{2}{1}{20:38}. This is the \emph{inductive bias} of
+\cref{sec:five-stages}.
+
+\subsection{A tour of examples}\label{sec:arch-tour}
+
+\paragraph{Tensor basis network.} One of the first hard physics problems attacked with deep learning (2016): Julia
+Ling and collaborators predict the Reynolds stresses needed to close turbulence simulations (a car, the wing of a
+787, large industrial flows), in the Reynolds-averaged Navier--Stokes equations; the closure has been open for
+more than five decades \ts{2}{1}{20:58}\ts{2}{1}{21:19}\ts{2}{1}{21:39}\ts{2}{1}{22:00}. A custom \emph{tensor input
+layer} restricts the function space so that \emph{every} model in it is Galilean invariant: the closure terms
+are the same for a box of turbulence at rest or moving at constant velocity
+\ts{2}{1}{22:20}\ts{2}{1}{22:41}\ts{2}{1}{23:02}. Presumably it then trains with less data and generalises
+better \ts{2}{1}{23:22}. The slide writes the averaged equation for $\bar U$ with the unclosed Reynolds stresses
+collected in one term,
+\begin{equation}
+  \bar U\pdv{x}{\bar U}+\bar V\pdv{y}{\bar U}+\bar W\pdv{z}{\bar U}
+  +\underbrace{\pdv{x}{\overline{u'u'}}+\pdv{y}{\overline{u'v'}}+\pdv{z}{\overline{u'w'}}}_{\text{Reynolds stresses}}
+  =-\nabla\bar p+\frac1{Re}\nabla^2\bar U .
+\end{equation}
+
+\paragraph{Residual networks.} Introduced in 2015 (He, Zhang, Ren, Sun; the block drawn on the slide is convolution, batch normalisation, ReLU,
+convolution, batch normalisation, then the skip connection is added) and cited at least 50\,000 times by the time of the lecture.
+Their jump (or skip) connections make a block behave approximately like a step of the Euler integration scheme,
+a choice that promotes something physical, time stepping: good for time series and dynamical systems
+\ts{2}{1}{23:22}\ts{2}{1}{23:43}\ts{2}{1}{24:04}. In formulas, a block computes
+$\vb x_{k+1}=\vb x_k+\vb f_{\boldsymbol\theta}(\vb x_k)$, to be compared with the Euler step
+$\vb x_{k+1}=\vb x_k+\Delta t\,\vb f(\vb x_k)$.
+
+\paragraph{U-Nets.} Powerful for super-resolution and image segmentation, and the basis of many diffusion models.
+Their structure carries the inductive bias that the real world is multiscale in space and time, as natural images,
+traffic or city scenes are \ts{2}{1}{24:26}\ts{2}{1}{24:47}\ts{2}{1}{25:08}.
+
+\paragraph{Physics informed neural networks.} A feed-forward network predicts, say, the velocity $(u,v,w)$ and the
+pressure of a fluid as fields in space and time; automatic differentiation (PyTorch, TensorFlow, JAX) gives their
+partial derivatives without hand coding, and these go into a loss that asks the partial differential equation to
+be satisfied \ts{2}{1}{25:29}\ts{2}{1}{25:50}\ts{2}{1}{26:11}\ts{2}{1}{26:32}. It is mostly a loss function
+(stage 4) that relies on the architecture.
+
+\paragraph{Lagrangian and Hamiltonian networks.} If a system conserves energy, or has the mechanical structure of
+Lagrangian and Hamiltonian systems, this can be put both into the architecture and into the loss
+\ts{2}{1}{26:52}\ts{2}{1}{27:12}.
+
+\paragraph{Neural operators.} Operator networks such as DeepONets and Fourier neural operators use custom
+architectures that train faster with less data \ts{2}{1}{27:12}\ts{2}{1}{27:34}. The DeepONet of the slide (Lu, Jin, Karniadakis) has a
+\emph{branch net}, fed with the input function at fixed sensors, and a \emph{trunk net}, fed with the output location;
+their product gives the output field there. The Fourier neural operator rests
+on an assumption about physics: what we see is multiscale and usually compactly represented in the Fourier
+domain, so its layers act there \ts{2}{1}{27:54}\ts{2}{1}{28:14}.
+
+\paragraph{Graph neural networks.} They encode how things interact (N-body systems, molecular dynamics, rigid
+bodies). Results include laws of planetary motion that generalise to many planets and simulations of fluids,
+elastic materials and other complicated partial differential equations
+\ts{2}{1}{28:14}\ts{2}{1}{28:36}\ts{2}{1}{29:17} (on the slide, Sanchez-Gonzalez et al., ICML 2020: three-dimensional
+water with 14\,000 particles, prediction next to the ground truth). Roughly, the physics of one small parcel is like that of another:
+instead of a huge network that takes the whole volumetric movie, a much smaller set of local interaction rules is
+learned \ts{2}{1}{29:38}.
+
+These are about half of the topics of the following hours \ts{2}{1}{30:00}.
+
+\subsection{Symmetry: invariance and equivariance}\label{sec:symmetry}
+
+Symmetry is one of the most useful mathematical notions both to encode physics in a model and to discover it; a
+deep dive of at least five hours is announced \ts{2}{1}{30:20}\ts{2}{1}{30:41}. The transformations form a
+\emph{symmetry group}, often a \emph{Lie group} \ts{2}{1}{31:42}.
+
+\begin{definition}[New concepts: invariance and equivariance]\label{def:equivariance}
+Let $G$ be a group acting on inputs (and, for equivariance, on outputs) and $f$ a model.
+\begin{enumerate}
+  \item $f$ is \emph{invariant} if $f(g\cdot\vb x)=f(\vb x)$ for all $g\in G$: a classifier says ``dog'' for a dog
+        translated, scaled or rotated by $30^\circ$ \ts{2}{1}{31:01}\ts{2}{1}{31:21}\ts{2}{1}{32:02}.
+  \item $f$ is \emph{equivariant} if $f(g\cdot\vb x)=g\cdot f(\vb x)$: in image segmentation (paws, snout, top and
+        bottom of the dog) a rotated input gives a rotated labelling \ts{2}{1}{32:44}\ts{2}{1}{33:05}\ts{2}{1}{33:26}.
+\end{enumerate}
+The names come from Latin: \emph{invariant}, ``not changing''; \emph{equivariant}, ``changing equally''.
+\end{definition}
+
+Equivariance says that $f$ and $g$ \emph{commute}: acting first and then applying the model gives the same result
+as the reverse order, the commutative diagram of \cref{fig:equivariance} \ts{2}{1}{33:46}\ts{2}{1}{34:07}. Group
+theory, and Lie theory in particular, tells when and how this happens.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \node (x) at (0,2) {$\vb x$};
+  \node (gx) at (4,2) {$g\cdot\vb x$};
+  \node (y) at (0,0) {$f(\vb x)$};
+  \node (gy) at (4,0) {$f(g\cdot\vb x)=g\cdot f(\vb x)$};
+  \draw[->] (x) -- node[above] {$g$} (gx);
+  \draw[->] (x) -- node[left] {$f$} (y);
+  \draw[->] (gx) -- node[right] {$f$} (gy);
+  \draw[->] (y) -- node[above] {$g$} (gy);
+\end{tikzpicture}
+\caption{Equivariance: the two paths from $\vb x$ to the lower right corner give the same result. For invariance
+the lower arrow is the identity.}\label{fig:equivariance}
+\end{nfigure}
+
+Convolutional networks promote translation symmetry, and recent work builds general symmetry groups into
+autoencoders and other architectures, so that rotations and translations hold by construction
+\ts{2}{1}{34:07}\ts{2}{1}{34:28}\ts{2}{1}{34:48}. The gain: learning a symmetry by augmentation
+(\cref{sec:stage2}) needs many rotated and translated copies of the data; an equivariant architecture, justified
+by physics, needs far less data and generalises much better. Work by Max Welling, Tess Smidt and many others is
+mentioned; the module will treat which architectures and losses to use and how much is gained
+\ts{2}{1}{34:48}\ts{2}{1}{35:09}\ts{2}{1}{35:30}\ts{2}{1}{35:51}. Stages 3, 4 and 5 are coupled, and the next two
+take up the last two \ts{2}{1}{36:12}.
+
+\begin{remark}
+Strictly, a convolution layer is translation \emph{equivariant} (shifting the image shifts the feature map);
+invariance of the final label comes from pooling over positions.
+\end{remark}
+
+\begin{exercise}[Invariant or equivariant?]\label{ex:equivariant}
+State the group and say whether the map should be invariant or equivariant: (a) the total energy of a molecule
+from the atomic positions; (b) the forces on the atoms; (c) the velocity field of a flow one time step ahead, in a
+periodic box; (d) the lift coefficient of an aerofoil under a change of inertial frame.
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Stage 4: crafting a loss function}\label{sec:stage4}
+
+Adding knowledge through the loss is among the most used and easiest ways of making a model physical; it should
+improve generalisation and sample efficiency \ts{2}{2}{0:00}\ts{2}{2}{0:21}\ts{2}{2}{0:43}.
+
+\subsection{Physics informed neural networks}
+
+The method is due to Raissi, Perdikaris and Karniadakis (the slide's ``2023'' is not the year it was introduced)
+\ts{2}{2}{1:04}. The goal is a fluid flow: velocity components $u,v,w$ and pressure $p$ as functions of $x,y,z,t$.
+The naive model is a deep feed-forward network from $(x,y,z,t)$ to the fields, trained only to match true fields
+on a large training set; it needs a lot of data and a big model \ts{2}{2}{1:45}\ts{2}{2}{2:05}\ts{2}{2}{2:46}. The
+PINN adds a second loss: automatic differentiation gives, essentially for free, all the partial derivatives of
+$(u,v,w,p)$ that enter the governing equation (Navier--Stokes), and the loss measures how much the equation is
+violated on the data or on virtual test points \ts{2}{2}{3:07}\ts{2}{2}{3:28}\ts{2}{2}{3:48}\ts{2}{2}{4:09}.
+The slide writes the two losses as a data term and a ``virtual'' term, with $\mathcal N(\vb u,\vb x,t)=0$ the
+differential equation and $\hat{\vb u}$ the output of the network,
+\begin{equation}\label{eq:pinn-loss}
+  \mathcal L=\underbrace{\sum_{j}\bigl\|\hat{\vb u}(\vb x_j)-\vb u(\vb x_j)\bigr\|_2^2}_{\text{data}}
+  +\underbrace{\sum_{j}\bigl\|\mathcal N\bigl(\vb u(\vb x_j),\vb x_j,t\bigr)\bigr\|_2^2}_{\text{virtual}} ,
+\end{equation}
+where the operators needed by $\mathcal N$ (identity, modulus, $\partial_t$, $\partial_x$, $\nabla^2$, \dots) are drawn
+as one more layer after the outputs $u,v,w,p$. In practice the second term carries a weight $\lambda$.
+ Models train with far less data and represent the physics much
+better \ts{2}{2}{4:30}. The downside: the physics term is never exactly zero. Mass and momentum conservation
+should hold exactly, but a penalty only \emph{suggests} them, in a balance with the data term
+\ts{2}{2}{4:50}\ts{2}{2}{5:10}\ts{2}{2}{5:31} (soft constraints, \cref{sec:five-stages}).
+
+\subsection{Conservation laws as penalties}
+
+An incompressible flow satisfies $\nabla\cdot\vb u=0$. To the usual error between prediction and data one adds a
+term asking the estimated field to be divergence free; on the slide
+\begin{equation}
+  \mathcal L=\|\hat{\vb u}-\vb u\|_2^2\quad\longrightarrow\quad
+  \mathcal L=\|\hat{\vb u}-\vb u\|_2^2+\lambda\|\nabla\cdot\hat{\vb u}\|^2
+\end{equation}
+(Rui Wang and Rose Yu, arXiv 2107.01272, comparing TF-Net with U-Net, ResNet and a GAN). Brunton believes this is what TF-Net (Wang, Yu and
+coauthors) does: it captures fine scales better and conserves mass better than without the term
+\ts{2}{2}{5:51}\ts{2}{2}{6:12}\ts{2}{2}{6:33}\ts{2}{2}{6:53}. Any known conservation law or differential equation
+can be added in this way. It is not a silver bullet: training may become stiffer or find strange minima
+\ts{2}{2}{7:14}\ts{2}{2}{7:34}.
+
+\subsection{Lagrangian and Hamiltonian networks}
+
+In the previous lecture they were presented as architectures, but much of what makes them work is the loss: the
+network learns a Lagrangian, its derivatives build the Euler--Lagrange equations (for a Hamiltonian, Hamilton's
+equations), and the loss asks that they be satisfied, for instance by a double pendulum
+\ts{2}{2}{7:55}\ts{2}{2}{8:16}\ts{2}{2}{8:37}. Architectures and loss functions go hand in hand
+\ts{2}{2}{8:58}. A video on both is announced; the authors' code is open \ts{2}{2}{9:18}.
+
+\subsection{Norms as parsimony: \texorpdfstring{$\ell_2$}{l2} and \texorpdfstring{$\ell_1$}{l1}}\label{sec:norms}
+
+In Brunton's group the aim is interpretable and generalisable models: the two-norm is used to promote
+low-dimensional models and the one-norm to promote sparse ones, with few terms
+\ts{2}{2}{9:40}\ts{2}{2}{10:01}\ts{2}{2}{10:21}. Few terms are what make $F=ma$ interpretable and valid from an
+apple to a Moon landing (\cref{def:physical}) \ts{2}{2}{10:42}\ts{2}{2}{11:04}\ts{2}{2}{11:25}\ts{2}{2}{11:45}.
+
+\begin{definition}[New concepts: the norms of the loss]\label{def:norms}
+For $\vb a\in\R^n$: the Euclidean norm $\|\vb a\|_2=\bigl(\sum_i a_i^2\bigr)^{1/2}$ (distance ``as the crow
+flies''); the $\ell_1$ or Manhattan (taxicab) norm $\|\vb a\|_1=\sum_i|a_i|$ (distance along a street grid); the
+``$\ell_0$ norm'' $\|\vb a\|_0$, the number of non-zero entries (not a norm in the strict sense)
+\ts{2}{2}{12:05}\ts{2}{2}{12:26}.
+\end{definition}
+
+For the pendulum video, an autoencoder squeezes the megapixel images into a few variables, with the $\ell_2$
+error across the network; SINDy in the latent space finds the fewest terms that add up to $\ddot\theta$, measured
+by the $\ell_1$ norm; the loss balances the two \ts{2}{2}{12:47}\ts{2}{2}{13:07}\ts{2}{2}{13:27}\ts{2}{2}{13:48}.
+In Champion's work the loss (\cref{eq:sindy-ae-loss}) has the $\ell_2$ reconstruction error of the autoencoder,
+the $\ell_1$ term of SINDy and custom terms in the middle that tie the encoder--decoder to the dynamics; finding
+it took months of trial and error \ts{2}{2}{14:08}\ts{2}{2}{14:28}\ts{2}{2}{14:49}\ts{2}{2}{15:09}\ts{2}{2}{15:30}.
+
+\subsection{Sparse regression: the error--complexity trade-off}\label{sec:pareto}
+
+SINDy (Brunton, Proctor, Kutz) fits the time derivatives of the state with the fewest columns of a library
+$\Theta$ (polynomials, sines and cosines, \dots) \ts{2}{2}{15:50}\ts{2}{2}{16:11}\ts{2}{2}{16:31}. Plain least
+squares gives, say, 81 non-zero terms in each of $\dot x,\dot y,\dot z$, which no physics book would print
+\ts{2}{2}{16:52}\ts{2}{2}{17:13}. One therefore regularises the coefficients $\Xi$: a two-norm keeps them small, a
+one-norm makes them sparse, both together are the \emph{elastic net}; in SINDy one uses LASSO, elastic net or a
+custom loss and optimiser \ts{2}{2}{17:33}\ts{2}{2}{17:54}:
+\begin{equation}\label{eq:sparse-regression}
+  \min_{\Xi}\ \|\dot{\vb X}-\Theta(\vb X)\,\Xi\|_2^2+\lambda\|\Xi\|_1 ,
+\end{equation}
+data fit plus complexity, the latter being the measure of how physical the model is
+\ts{2}{2}{17:54}\ts{2}{2}{18:14}. The slides list the losses for $A\vb x\approx\vb b$: least squares
+$\|A\vb x-\vb b\|_2$, ridge (Tikhonov) adds $\alpha\|\vb x\|_2$, LASSO adds $\lambda\|\vb x\|_1$, the elastic net adds
+both; the parsimonious-modelling plot uses $\|\dot{\vb X}-\Theta(\vb X)\Xi\|+\lambda\|\Xi\|_0$, with complexity
+(number of terms, roughly $1/\lambda$) on the horizontal axis. The test system drawn is Lorenz,
+$\dot x=\sigma(y-x)$, $\dot y=x(\rho-z)-y$, $\dot z=xy-\beta z$. With $\lambda$ very large the model is too sparse to have the right dynamics
+(underfit); with $\lambda=0$ it is plain least squares with all 81 terms (massively overfit). Varying $\lambda$
+gives a family of models; cross-validation on withheld data shows a sweet spot, the simplest model that
+describes the data (\cref{fig:pareto}) \ts{2}{2}{18:35}\ts{2}{2}{18:56}\ts{2}{2}{19:17}\ts{2}{2}{19:38}.
+Penalising complexity is what physics has done for 2\,000 years \ts{2}{2}{19:59}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[->] (0,0) -- (8,0) node[right] {terms};
+  \draw[->] (0,0) -- (0,4) node[above] {error};
+  \draw[thick, defcol] (0.6,3.6) .. controls (1.2,0.9) and (1.8,0.7) .. (7.4,0.35) node[above] {training};
+  \draw[thick, thmcol] (0.6,3.7) .. controls (1.4,0.6) and (3.6,0.6) .. (7.4,2.6) node[above] {test};
+  \draw[dashed] (2.5,0) node[below] {sweet spot} -- (2.5,2.2);
+  \node at (1,-0.9) {large $\lambda$: underfit};
+  \node at (6.3,-0.9) {$\lambda\to0$: overfit};
+\end{tikzpicture}
+\caption{Error against complexity along the family of models obtained by varying $\lambda$ (schematic).}\label{fig:pareto}
+\end{nfigure}
+
+\subsection{Symmetry in the loss}
+
+Besides architecture (\cref{sec:symmetry}), symmetry can enter the loss
+\ts{2}{2}{20:20}\ts{2}{2}{20:40}. If the output must not change under the mirror reflection $\vb x\to-\vb x$,
+instead of augmenting the data (doubling the data set and the cost) one adds a second term to the loss
+\begin{equation}
+  \|\vb y-f(\vb x)\|_2\quad\longrightarrow\quad\|\vb y-f(\vb x)\|_2+\|\vb y-f(-\vb x)\|_2 ,
+\end{equation}
+a \emph{virtual} augmentation; the same works for rotations, translations and, in principle, any Lie or discrete
+group \ts{2}{2}{21:00}\ts{2}{2}{21:21}\ts{2}{2}{21:41}.
+
+In summary, stage 4 can embed physics as a differential-equation residual, as $\ell_2$ and $\ell_1$ penalties
+placed where they make the model low-dimensional or sparse, and as symmetry terms
+\ts{2}{2}{22:02}\ts{2}{2}{22:22}. Loss functions \emph{suggest} the physics; constrained optimisation, next, can
+enforce it almost exactly \ts{2}{2}{22:43}.
+
+\begin{exercise}[What does the penalty guarantee?]\label{ex:soft}
+A network is trained with the loss~\eqref{eq:pinn-loss}. (a) Does $\lambda\to\infty$ give the exact solution of the
+differential equation? What is missing? (b) Why can a large $\lambda$ make the optimisation harder?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Stage 5: employing an optimisation algorithm}\label{sec:stage5}
+
+Architecture, loss and optimisation are tightly coupled: one picks a space of functions, a score, and then an
+algorithm that tunes the parameters to minimise the loss averaged over the data
+\ts{2}{3}{0:21}\ts{2}{3}{0:42}\ts{2}{3}{1:02}. This last step, too, can carry physics \ts{2}{3}{1:24}.
+
+\subsection{Equality constraints: energy conservation in SINDy}\label{sec:kkt}
+
+Jean-Christophe Loiseau (then a postdoc at KTH, later in Paris) used SINDy to build low-order models of an
+incompressible flow: find the sparse coefficients $\boldsymbol\xi$ for which a few library columns of $\Theta$ add up
+to $\dot x,\dot y,\dot z$ \ts{2}{3}{1:45}\ts{2}{3}{2:05}\ts{2}{3}{2:26}\ts{2}{3}{2:46}. The naive version minimises
+the model error plus a sparsity term, and ignores much of what is known \ts{2}{3}{3:06}\ts{2}{3}{3:26}. From
+first principles, incompressibility gives a set of equality constraints on the coefficients (ten in this example)
+that any model must satisfy to conserve energy \ts{2}{3}{3:47}\ts{2}{3}{4:08}; on the slide (Loiseau and Brunton,
+\emph{J.\ Fluid Mech.}\ 838, 2018) they are linear relations among the coefficients of the quadratic terms of the
+three equations, some vanishing and others opposite in pairs. Adding them to the loss only
+\emph{suggests} energy conservation: error and constraint terms fight each other, and the result may be neither
+exact nor accurate. Solving instead a \emph{constrained} least-squares problem through its KKT
+(Karush--Kuhn--Tucker) system,
+\begin{equation}\label{eq:cls}
+  \min_{\boldsymbol\xi}\ \|\Theta\boldsymbol\xi-\dot{\vb x}\|_2^2\quad\text{subject to}\quad C\boldsymbol\xi=\mathbf d ,
+\end{equation}
+minimises the error while satisfying the constraints exactly; with known equality constraints and a
+least-squares fit this is much more powerful, and it has been extended to other fluid and sparse models
+\ts{2}{3}{4:28}\ts{2}{3}{4:48}\ts{2}{3}{5:09}\ts{2}{3}{5:29}\ts{2}{3}{5:50}\ts{2}{3}{6:10} (the linear system is
+\cref{sec:five-stages}).
+
+\begin{exercise}[The KKT system and the ten constraints]\label{ex:kkt}
+(a) Starting from~\eqref{eq:cls} with a Lagrange multiplier $\mathbf z$, derive the linear system for
+$(\boldsymbol\xi,\mathbf z)$ and compare it with the one of \cref{sec:five-stages}. (b) For a quadratic model
+$\dot x_i=\sum_{jk}Q_{ijk}x_jx_k$ in three variables, write the condition that the energy $\tfrac12\sum_i x_i^2$
+is conserved for every $\vb x$, and count the independent linear constraints on $Q$.
+\end{exercise}
+
+\subsection{Matrix manifolds: physics informed DMD}\label{sec:pidmd}
+
+Physics informed dynamic mode decomposition (piDMD) is due to Peter Baddoo and coauthors
+\ts{2}{3}{6:10}\ts{2}{3}{6:31}\ts{2}{3}{6:51}. Take data of quantum oscillations in a hexagonal potential: physics
+says that the operator must be Hermitian, and a data-driven model should keep that symmetry
+\ts{2}{3}{7:12}\ts{2}{3}{7:32}. One may promote it with a loss term, but often one can restrict the search to
+Hermitian matrices only \ts{2}{3}{7:53}. On the eigenmodes, standard DMD is noisy while piDMD matches the ground
+truth far better \ts{2}{3}{8:13}\ts{2}{3}{8:33}.
+
+\begin{definition}[New concepts: DMD and physics informed DMD]\label{def:pidmd}
+Let the columns of $\vb X$ be snapshots of the state and those of $\vb Y$ their time derivatives (or the next
+snapshots). \emph{Dynamic mode decomposition} finds the best linear model of low rank,
+\begin{equation}
+  A_{\mathrm{DMD}}=\operatorname*{argmin}_{\rank A\le r}\|\vb Y-A\vb X\|_F ,
+\end{equation}
+and \emph{piDMD} replaces the search set by a manifold $\mathcal M$ of matrices with the required property,
+$A=\operatorname*{argmin}_{A\in\mathcal M}\|\vb Y-A\vb X\|_F$ \ts{2}{3}{8:54}\ts{2}{3}{9:14}\ts{2}{3}{9:35}. The name
+\emph{manifold} (``many folds'') means a possibly curved surface in the space of all matrices.
+\end{definition}
+
+The low rank of plain DMD is already a piece of physics built into the optimisation
+\ts{2}{3}{8:54}\ts{2}{3}{9:14}. Properties one may impose \ts{2}{3}{10:16}\ts{2}{3}{10:37}\ts{2}{3}{10:58}\ts{2}{3}{11:19}:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Physics} & \textbf{Matrix set} $\mathcal M$\\
+\midrule
+self-adjoint operator & symmetric or Hermitian (Higham 1988)\\
+conservative (unitary) dynamics & orthogonal or unitary (Sch\"onemann 1966)\\
+shift (translation) invariance & circulant, Toeplitz, Hankel\\
+causality & upper triangular\\
+local interactions & tridiagonal\\
+several space dimensions & block analogues of the above\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The slide credits the symmetric and unitary cases to the older work cited in the table and presents the others as new
+solutions (Baddoo et al., \emph{Proc.\ R.\ Soc.\ A}, 2023). In many cases the constrained problem has an exact solution; when it has none, one falls back on a penalty
+\ts{2}{3}{11:39}\ts{2}{3}{11:59}. It is called a \emph{Procrustes problem}: in the Greek myth Procrustes forces
+his victims to fit a bed, stretching the short ones and cutting the long ones, as the solution is here warped
+onto the manifold \ts{2}{3}{11:59}\ts{2}{3}{12:20}\ts{2}{3}{12:40}. On the slide the victim is $\vb X$, the bed
+$\vb Y$ and the treatment $A$.
+
+\begin{example}[Shift invariance]\label{ex:circulant}
+Physics as mathematics: the dynamics commutes with the shift $S_\Delta$, $S_\Delta A=AS_\Delta$. Matrix structure:
+$A$ is circulant. Algorithm: circulant matrices are diagonal in Fourier space, $A=\mathcal F^{*}\diag(\hat{\vb a})\mathcal F$
+with $\mathcal F$ the unitary discrete Fourier transform, and $\argmin_{A\ \text{circulant}}\|\vb Y-A\vb X\|_F$ has the
+closed form $\hat a_i=(\mathcal F\vb Y)_i/(\mathcal F\vb X)_i$ (the slide's formula, for one snapshot; with several
+snapshots the $i$-th rows give a scalar least-squares problem) \ts{2}{3}{13:01}\ts{2}{3}{13:21}.
+\end{example}
+
+\begin{exercise}[The unitary Procrustes problem]\label{ex:procrustes}
+Show that $\min_{A^\dagger A=1}\|\vb Y-A\vb X\|_F$ is solved by $A=UV^\dagger$, where $\vb Y\vb X^\dagger=U\Sigma V^\dagger$
+is a singular value decomposition. Hint: expand the norm and see which single term depends on $A$.
+\end{exercise}
+
+\subsection{The general recipe: from physics to a set to search}
+
+The recipe: (1) write the physics as a mathematical expression (translation or rotation invariance, a quantum
+symmetry, energy conservation); (2) turn it into a structure the model must satisfy (a matrix manifold, equality
+constraints); (3) design an optimisation algorithm that works under that structure. It applies to neural networks
+as well \ts{2}{3}{13:01}\ts{2}{3}{13:21}\ts{2}{3}{13:43}. The architecture is a space of functions
+(\cref{def:architecture}); linear equality constraints, such as Loiseau's, cut out a \emph{subspace} of it, while
+symmetric, Toeplitz or tridiagonal and more general properties select subspaces or curved \emph{submanifolds}
+\ts{2}{3}{14:03}\ts{2}{3}{14:24}\ts{2}{3}{14:45}\ts{2}{3}{15:06}. Linear constraints often have closed-form
+solutions (the KKT system), and, as Procrustes problems show, so do many manifold constraints
+\ts{2}{3}{15:26}\ts{2}{3}{15:46}.
+
+The soft alternative is legitimate: add to the error the distance between the prediction $\hat{\vb y}$ and its
+projection $\mathbb P_{\mathcal M}(\hat{\vb y})$ onto the manifold (or $\mathbb P_{\vb S}$ onto a subspace $\vb S$),
+against the constrained problem,
+\begin{equation}\label{eq:soft-manifold}
+  \underbrace{\|\vb y-\hat{\vb y}\|_2^2+\|\hat{\vb y}-\mathbb P_{\mathcal M}(\hat{\vb y})\|_2}_{\text{soft: a loss term}}
+  \qquad\text{versus}\qquad
+  \underbrace{\operatorname*{argmin}_{\hat{\vb y}\in\mathcal M}\|\vb y-\hat{\vb y}\|_2^2}_{\text{hard: constrained optimisation}} .
+\end{equation}
+The penalty ``shrink-wraps'' the solutions onto it \ts{2}{3}{15:46}\ts{2}{3}{16:07}\ts{2}{3}{16:27}. A constrained
+algorithm costs more human effort but guarantees that the solution lies on the manifold
+(\cref{fig:constraint}); ``whenever I can'', Brunton does that
+\ts{2}{3}{16:48}\ts{2}{3}{17:09}\ts{2}{3}{17:30}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[very thick, defcol] (0,0) .. controls (2.5,1.8) and (5,1.8) .. (8,0.3) node[right] {$\mathcal M$};
+  \fill (3.4,3) circle (2pt) node[above] {unconstrained fit};
+  \fill[fincol] (3.62,2.05) circle (2pt) node[right=4pt] {soft: near $\mathcal M$};
+  \fill[thmcol] (3.81,1.39) circle (2pt) node[below=4pt] {constrained: on $\mathcal M$};
+  \draw[->, dashed] (3.4,3) -- (3.59,2.14);
+\end{tikzpicture}
+\caption{A penalty pulls the solution towards the set $\mathcal M$ of physical models; a constraint keeps it on
+$\mathcal M$ (schematic).}\label{fig:constraint}
+\end{nfigure}
+
+Symmetry is again the main source of such sets: it may be partial knowledge one has, or something one sees in the
+data, and it says on which subspace or submanifold the model should live
+\ts{2}{3}{17:51}\ts{2}{3}{18:12}\ts{2}{3}{18:32}. Sam Otto, with Kutz and Brunton, discusses three uses:
+\textbf{enforcing} symmetry by constraints, \textbf{promoting} it by loss terms and \textbf{discovering} symmetries
+one did not know the system had \ts{2}{3}{18:53}\ts{2}{3}{19:13}.
+
+\subsection{A different kind of optimiser: symbolic regression}
+
+In symbolic regression (older literature: genetic programming, evolutionary algorithms) the architecture is a
+space of compositional expression trees. PySR, by Miles Cranmer, is presented as the state of the art: from
+experimental or simulation data it learns differential equations or conservation laws, usually more interpretable
+than a neural network \ts{2}{3}{19:54}\ts{2}{3}{20:14}. Bongard, Lipson, Schmidt and others have used the idea for
+a couple of decades \ts{2}{3}{20:35}. The training is a guided trial and error: the trees that fit well are bred
+into new generations by crossover, mutation and cloning \ts{2}{3}{20:55}\ts{2}{3}{21:16}\ts{2}{3}{21:37}. This is a
+very different optimiser (on the slide, crossover swaps subtrees between two expression trees and mutation
+changes one node) from least squares or stochastic gradient methods, and choosing which functional blocks
+it combines is a way of putting physics in \ts{2}{3}{21:57}\ts{2}{3}{22:18}. A boot camp on optimisation is
+announced \ts{2}{3}{22:38}.
+
+\subsection{Parsimony needs its own algorithms}
+
+Models that capture the physics tend to be as simple as possible and no simpler; concretely, low-dimensional
+(two-norm) and sparse (one- or zero-norm, \cref{def:norms}) \ts{2}{3}{22:58}\ts{2}{3}{23:19}\ts{2}{3}{23:39}.
+Each norm has its own algorithms (their geometry is in Ch.~3 of the book), and there are dozens for the sparsest
+solution \ts{2}{3}{24:00}\ts{2}{3}{24:21}\ts{2}{3}{24:42}. In SINDy one wants the fewest columns of $\Theta$, that is a
+coefficient matrix with small $\ell_0$ or $\ell_1$ norm \ts{2}{3}{25:03}\ts{2}{3}{25:45}\ts{2}{3}{26:05}:
+
+\begin{enumerate}
+  \item \textbf{Least squares} has a closed form: the pseudo-inverse, computed with the SVD \ts{2}{3}{26:46}.
+  \item \textbf{Ridge, LASSO, elastic net} (penalties $\ell_2$, $\ell_1$, both) each have their own solvers
+        \ts{2}{3}{26:26}\ts{2}{3}{26:46}.
+  \item \textbf{SR3} (sparse relaxed regularised regression), by Peng Zheng, Travis Askham, Brunton, Kutz and
+        Aleksandr Aravkin (\emph{IEEE Access}, 2019), finds sparse solutions in far fewer iterations than standard
+        methods, more accurately and with better conditioning: in the slide's picture the elongated level sets of
+        $\|A\vb x-\vb b\|^2$ become nearly round, $\|F_\kappa\vb w-g_\kappa\|^2$, in the relaxed variable $\vb w$ (the
+        relaxation adds $\tfrac\kappa2\|\vb x-\vb w\|^2$ and penalises $\vb w$ instead of $\vb x$) \ts{2}{3}{27:07}\ts{2}{3}{27:28}\ts{2}{3}{27:48}.
+\end{enumerate}
+
+A sparse model always implies an algorithm under the hood, often not plain stochastic gradient descent nor least
+squares \ts{2}{3}{28:09}\ts{2}{3}{28:30}. Hyperparameters are optimised too: sweeping $\lambda$ from $\infty$ (no
+terms, bad error) to $0$ (very complex, overfit) traces a \emph{Pareto front} of models, and cross-validation picks
+the minimum of the validation error, as in \cref{fig:pareto}
+\ts{2}{3}{28:50}\ts{2}{3}{29:12}\ts{2}{3}{29:32}.
+
+\begin{definition}[New concept: Pareto front]
+The set of models for which neither error nor complexity can be lowered without raising the other. After the
+economist Vilfredo Pareto.
+\end{definition}
+
+In the end everything in machine learning is an optimisation problem \ts{2}{3}{29:53}. Often it is a commodity (a
+pseudo-inverse, or Adam for a neural network) that can be left in one line of code; sometimes a custom algorithm is
+needed for an unusual loss or constraint, or it is the best way to put physics in
+\ts{2}{3}{30:15}\ts{2}{3}{30:36}\ts{2}{3}{30:57}\ts{2}{3}{31:18}\ts{2}{3}{31:39}. It is the most labour-intensive
+way (inventing an algorithm can be a whole PhD) and the gold standard: a loss \emph{promotes} physics, a constrained
+optimisation \emph{enforces} it \ts{2}{3}{32:00}\ts{2}{3}{32:21}.
+
+% ------------------------------------------------------------------
+\section{Recap: the stages blur}\label{sec:recap}
+
+\begin{recall}[The five stages]
+Problem, data, architecture, loss, optimisation (\cref{def:five-stages}); each can carry physics, and most of the
+effort of physics informed machine learning goes into the last three (\cref{sec:stage3,sec:stage4,sec:stage5})
+\ts{2}{4}{0:00}\ts{2}{4}{1:02}\ts{2}{4}{4:08}\ts{2}{4}{4:29}. A physical system gives data (a pendulum video, brain
+waves); ``physics'' often, though not always, means discovering good coordinates and the equations in them
+\ts{2}{4}{0:21}\ts{2}{4}{0:41}. Lift as a function of the geometry of an aerofoil is the running problem statement;
+its data may come from built wings or simulations, to be trusted or not \ts{2}{4}{1:23}\ts{2}{4}{1:44}.
+Architectures also include non-neural ones (linear and generalised linear models, Gaussian mixtures, decision
+trees), some easier to train on little data \ts{2}{4}{2:24}\ts{2}{4}{2:45}; the loss is small when the job is done
+well, and an optimiser, explicit or not, tunes the parameters \ts{2}{4}{3:06}\ts{2}{4}{3:27}\ts{2}{4}{3:47}.
+\end{recall}
+
+\subsection{Why bother: data and generalisation}
+
+Why not train a huge network and let it learn the physics, the ``Google approach''? Because it works with nearly
+infinite data and compute, training many models in parallel and keeping the one that does the job; scientists and
+engineers rarely can \ts{2}{4}{5:30}\ts{2}{4}{5:51}\ts{2}{4}{6:11}. Testing wing geometries in a wind tunnel or in
+accurate simulations may cost millions of dollars, leaving few data points. Restricting the model space by known
+physics (symmetry, energy or mass conservation) often reduces dramatically the data needed
+\ts{2}{4}{6:32}\ts{2}{4}{6:52}\ts{2}{4}{7:13}\ts{2}{4}{7:33}.
+
+The second reason is design outside the training data (\cref{sec:extrapolate}). Networks interpolate within the
+convex hull of the data; to generalise one must capture the underlying physics, and Brunton proposes this as a
+working definition: \emph{physics is the part of a model that generalises}
+\ts{2}{4}{7:53}\ts{2}{4}{8:13}\ts{2}{4}{8:34}\ts{2}{4}{8:54}. With a data set like Google's image library almost
+anything new lies ``between'' training examples, and the line between interpolation and extrapolation blurs; with
+limited data from the physical world it does not \ts{2}{4}{9:15}\ts{2}{4}{9:35}. Physical models also help
+scientific discovery and active learning, where one samples new data where needed, and lead to digital twins
+\ts{2}{4}{9:56}\ts{2}{4}{10:16}.
+
+The two dual problems remain: enforce physics to make algorithms from image and language processing perform
+better, and discover physics from data, for instance equations for brain activity, a school of fish or the spread
+of a disease \ts{2}{4}{10:38}\ts{2}{4}{10:58}\ts{2}{4}{11:19}.
+
+\subsection{One method, several stages}
+
+The lines between stages 3, 4 and 5 are blurred: a custom architecture needs a custom loss, and a custom loss
+often cannot be minimised by off-the-shelf stochastic gradient descent or least squares
+\ts{2}{4}{11:41}\ts{2}{4}{12:03}\ts{2}{4}{12:23}\ts{2}{4}{12:43}. Three examples
+(\cref{tab:three-stages}):
+
+\begin{enumerate}
+  \item \textbf{SINDy autoencoder.} An autoencoder for coordinates (a neural architecture good at compressing), a
+        sparse library regression for the dynamics (a generalised linear model), Champion's loss
+        (\cref{eq:sindy-ae-loss}), and for the sparsity term possibly SR3 instead of plain Adam or stochastic
+        gradient descent. Even the problem statement, ``find coordinates and dynamics'', contains physics
+        \ts{2}{4}{13:04}\ts{2}{4}{13:25}\ts{2}{4}{13:46}\ts{2}{4}{14:06}\ts{2}{4}{14:27}\ts{2}{4}{14:47}\ts{2}{4}{15:08}.
+  \item \textbf{Symbolic regression.} Function trees (architecture), a score (loss) and an evolutionary algorithm
+        that breeds them by mutation and crossover (optimiser) \ts{2}{4}{15:30}\ts{2}{4}{15:50}\ts{2}{4}{16:11}. The
+        world is messier than five boxes, which gives several ways of putting physics into one problem
+        \ts{2}{4}{16:31}.
+  \item \textbf{Lagrangian network} (Cranmer and coauthors). For mechanical systems, rich in structure and
+        symmetry (Euler, Lagrange, Hamilton, Newton): the choice of learning the Lagrangian is architecture, the
+        loss imposes the Euler--Lagrange equations on derivatives computed by automatic differentiation, which helps
+        preserve energy in a double pendulum. In effect a custom neural ODE with Lagrangian structure
+        \ts{2}{4}{16:52}\ts{2}{4}{17:13}\ts{2}{4}{17:34}\ts{2}{4}{17:54}\ts{2}{4}{18:15}.
+\end{enumerate}
+
+\begin{nfigure}
+\small
+\begin{tabularx}{\linewidth}{@{}LLLL@{}}
+\toprule
+\textbf{Method} & \textbf{Architecture} & \textbf{Loss} & \textbf{Optimiser}\\
+\midrule
+SINDy autoencoder & autoencoder $+$ library & reconstruction, consistency, $\ell_1$ & custom (e.g.\ SR3)\\
+Lagrangian network & learns $\mathcal L(q,\dot q)$ & Euler--Lagrange & gradient based\\
+Symbolic regression & expression trees & fit, complexity & evolutionary\\
+piDMD & linear model in $\mathcal M$ & $\|\vb Y-A\vb X\|_F$ & constrained (Procrustes)\\
+\bottomrule
+\end{tabularx}
+\caption{Where the methods of this chapter put the physics (our summary).}\label{tab:three-stages}
+\end{nfigure}
+
+Each architecture announced (five hours on SINDy, a few on operator methods and PINNs, ResNets and neural ODEs)
+brings its own loss and often its own optimiser. Symmetry, in particular, can go into the architecture, into the
+loss, into a constrained optimisation, or into several at once \ts{2}{4}{18:36}\ts{2}{4}{18:57}\ts{2}{4}{19:17}.
+
+\subsection{Applications, digital twins, benchmarks}
+
+The case studies will come from engineering, mostly time-dependent: fluid mechanics, materials science,
+robotics and autonomy, digital twins, manufacturing \ts{2}{4}{19:38}. Even a static piece of metal was made by an
+annealing process and ages. Each domain differs in what physics means, which data exist, what the model is for
+and how strict the criteria are \ts{2}{4}{19:58}\ts{2}{4}{20:18}. Testing a new superalloy costs tens of thousands
+of dollars and there are not millions of examples: constraints very different from those of an aircraft or an
+autonomous robot \ts{2}{4}{20:39}\ts{2}{4}{21:00}. Much of this builds towards the digital twin, a framework that
+combines learned models, physical models and data to design and optimise engineering systems; alongside pure
+discovery (particle physics, corrections to gravity), engineering design is where physics informed models are
+most useful \ts{2}{4}{21:22}\ts{2}{4}{21:43}\ts{2}{4}{22:04}.
+
+Classic machine learning advanced through data, algorithms, open code, compute and above all \emph{benchmark}
+data sets and problems; science and engineering need new ones
+\ts{2}{4}{22:24}\ts{2}{4}{22:45}\ts{2}{4}{23:05}. Examples: the common task framework of the AI Institute in
+Dynamic Systems, led by Nathan Kutz, closed-loop flow-control environments and laboratory hardware to test
+algorithms \ts{2}{4}{23:05}\ts{2}{4}{23:25}. The lectures that follow go into case studies and deep dives
+\ts{2}{4}{23:45}.
+
+% ------------------------------------------------------------------
+\section{What comes next}\label{sec:preview}
+
+The introductory videos are the first four or five hours of a larger course made of modules to pick from, from one
+to ten hours each, typically four or five \ts{2}{5}{0:00}\ts{2}{5}{0:21}\ts{2}{5}{0:41}. The frame stays the same:
+machine learning is not magic but building models from data by optimisation, physics can enter one or several
+stages (PINNs are mainly a loss function, operator networks mainly an architecture), and the two dual aims are
+to enforce partially known physics (a differential equation, a conservation law, a symmetry), for models that need
+less data and generalise, as a new wing design requires, and to discover physics where it is hard to write down,
+as in neuroscience or human metabolism \ts{2}{5}{6:11}\ts{2}{5}{6:31}\ts{2}{5}{7:14}\ts{2}{5}{7:34}\ts{2}{5}{8:15}.
+Much of the mathematical foundation is in the book by Brunton and Kutz; other material will be in further lecture
+notes \ts{2}{5}{8:35}\ts{2}{5}{8:56}.
+
+\subsection{Parsimonious modelling and model discovery}
+
+Fluids, brains, financial markets, climate, epidemics: most complex systems evolve according to ordinary or partial
+differential equations, possibly high-dimensional, stochastic and nonlinear. The module is about learning such
+equations purely from measurements, interpretable and generalisable ones, with suitable architectures, losses and
+optimisers \ts{2}{5}{0:41}\ts{2}{5}{1:02}\ts{2}{5}{9:37}\ts{2}{5}{9:58}\ts{2}{5}{10:18}. From tables of planetary
+motion, could one learn Kepler's laws, $F=ma$, and Einstein's correction for Mercury (the precession of its
+perihelion, see the erratum of \cref{ch:big-picture})? Then apply the same principles where nobody knows the
+answer: plasmas, granular materials, the brain \ts{2}{5}{10:39}\ts{2}{5}{10:59}. The slide goes from data to
+dynamics for the Lorenz system and for the flow past a cylinder, whose vorticity equation
+$\omega_t+(\vb u\cdot\nabla)\omega=\frac1{Re}\nabla^2\omega$, projected on three modes, is approximated by
+\begin{equation}\label{eq:cylinder-rom}
+  \dot x=\mu x-\omega y+Axz,\qquad \dot y=\omega x+\mu y+Ayz,\qquad \dot z=-\lambda(z-x^2-y^2).
+\end{equation}
+
+\subsection{Physics informed neural networks}
+
+One of the most popular methods: how PINNs are designed and trained, when they work and when not, and their many
+variants \ts{2}{5}{1:02}\ts{2}{5}{1:22}\ts{2}{5}{1:43}. The extra loss is easy to add and often lets one train with
+less data (\cref{eq:pinn-loss}) \ts{2}{5}{11:21}\ts{2}{5}{11:41}. A striking use: in a fusion reactor one can
+measure only at points on the surface (a probe inside would melt or disturb the plasma); knowing the governing
+differential equation, a PINN fills in the velocity and electromagnetic fields away from the measurements
+\ts{2}{5}{12:02}\ts{2}{5}{12:23}. Case studies with code are hoped for \ts{2}{5}{12:43}.
+
+\subsection{Operator methods}
+
+\begin{definition}[New concepts: operator learning]\label{def:operator}
+Neural networks are universal \emph{function} approximators: large enough, with enough data, they approximate any
+reasonable function $\R^n\to\R^m$ arbitrarily well. An \emph{operator} maps functions to functions. The
+\emph{solution operator} of a differential equation maps an initial or boundary condition (a function) to the
+solution (another function); \emph{operator learning} approximates such a map \ts{2}{5}{12:43}\ts{2}{5}{13:03}\ts{2}{5}{13:24}.
+\end{definition}
+
+Fourier neural operators, DeepONets and neural implicit flow belong here
+\ts{2}{5}{1:43}\ts{2}{5}{2:04}. Questions for the module: how they work, how they behave in interpolation and
+extrapolation, how much data they need, how they generalise; a strong growth of these methods is expected over five
+to ten years \ts{2}{5}{13:24}\ts{2}{5}{13:45}\ts{2}{5}{14:05}.
+
+\subsection{Symmetries}
+
+A module that may become a course of its own, with experts invited; Brunton's first lab, as an undergraduate at
+Caltech, was Jerry Marsden's, a pioneer of symmetries in mathematical and computational modelling, and those ideas
+matter even more for machine learning \ts{2}{5}{2:04}\ts{2}{5}{2:24}\ts{2}{5}{2:45}\ts{2}{5}{3:06}\ts{2}{5}{3:26}.
+Equivariance (\cref{def:equivariance}) is mathematical and physical at once: translations and rotations are
+particular symmetry groups. The mathematics is manifolds and Lie groups, and much of the history of mathematical
+physics is built on symmetry: Einstein thought about it at length, and Emmy Noether's theorem relating symmetries,
+conservation and reduction is still usable today \ts{2}{5}{14:26}\ts{2}{5}{14:46}\ts{2}{5}{15:07}\ts{2}{5}{15:28}.
+
+\subsection{Digital twins}
+
+At least five hours, perhaps ten or a whole course: reduced-order modelling and model discovery with physics and
+symmetries are central to the way complex engineering systems will be designed
+\ts{2}{5}{3:26}\ts{2}{5}{3:46}\ts{2}{5}{4:07}. A twin is a model of models, physics based, learned and hybrid; the
+questions are how to update them with new data, design and optimise with them, and build in active learning and
+uncertainty quantification, to tell whether the twin should agree with its physical asset or may be drifting from
+it \ts{2}{5}{15:28}\ts{2}{5}{15:49}\ts{2}{5}{16:09}. Physics matters for trust: one wants the best physics in the
+models that design an aircraft or a car one will board \ts{2}{5}{16:30}. Multi-fidelity data and surrogates that
+get the best of all sources, with lower cost and lower error, promise faster and cheaper design of materials,
+rockets, wind turbines and aircraft \ts{2}{5}{16:52}\ts{2}{5}{17:12}\ts{2}{5}{17:32}.
+
+\subsection{Case studies and benchmarks}
+
+Case studies in fluid mechanics, materials discovery, robotics and manufacturing, at a level between teaching and
+research, with contributions from colleagues: how parsimonious modelling, PINNs, symmetries and twins change each
+field, what differs in the type, quality and quantity of data, what ``physics'' means there, and which methods suit
+a digital twin (the slide shows a Boeing airliner, alloy design by Rolls-Royce with Cambridge, a Boston Dynamics
+robot, a robot arm simulated from CAD next to the collected data, and flow control with periodic blowing on a
+Coanda surface) \ts{2}{5}{4:28}\ts{2}{5}{4:49}\ts{2}{5}{17:32}\ts{2}{5}{17:53}. A critical need is benchmarks: which
+exist, which suit which problems, and what a benchmark should look like in five years
+\ts{2}{5}{5:09}\ts{2}{5}{5:30}\ts{2}{5}{18:14}. Each topic is a deep-dive module, some perhaps whole courses, and
+more will be added \ts{2}{5}{5:30}\ts{2}{5}{5:51}\ts{2}{5}{18:34}.
+
+The next chapters of these notes follow the playlist: autoencoders and coordinates (Chapter~3), SINDy (4),
+discrepancy models (5), Hamiltonian and Lagrangian networks (6), neural implicit flow, neural ODEs and ResNets (7),
+symbolic regression (8), operator learning (9) and PINNs (10).
+
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item Which three properties make a model ``physical'', and why does parsimony help generalisation?
+  \item What is an architecture, mathematically? What do the parameters mean for a neural network and for SINDy?
+  \item Define invariance and equivariance and give one example of each.
+  \item Write the PINN loss. Why does it not guarantee that the physics holds?
+  \item What do the $\ell_2$, $\ell_1$ and $\ell_0$ norms promote, and what happens along the sweep of $\lambda$?
+  \item How does constrained least squares differ from adding the constraint to the loss? Which linear system does it give?
+  \item What does piDMD change with respect to DMD, and why is it called a Procrustes problem?
+  \item Why can stages 3, 4 and 5 not be designed independently? Give an example that touches all three.
+  \item What is the difference between learning a function and learning an operator?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{Physical model} Interpretable and generalisable, parsimonious, respecting symmetries and conservation
+  laws (\cref{def:physical}).
+  \keyconcept{Architecture} A parametrised family $\vb f(\cdot;\boldsymbol\theta)$, the space searched
+  (\cref{def:architecture}); its choice is an inductive bias.
+  \keyconcept{Invariance, equivariance} $f(g\cdot\vb x)=f(\vb x)$ and $f(g\cdot\vb x)=g\cdot f(\vb x)$
+  (\cref{def:equivariance}).
+  \keyconcept{PINN loss} Data misfit plus differential-equation residual, \cref{eq:pinn-loss}.
+  \keyconcept{Sparse regression} $\min_\Xi\|\dot{\vb X}-\Theta\Xi\|_2^2+\lambda\|\Xi\|_1$, \cref{eq:sparse-regression};
+  the Pareto front of error against complexity (\cref{sec:pareto}).
+  \keyconcept{Enforce through optimisation} Constrained least squares and KKT (\cref{sec:kkt}), matrix manifolds and
+  Procrustes problems (\cref{sec:pidmd}); soft version \cref{eq:soft-manifold}.
+  \keyconcept{Operator learning} Approximating maps between function spaces (\cref{def:operator}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}
