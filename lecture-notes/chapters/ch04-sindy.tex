@@ -394,5 +394,179 @@ trajectory of the first? (b) With data on that orbit only, which columns of a cu
 dependent, and what does this mean for $\Xi$?
 \end{exercise}
 
+% ------------------------------------------------------------------
+\section{Challenge 1: the coordinates}\label{sec:sindy-coordinates}
+
+\begin{recall}[The pipeline and its hidden assumption]
+The schematic of \cref{fig:sindy} assumes that $x,y,z$ are measured, differentiated, expanded in a library and
+regressed (\cref{sec:sindy}) \ts{4}{3}{0:01}\ts{4}{3}{0:42}.
+\end{recall}
+\flushside
+
+The first paper glossed over a large question: how did we know that $x,y,z$ are the right variables to measure? That
+is a lot of knowledge about the system. Had the data been slightly rotated or distorted, there might be no sparse
+model in those coordinates, only a dense one with a little of every term \ts{4}{3}{1:23}\ts{4}{3}{1:44}. Often an
+expert knows what is measured, its units and which relations to expect. SINDy is best used as a tool for
+\emph{guided} model discovery, not as a machine where one turns the crank \ts{4}{3}{2:05}\ts{4}{3}{2:25}. But for
+patterns in the brain, or a disease spreading over a continent, it is unclear which variables admit a sparse model
+\ts{4}{3}{2:46}. For a high-dimensional system such as a flow one can learn the PDE (\cref{sec:pde-sindy}); what if
+one wants an ODE that can be analysed \ts{4}{3}{3:07}?
+
+\subsection{The size of the model space}
+
+The library expresses an enormous space of model structures. For polynomials in $x,y,z$ up to fifth order the
+lecture counts 81 terms, hence 81 coefficients in each column of $\Xi$: $\binom{81}{2}$ models with exactly two
+terms, $\binom{81}{3}$ with three, and, calling sparse a model with at most ten terms, a sum of binomial coefficients
+``of more than a quadrillion'' \ts{4}{3}{3:28}\ts{4}{3}{3:49}\ts{4}{3}{4:30}. Sparse optimisation finds the right
+structure in this space very efficiently \ts{4}{3}{4:52}.
+
+\begin{coursenote}[Erratum: counting the library]
+The monomials of degree at most 5 in 3 variables are 56, not 81 (the slides show a library from 1 to z^5). With 81
+columns, the number of supports with at most 10 terms is about 2.2 x 10^12 (two trillion, not a quadrillion, 10^15);
+with 56 columns about 4.5 x 10^10, per equation. The argument is unaffected. Chapter 2 quotes the same 81.
+\end{coursenote}
+
+The catch: the library itself scales badly with the dimension of the state. With 100 variables up to fifth order it
+would be far too large (\cref{sec:library}) \ts{4}{3}{4:52}\ts{4}{3}{5:12}. And a simulated flow has $10^4$ to $10^5$
+degrees of freedom \ts{4}{3}{5:32}.
+
+\subsection{Linear coordinates: the SVD}\label{sec:coords-svd}
+
+Yet a few patterns describe most of such a flow, and in the coordinates of their amplitudes the dynamics is a very
+simple differential equation \ts{4}{3}{5:53}\ts{4}{3}{6:14}. For spatio-temporal data one can therefore take the
+singular value decomposition (also called principal component analysis or proper orthogonal decomposition,
+\cref{def:pod}) and use the mode amplitudes $x,y,z$ as the state. Knowing nothing else about a high-dimensional
+system, this is the first thing to try \ts{4}{3}{6:14}\ts{4}{3}{6:34}. For the flow past a cylinder the library in
+three variables is small, and SINDy finds a model with the right structure and dynamics
+\ts{4}{3}{6:54}\ts{4}{3}{7:15}. The slide shows the known model (Noack et al., \emph{J.\ Fluid Mech.}\ 2003) in the two
+POD modes of the vortex shedding, amplitudes $x,y$, and a \emph{shift mode} $z$ (unstable state minus mean flow),
+\begin{equation}\label{eq:noack}
+\begin{aligned}
+  \dot x&=\mu x-\omega y+Axz,\\
+  \dot y&=\omega x+\mu y+Ayz,\\
+  \dot z&=-\lambda\,(z-x^2-y^2),
+\end{aligned}
+\end{equation}
+drawn as a slow manifold (a paraboloid) on which trajectories spiral from the unstable state up to the limit cycle.
+
+There is theory behind this choice in fluid mechanics, plasma physics and other spatio-temporal systems. The SVD
+gives an orthogonal basis optimally tailored to the data, representing them with as few degrees of freedom as
+possible \ts{4}{3}{7:15}\ts{4}{3}{7:35}. And inserting this \emph{Galerkin expansion} into the Navier--Stokes
+equations gives a nonlinear ODE for the mode amplitudes, so there is hope that SINDy can find it
+\ts{4}{3}{7:56}\ts{4}{3}{8:16}.
+
+\begin{exercise}[The limit cycle of the wake model]\label{ex:noack}
+In \cref{eq:noack} take $\mu>0$, $A<0$ and $\lambda\gg\mu$. Pass to polar coordinates $(r,\theta)$ in the $(x,y)$
+plane, restrict to the slow manifold, and find the radius and frequency of the limit cycle. Which two-variable
+nonlinear model of \cref{sec:sindy-data} do you obtain?
+\end{exercise}
+
+\subsection{Nonlinear coordinates: the SINDy autoencoder}
+
+\begin{recall}[Autoencoders]
+The SVD is, in network language, a \emph{shallow linear autoencoder}: high-dimensional input and output, one
+low-dimensional latent layer $\vb z$, trained to reproduce the input (one should never compute it that way). If the
+SVD coordinates are not good enough, a \emph{deep} autoencoder with nonlinear activations learns a nonlinear manifold
+parametrised by $\vb z$, often with far fewer variables (\cref{sec:svd-ae})
+\ts{4}{3}{8:37}\ts{4}{3}{8:58}\ts{4}{3}{9:18}\ts{4}{3}{9:39}. Kathleen Champion, with Lusch, Kutz and Brunton
+(\emph{PNAS} 2019), added loss terms that make the latent dynamics a sparse model of SINDy type
+(\cref{sec:sindy-ae}, \cref{eq:sindy-ae-loss}) \ts{4}{3}{9:59}\ts{4}{3}{10:21}\ts{4}{3}{10:41}.
+\end{recall}
+\flushside
+
+This also helps with the library. Often polynomials are not the right terms, one may need sines, cosines or Bessel
+functions; but in suitably transformed coordinates polynomials may describe the dynamics well. It is closely related
+to \emph{normal form} theory, which removes terms of a Taylor expansion by successive changes of coordinates and
+leaves sparse polynomial models \ts{4}{3}{11:02}\ts{4}{3}{11:23}\ts{4}{3}{11:44}. In the example the data are a field of
+about 100 degrees of freedom; the autoencoder found coordinates with sparse dynamics, a different model from Lorenz
+which, transformed, recovers it \ts{4}{3}{12:04}\ts{4}{3}{12:25}. The slide gives the three models:
+\begin{equation*}
+\begin{array}{@{}lll@{}}
+\textbf{true} & \textbf{discovered} & \textbf{discovered, transformed}\\[2pt]
+\dot z_1=-10z_1+10z_2 & \dot z_1=-10.0z_1-10.9z_2 & \dot z_1=-10.0z_1+10.0z_2\\
+\dot z_2=28z_1-z_2-z_1z_3 & \dot z_2=-0.9z_2+9.6z_1z_3 & \dot z_2=27.7z_1-0.9z_2-5.5z_1z_3\\
+\dot z_3=-2.7z_3+z_1z_2 & \dot z_3=-7.1-2.7z_3-3.1z_1z_2 & \dot z_3=-2.7z_3+5.5z_1z_2
+\end{array}
+\end{equation*}
+The transformation is $z_1\to\alpha_1z_1$, $z_2\to\alpha_2z_2$, $z_3\to\alpha_3z_3+\beta_3$. The figure also shows the six
+spatial profiles $\vb u_1,\dots,\vb u_6$ next to the series $z_1,z_2,z_3$ and their cubes \ts{4}{3}{12:45}.
+
+\begin{coursenote}[Rotation or rescaling]
+The lecture says the discovered model is the Lorenz one "within a rotation". The transformation printed on the slide
+is a rescaling of each variable and a shift of z_3, not a rotation.
+\end{coursenote}
+
+\subsection{Too few measurements: physical and delay coordinates}
+
+The opposite case is common too: one or two scalar signals, say an electrode in a brain
+\ts{4}{3}{12:45}\ts{4}{3}{13:06}. With Loiseau and Noack (\emph{J.\ Fluid Mech.}\ 844, 2018), the flow past three
+cylinders was modelled \emph{without} the full velocity field, which an aircraft does not measure behind its wing:
+only lift and drag, or a few pressure sensors on the wing \ts{4}{3}{13:27}\ts{4}{3}{13:48}. From clean enough
+measurements, so that derivatives can be computed, SINDy gives accurate models in these \emph{intrinsic
+coordinates}; the slide compares lift-coefficient portraits of the direct numerical simulation and of the low-order
+model, almost identical \ts{4}{3}{13:48}\ts{4}{3}{14:09}. Regression can find sparse approximate models in variables one
+would not think of modelling in; the benefits are left for the lecture on fluid models \ts{4}{3}{14:30}.
+
+A referee of the first SINDy paper asked: in the Lorenz example, what if only $x$ were measured, with $y$ and $z$
+hidden? The question opened a research line on latent variables and time delays
+\ts{4}{3}{14:51}\ts{4}{3}{15:13}\ts{4}{3}{15:33}.
+
+\begin{definition}[New concepts: time-delay coordinates]\label{def:delay}
+From samples $x_k=x(t_k)$ of a scalar signal build the \emph{Hankel matrix}, whose columns are windows of length $q$
+shifted by one step,
+\begin{equation}\label{eq:hankel}
+  \vb H=\begin{pmatrix}x_1&x_2&\cdots&x_p\\x_2&x_3&\cdots&x_{p+1}\\\vdots&\vdots&&\vdots\\x_q&x_{q+1}&\cdots&x_{p+q-1}\end{pmatrix}
+  =U\Sigma V^T .
+\end{equation}
+The leading columns of $V$ are the \emph{eigen-time-delay coordinates}. Under suitable conditions (Takens' embedding
+theorem for nonlinear, chaotic systems; observability for linear ones) delayed copies of one measurement reconstruct
+the hidden state up to a smooth change of coordinates. Matrices constant along the anti-diagonals are named after
+Hermann Hankel.
+\end{definition}
+
+The delayed measurements embed the signal in a higher-dimensional space; this delay embedding with the SVD of the
+Hankel matrix has been around since the 1980s \ts{4}{3}{15:54}\ts{4}{3}{16:15}\ts{4}{3}{16:36}. Applying SINDy in the
+coordinates $\vb v$, with linear and nonlinear terms allowed, something striking happens: the sparsest models tend to
+be purely \emph{linear}, with no quadratic or cubic terms \ts{4}{3}{16:57}\ts{4}{3}{17:17}. This connects to Koopman
+theory (\cref{def:koopman}): delay coordinates are an almost optimal coordinate system for a sparse Koopman linear
+model, explored in several follow-up papers \ts{4}{3}{17:37}. The slide (Brunton, Brunton, Proctor, Kaiser, Kutz,
+\emph{Nat.\ Commun.}\ 2017) shows the model for Lorenz (\cref{fig:delay}): a tridiagonal-looking matrix on
+$v_1,\dots,v_{14}$ plus a forcing by $v_{15}$,
+\begin{equation}\label{eq:havok}
+  \frac{d}{dt}\vb v=\vb A\,\vb v+\vb B\,v_{15},\qquad \vb v=(v_1,\dots,v_{14})^T .
+\end{equation}
+Such a model predicts even strongly chaotic dynamics, for instance when the trajectory is about to switch lobes, and
+the attractor can be coloured by whether it behaves linearly or is about to switch \ts{4}{3}{17:59}.
+
+\begin{coursenote}[The linear model has an input]
+The model on the slide is linear in v_1, ..., v_14 but driven by v_15, which the fit treats as an external forcing:
+it is not a closed linear system.
+\end{coursenote}
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, box/.style={draw=intucol, thick, fill=intucol!10, rounded corners, align=center,
+  minimum height=1.1cm, font=\small}]
+  \node[box] (x) at (0,0) {one signal\\$x(t)$};
+  \node[box] (h) at (3.4,0) {Hankel matrix\\$\vb H$};
+  \node[box] (v) at (6.8,0) {SVD: delay\\coordinates $v_k$};
+  \node[box] (m) at (10.6,0) {regression:\\$\dot{\vb v}=\vb A\vb v+\vb Bv_{15}$};
+  \draw[->, thick] (x) -- (h);
+  \draw[->, thick] (h) -- (v);
+  \draw[->, thick] (v) -- (m);
+\end{tikzpicture}
+\caption{From a single measurement to a forced linear model (the pipeline of the slide of V4.3).}\label{fig:delay}
+\end{nfigure}
+
+This started from handling latent variables: delay coordinates with SINDy give very accurate Koopman linear models,
+with more in a separate hour-long lecture \ts{4}{3}{18:19}\ts{4}{3}{18:40}. For non-chaotic systems Champion found that
+delay embeddings often give a perfectly closed model \ts{4}{3}{18:40}. Data and coordinates done, next come the
+library (how to build $\Theta$ so that it is well conditioned, expressive and not too large) and the optimisation
+\ts{4}{3}{19:00}\ts{4}{3}{19:20}.
+
+\begin{exercise}[A closed delay model]\label{ex:hankel}
+A noiseless signal $x(t)=a\cos\omega t+b\sin\omega t$ is sampled. What is the rank of $\vb H$? Write a closed linear
+model for the delay coordinates and find its eigenvalues.
+\end{exercise}
+
 \flushside
 \end{paracol}
