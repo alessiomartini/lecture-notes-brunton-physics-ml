@@ -7,7 +7,7 @@ Same layout as the other lecture notes (see `lecture-notes-brunton-dynamical-sys
 course notes and history as PDF comments, `\ts{chapter}{video}{m:ss}` tags that link to the video at that second.
 
 ## Status
-Chapter 1 (videos 1-3: the big picture, stage 1 problem, stage 2 data) is written and built. Plan of the other
+Chapters 1-2 (videos 1-8: the five stages and where physics enters each) are written and built. Plan of the other
 chapters: `ROADMAP.md`. Playlist index: `sources/playlist.md`.
 
 ## Layout
