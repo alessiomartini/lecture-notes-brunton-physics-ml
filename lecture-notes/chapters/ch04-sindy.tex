@@ -236,5 +236,163 @@ entries are non-zero, and how does that compare with the ``seven terms'' of the 
 is measured in units twice as small?
 \end{exercise}
 
+% ------------------------------------------------------------------
+\section{Challenge 0: the data (from the slides only)}\label{sec:sindy-data}
+
+\begin{remark}
+\seg{4}{2}{Video V4.2, ``Training Data \& Disambiguating Models''}, has no captions. This section reports
+\emph{only what is visible on its slides}; nothing of what is said is reconstructed, and the time tags here give the
+moment a slide is on screen, not a spoken sentence. The explanations are still missing
+\textbf{[da completare dal libro]}. What the captioned videos say about the data is in \cref{sec:challenges}
+(quality, rate, quantity) and \cref{sec:library-conditioning} (transients and many initial conditions).
+\end{remark}
+
+The slide of the four challenges highlights \emph{Challenge 0: the data, how much and what quality is needed?}
+\ts{4}{2}{1:10}, followed by the SINDy schematic of \cref{fig:sindy} \ts{4}{2}{2:30}.
+
+\subsection{Sampling rate and duration}
+
+A slide titled \emph{Sampling Requirements} (Champion, Brunton, Kutz, \emph{SIADS} 2019) \ts{4}{2}{3:30} shows a Lorenz
+trajectory with a short arc around one lobe highlighted, a histogram of the \emph{time around lobe} (from about $0.6$
+to $1.8$), and a plane spanned by the sampling rate (samples per period) and the sampling duration (periods), split
+into the regions \emph{correct model identified} and \emph{correct model not identified} \ts{4}{2}{4:30}. For Lorenz
+the boundary falls from above two periods at $2^5$ samples per period to a plateau just below one period from about
+$2^8$ on. A second panel compares other systems \ts{4}{2}{5:30}; read from the plot, the curves level off roughly at
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{System} & \textbf{Duration needed at high sampling rate (periods)}\\
+\midrule
+Lorenz & about $0.8$\\
+R\"ossler & about $0.6$\\
+Van der Pol & about $0.25$ (rises steeply below $2^9$ samples per period)\\
+Duffing & about $0.25$, flat over the whole range\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Noisy measurements and derivatives}
+
+The next slide cites Rudin, Osher, Fatemi (\emph{Physica D}, 1992): noisy measurements of $x,y,z$ are differentiated
+with \emph{TVdiff}, and the computed $\dot x,\dot y,\dot z$ enter SINDy \ts{4}{2}{5:50}\ts{4}{2}{6:30}. The identified
+coefficients on the slide are still those of Lorenz, a little less accurate than the noise-free ones of
+\cref{sec:sindy}: $-9.9614$ and $9.9796$; $27.5343$, $-0.8038$ and $-0.9900$; $-2.6647$ and $1.0003$.
+
+The following slides avoid differentiating the data altogether. The definition below is added for context; it is not
+taken from the video.
+
+\begin{definition}[New concepts: total variation derivative, integral and weak form]\label{def:weak}
+Differentiating noisy data amplifies the noise. \emph{Total-variation regularisation} computes the derivative $g$ of
+a signal $f$ as the function whose integral matches $f-f(0)$ while the total variation $\int|g'|\dd t$ stays small,
+which removes noise but keeps jumps. The \emph{integral form} integrates the model instead:
+$\vb x(t)-\vb x(0)=\bigl(\int_0^t\Theta(\vb x(s))\dd s\bigr)\,\Xi$. The \emph{weak form} of a PDE
+$\partial_t u=\sum_k c_kF_k$ multiplies it by a test function $w$ vanishing at the boundary of a space-time domain
+$\Omega$, integrates, and moves derivatives onto $w$ by parts:
+$-\int_\Omega u\,\partial_t w=\sum_kc_k\int_\Omega w\,F_k$. It is called weak because it asks less regularity of the
+solution. Each domain and test function gives one row of the regression.
+\end{definition}
+
+A slide shows the paper of Schaeffer and McCalla, \emph{Sparse model selection via integral terms} (\emph{Phys.\ Rev.}
+E 96, 023302, 2017): integral signs are placed on both sides of $\dot{\vb X}=\Theta(\vb X)\,\Xi$
+\ts{4}{2}{7:10}\ts{4}{2}{8:10}.
+
+The next one lists, besides that paper, Reinbold, Gurevich, Grigoriev (\emph{PRE} 2020), Alves and Fiuza
+(arXiv 2011.01927), Gurevich, Reinbold, Grigoriev (arXiv 2105.00048) and Reinbold, Kageorge, Schatz, Grigoriev
+(\emph{Nat.\ Commun.}\ 2021), highlighting them one at a time \ts{4}{2}{8:50}. For the last one the figure has three
+panels \ts{4}{2}{9:30}: (a) \emph{sampling} of space-time subdomains $\Omega_i$ of a flow; (b) \emph{weighting} the
+velocity components $u_x,u_y$ with test functions and integrating over $\Omega_i$; (c) \emph{regression}
+$Q\vb c=\vb q_0$, with library columns $(\vb u\cdot\nabla)\vb u$, $\nabla^2\vb u$, $\vb u$, $\omega^2\vb u$, \dots\
+and right-hand side $\partial_t\vb u$. Columns are removed one by one until
+\begin{equation*}
+  c_1(\vb u\cdot\nabla)\vb u+c_2\nabla^2\vb u+c_3\vb u=\partial_t\vb u .
+\end{equation*}
+
+For Gurevich et al.\ the slide plots the residual $\|Q\vb c\|$ against the number $N$ of terms, with a snapshot of a
+turbulent field and a small box marked in it \ts{4}{2}{10:30}. The residual drops and then saturates; in one panel
+the labels mark \emph{Navier--Stokes} at $N=4$ and \emph{augmented NS} at $N=5$, in the other \emph{Euler} at $N=3$
+and \emph{Navier--Stokes} at $N=4$.
+
+For Alves and Fiuza \ts{4}{2}{11:10} the method samples random volumes $\Omega_i$ of the data, integrates the
+candidate terms over each volume and solves
+$\argmin_{\boldsymbol\xi}\|\langle\partial_tf\rangle_\Omega-\langle\Theta\rangle_\Omega\boldsymbol\xi\|_2^2
++\lambda\|\boldsymbol\xi\|_0$. The example is the Vlasov equation
+$\partial_tf=-v\,\partial_xf+\frac{e}{m_e}E\,\partial_vf$ of a plasma, for which the slide gives the inferred
+$\partial_tf=-1.031\,v\,\partial_xf+0.9873\,E\,\partial_vf$. A table then compares the differential and the integral
+formulation on two plasma problems \ts{4}{2}{11:30}\ts{4}{2}{11:50}:
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L l l@{}}
+\toprule
+\textbf{Equation to identify} & \textbf{Differential form} & \textbf{Integral form}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Weibel instability, multi-fluid equations (noise estimate 18\%)}}\\
+continuity & identified, error $\approx20\%$ & identified, $\approx1\%$\\
+momentum & not identified & identified, $\approx2\%$\\
+energy & not identified & identified, $\approx1\%$\\
+\multicolumn{3}{@{}l}{\emph{Collisionless magnetised shock, single fluid (MHD, noise estimate 5\%)}}\\
+continuity & not identified & identified, $\approx1\%$\\
+momentum & not identified & identified, $\approx1\%$\\
+energy & not identified & identified, $\approx4\%$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{exercise}[Where did the derivatives go?]\label{ex:weak}
+For Burgers' equation $u_t+uu_x=\nu u_{xx}$ write the weak form with a test function $w(x,t)$ that vanishes, with
+its first derivatives, on the boundary of $\Omega$, so that no derivative acts on $u$. Which three integrals form one
+row of the regression?
+\end{exercise}
+
+\subsection{Disambiguating models}
+
+A slide titled \emph{Disambiguating Multiple Consistent Models} \ts{4}{2}{13:50} shows the same circular orbit twice,
+once for a linear oscillator and once for a system with a nonlinear term (\cref{fig:disambiguate}):
+\begin{equation}\label{eq:two-models}
+\begin{aligned}
+  \dot x&=\omega y, &\qquad \dot x&=\mu x+\omega y-Ax\,(x^2+y^2),\\
+  \dot y&=-\omega x, &\qquad \dot y&=-\omega x+\mu y-Ay\,(x^2+y^2).
+\end{aligned}
+\end{equation}
+Trajectories started off the circle are then added \ts{4}{2}{14:30}\ts{4}{2}{15:10}: for the linear model they are
+other circles, for the nonlinear one they spiral towards the first circle.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[thick, defcol, ->] (90:1.2) arc (90:-270:1.2);
+  \foreach \r in {0.7,1.7} \draw[thick, thmcol, ->] (90:\r) arc (90:-270:\r);
+  \fill[thmcol] (0,0) circle (1.5pt);
+  \node at (0,-2.3) {linear oscillator};
+  \begin{scope}[xshift=6.5cm]
+    \draw[thick, defcol, ->] (90:1.2) arc (90:-270:1.2);
+    \draw[thick, thmcol, ->] plot[domain=0:620, samples=160, variable=\t] ({90-\t}:{1.9-0.7*(1-exp(-\t/220))});
+    \draw[thick, thmcol, ->] plot[domain=0:620, samples=160, variable=\t] ({90-\t}:{0.15+1.05*(1-exp(-\t/220))});
+    \node at (0,-2.3) {nonlinear model};
+  \end{scope}
+\end{tikzpicture}
+\caption{One orbit, two models: the data on the circle (blue) are the same; transients (red) differ (redrawn from the
+slide of V4.2).}\label{fig:disambiguate}
+\end{nfigure}
+
+The second example is for PDEs (Rudy, Brunton, Proctor, Kutz, \emph{Sci.\ Adv.}\ 2017) \ts{4}{2}{15:50}: a single
+travelling pulse is compatible with $u_t=cu_x$ and with the Korteweg--de Vries equation $u_t=6uu_x+u_{xxx}$; two
+pulses of different heights, which travel at different speeds, are a feature of the second only
+\ts{4}{2}{16:30}.
+
+\begin{coursenote}[Sign convention on the slide]
+The slide writes u_t = c u_x and u_t = 6 u u_x + u_xxx with arrows pointing to increasing x. With c > 0 both
+equations, as written, move positive pulses towards decreasing x. The table of V4.1 has the usual form
+u_t + 6 u u_x + u_xxx = 0, whose solitons move towards increasing x.
+\end{coursenote}
+
+The last slide returns to the list of challenges \ts{4}{2}{16:50}.
+
+\begin{exercise}[One orbit, two models]\label{ex:two-models}
+(a) Write the second system of \cref{eq:two-models} in polar coordinates. For which radius does it have exactly the
+trajectory of the first? (b) With data on that orbit only, which columns of a cubic library in $(x,y)$ are linearly
+dependent, and what does this mean for $\Xi$?
+\end{exercise}
+
 \flushside
 \end{paracol}
