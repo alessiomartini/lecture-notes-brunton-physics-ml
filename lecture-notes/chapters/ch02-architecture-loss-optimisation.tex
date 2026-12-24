@@ -1,0 +1,247 @@
+% !TEX root = ../main.tex
+\chapter{Architecture, loss function and optimisation}\label{ch:architecture}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{2}{1}{V2.1 AI/ML+Physics Part 3: Designing an Architecture} & 36:30 & Stage 3: what ``physics'' means for a model; an architecture as a parametrised space of functions; a tour of architectures; invariance and equivariance.\\
+\seg{2}{2}{V2.2 AI/ML+Physics Part 4: Crafting a Loss Function} & 23:12 & Stage 4.\\
+\seg{2}{3}{V2.3 AI/ML+Physics Part 5: Employing an Optimization Algorithm} & 32:35 & Stage 5.\\
+\seg{2}{4}{V2.4 AI/ML+Physics: Recap and Summary} & 24:01 & The five stages again.\\
+\seg{2}{5}{V2.5 AI/ML+Physics: Preview of Upcoming Modules and Bootcamps} & 19:01 & What the later modules contain.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcripts} \file{sources/transcripts/C02-V0*.txt} (automatic captions, local only).
+\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: Ch.~4 (regression and optimisation),
+Ch.~6 (neural networks and their diversity), Sec.~7.3 (SINDy).
+\end{sources}
+
+% ------------------------------------------------------------------
+\section{Stage 3: designing an architecture}\label{sec:stage3}
+
+The third of the five stages (\cref{def:five-stages}) is the choice of the \emph{architecture}
+\ts{2}{1}{0:00}. The neural network ``zoo'' (a figure of the book by Brunton and Kutz, inspired by one of the
+Asimov Institute) shows a few of the ways of stitching building blocks together: autoencoders, generative
+adversarial networks, recurrent networks and many more; it was already five years old at the time of the
+lecture, so it covers only a corner of what exists \ts{2}{1}{1:03}\ts{2}{1}{1:45}. The questions are: what is an
+architecture, which types exist, and which implicit assumptions about the physics does a choice carry
+\ts{2}{1}{1:45}.
+
+Many architectures are inspired by nervous systems, which process real-world data to take decisions and move
+bodies \ts{2}{1}{2:06}\ts{2}{1}{2:27}. A hand drawing by S.~Ramón y Cajal of a section of the hippocampus,
+suggested to Brunton by Bing Brunton, shows a multiscale structure with connections between regions that do
+different computations; neuroscience is only scratching its surface \ts{2}{1}{2:48}\ts{2}{1}{3:08}.
+Convolutional networks for images were inspired by observations on the visual cortex, and the two fields keep
+growing together \ts{2}{1}{3:28}\ts{2}{1}{3:49}.
+
+The architectures announced for the course are residual networks (ResNet, deep networks with jump
+connections), U-Nets (whose structure assumes a world that is multiscale in space and time), operator
+networks such as the Fourier neural operator, SINDy (sparse identification of nonlinear dynamics, which is
+\emph{not} a neural network but a generalised linear regression that learns a differential equation, and
+still parametrises a space of functions) and physics informed neural networks
+\ts{2}{1}{4:29}\ts{2}{1}{4:50}\ts{2}{1}{5:11}\ts{2}{1}{5:31}. Each gets at least half an hour or an hour, with code
+and case studies; Brunton says he has about five hours on SINDy alone \ts{2}{1}{5:52}.
+
+\subsection{What ``physics'' means here}\label{sec:what-is-physics}
+
+Before speaking of physics informed models one must say what is meant by physics. The encyclopaedic
+definition (matter, energy, change) is not a working one for machine learning \ts{2}{1}{6:54}; what matters is
+which properties we want the models to have \ts{2}{1}{7:14}. Nor is physics limited to matter and energy:
+there is a physics of the brain or of a colony of ants, rules that govern complex systems and that machine
+learning might learn and enforce \ts{2}{1}{8:17}.
+
+\begin{definition}[New concepts: what makes a model ``physical'']\label{def:physical}
+\begin{enumerate}
+  \item \textbf{Interpretability and generalisability.} $F=ma$ or $E=mc^2$ are very simple descriptions among
+        all the complicated ones one could write for a falling apple, and the same law that describes the apple
+        describes a rocket going to the Moon \ts{2}{1}{7:35}\ts{2}{1}{7:57}.
+  \item \textbf{Parsimony.} A model should be as simple as possible to describe the data and no simpler (the
+        line attributed to Einstein). Simple models are more interpretable and tend to generalise because they
+        do not overfit \ts{2}{1}{8:38}\ts{2}{1}{8:59}\ts{2}{1}{9:20}.
+  \item \textbf{Symmetries, invariances, conservation laws.} Most partial differential equations of physics
+        come from the conservation of mass, momentum or energy, and the fundamental invariances of the laws show
+        up as symmetries of the data: a pendulum behaves in the same way if translated, a fluid flow if rotated
+        \ts{2}{1}{10:01}\ts{2}{1}{10:22}\ts{2}{1}{11:03}.
+\end{enumerate}
+\end{definition}
+
+Parsimony has been the gold standard of physics ``for 2\,000 years, from Aristotle to Einstein'': each great
+step (astrology to astronomy, alchemy to chemistry) produced simpler and more universal descriptions
+\ts{2}{1}{9:20}\ts{2}{1}{9:41}. For each property one can ask two things: how to \emph{enforce} or
+\emph{promote} it in a model, and how to \emph{discover} it from data. The same principles apply to the
+architecture, to the loss function and to the optimisation \ts{2}{1}{11:23}\ts{2}{1}{11:44}. We would like
+models with all these properties, and the centuries of physics learned ``the old-fashioned way'' should not be
+forgotten \ts{2}{1}{12:04}\ts{2}{1}{12:24}.
+
+\subsection{Two architectures for the pendulum}
+
+A video of a pendulum is a time series of very high-dimensional vectors: each frame of about a megapixel is
+reshaped into a long column, and the columns are stacked in a matrix \ts{2}{1}{12:45}\ts{2}{1}{13:05}. A human
+sees one pendulum described by one angle: two variables, $\theta$ and $\dot\theta$, carry the dynamics
+\ts{2}{1}{13:26}. An autoencoder (\cref{fig:autoencoder}) performs this compression through an
+\emph{information bottleneck}; choosing it means assuming that the physical system is low-dimensional. It
+needs its own loss function \ts{2}{1}{13:47}\ts{2}{1}{14:08}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, block/.style={draw=defcol, thick, fill=defcol!8, minimum width=1.5cm, align=center}]
+  \node[block, minimum height=2.8cm] (x) {$\vb x$\\ pixels};
+  \node[block, minimum height=1.9cm, right=0.9cm of x] (e) {encoder\\ $\varphi$};
+  \node[block, minimum height=0.9cm, minimum width=1.2cm, fill=thmcol!10, draw=thmcol, right=0.9cm of e] (z) {$\vb z$};
+  \node[block, minimum height=1.9cm, right=0.9cm of z] (d) {decoder\\ $\psi$};
+  \node[block, minimum height=2.8cm, right=0.9cm of d] (xh) {$\hat{\vb x}$\\ pixels};
+  \draw[->] (x) -- (e); \draw[->] (e) -- (z); \draw[->] (z) -- (d); \draw[->] (d) -- (xh);
+  \draw[->, thmcol] (z.north) .. controls +(0.7,0.9) and +(-0.7,0.9) .. node[above] {$\dot{\vb z}=\vb f(\vb z)$} (z.north);
+\end{tikzpicture}
+\caption{An autoencoder: the latent vector $\vb z$ is the bottleneck. A second model, for instance SINDy, gives
+the dynamics of $\vb z$.}\label{fig:autoencoder}
+\end{nfigure}
+
+Compression is not enough: we may want the differential equation that governs $\theta$ and $\dot\theta$,
+something like $F=ma$ for the pendulum (\cref{eq:pendulum}). An architecture good at this is SINDy: a library
+of terms that could appear on the right-hand side, and an optimisation that finds the fewest of them that add
+up to the observed dynamics \ts{2}{1}{14:28}\ts{2}{1}{14:48}\ts{2}{1}{15:09}. The first architecture assumes
+that the physics is low-dimensional, the second that it is sparse \ts{2}{1}{15:30}\ts{2}{1}{15:51}. Kathleen
+Champion, with Kutz and Brunton, combined them: a deep autoencoder that learns a low-dimensional coordinate
+system together with a SINDy model of the dynamics in it (the loss is \cref{eq:sindy-ae-loss})
+\ts{2}{1}{15:51}\ts{2}{1}{16:11}\ts{2}{1}{16:32}. Even a physical architecture usually needs a custom loss
+function to find the best model in its space of functions \ts{2}{1}{16:32}\ts{2}{1}{16:52}.
+
+\subsection{An architecture is a space of functions}
+
+There are hundreds or thousands of kinds of neural networks, and much of machine learning is not neural at
+all: generalised linear regression, support vector machines, Gaussian mixture models, $k$-means clustering
+\ts{2}{1}{17:12}. In the end a model takes inputs $\vb x$ and builds a function that predicts an output
+$\vb y$ \ts{2}{1}{17:33}\ts{2}{1}{17:53}.
+
+\begin{definition}[New concepts: architecture and parameters]\label{def:architecture}
+An \emph{architecture} is a parametrised family of functions
+$\mathcal F=\{\vb x\mapsto\vb f(\vb x;\boldsymbol\theta):\boldsymbol\theta\in\R^p\}$. Choosing it restricts the
+(infinite-dimensional) space of all input--output maps to $\mathcal F$; the free \emph{parameters}
+$\boldsymbol\theta$ are then tuned, with a loss function and an optimisation algorithm, to fit the observed data
+\ts{2}{1}{18:34}\ts{2}{1}{18:54}\ts{2}{1}{19:35}.
+\end{definition}
+
+For a neural network $\boldsymbol\theta$ are the weights. For SINDy the outputs are the time derivatives
+$\dot{\vb x}$, the family is made of sums of library terms (here polynomials), and $\boldsymbol\theta$ are
+their coefficients \ts{2}{1}{18:13}\ts{2}{1}{18:34}:
+\begin{equation}
+  \dot{\vb x}\approx\Theta(\vb x)\,\Xi ,\qquad \Theta(\vb x)=\bigl[1,\ \vb x,\ \vb x^{2},\ \dots\bigr],
+  \qquad \boldsymbol\theta=\Xi .
+\end{equation}
+Function spaces are very broad: think of the Hilbert space spanned by the sines and cosines of a Fourier basis
+\ts{2}{1}{18:54}. A feed-forward network that widens and then narrows, an autoencoder with an aggressive
+bottleneck and a SINDy library are three different restrictions of it \ts{2}{1}{19:14}\ts{2}{1}{19:35}. The
+pictures of U-Nets and autoencoders look nice, but what they do is parametrise functions, and some
+parametrisations are better than others for a given physics: they can enforce symmetries or conservation laws,
+or promote parsimony \ts{2}{1}{19:56}\ts{2}{1}{20:18}\ts{2}{1}{20:38}. This is the \emph{inductive bias} of
+\cref{sec:five-stages}.
+
+\subsection{A tour of examples}\label{sec:arch-tour}
+
+\paragraph{Tensor basis network.} One of the first hard physics problems attacked with deep learning (2016): Julia
+Ling and collaborators predict the Reynolds stresses needed to close turbulence simulations (a car, the wing of a
+787, large industrial flows), in the Reynolds-averaged Navier--Stokes equations; the closure has been open for
+more than five decades \ts{2}{1}{20:58}\ts{2}{1}{21:19}\ts{2}{1}{21:39}\ts{2}{1}{22:00}. A custom \emph{tensor input
+layer} restricts the function space so that \emph{every} model in it is Galilean invariant: the closure terms
+are the same for a box of turbulence at rest or moving at constant velocity
+\ts{2}{1}{22:20}\ts{2}{1}{22:41}\ts{2}{1}{23:02}. Presumably it then trains with less data and generalises
+better \ts{2}{1}{23:22}.
+
+\paragraph{Residual networks.} Introduced in 2015 and cited at least 50\,000 times by the time of the lecture.
+Their jump (or skip) connections make a block behave approximately like a step of the Euler integration scheme,
+a choice that promotes something physical, time stepping: good for time series and dynamical systems
+\ts{2}{1}{23:22}\ts{2}{1}{23:43}\ts{2}{1}{24:04}. In formulas, a block computes
+$\vb x_{k+1}=\vb x_k+\vb f_{\boldsymbol\theta}(\vb x_k)$, to be compared with the Euler step
+$\vb x_{k+1}=\vb x_k+\Delta t\,\vb f(\vb x_k)$.
+
+\paragraph{U-Nets.} Powerful for super-resolution and image segmentation, and the basis of many diffusion models.
+Their structure carries the inductive bias that the real world is multiscale in space and time, as natural images,
+traffic or city scenes are \ts{2}{1}{24:26}\ts{2}{1}{24:47}\ts{2}{1}{25:08}.
+
+\paragraph{Physics informed neural networks.} A feed-forward network predicts, say, the velocity $(u,v,w)$ and the
+pressure of a fluid as fields in space and time; automatic differentiation (PyTorch, TensorFlow, JAX) gives their
+partial derivatives without hand coding, and these go into a loss that asks the partial differential equation to
+be satisfied \ts{2}{1}{25:29}\ts{2}{1}{25:50}\ts{2}{1}{26:11}\ts{2}{1}{26:32}. It is mostly a loss function
+(stage 4) that relies on the architecture.
+
+\paragraph{Lagrangian and Hamiltonian networks.} If a system conserves energy, or has the mechanical structure of
+Lagrangian and Hamiltonian systems, this can be put both into the architecture and into the loss
+\ts{2}{1}{26:52}\ts{2}{1}{27:12}.
+
+\paragraph{Neural operators.} Operator networks such as DeepONets and Fourier neural operators use custom
+architectures that train faster with less data \ts{2}{1}{27:12}\ts{2}{1}{27:34}. The Fourier neural operator rests
+on an assumption about physics: what we see is multiscale and usually compactly represented in the Fourier
+domain, so its layers act there \ts{2}{1}{27:54}\ts{2}{1}{28:14}.
+
+\paragraph{Graph neural networks.} They encode how things interact (N-body systems, molecular dynamics, rigid
+bodies). Results include laws of planetary motion that generalise to many planets and simulations of fluids,
+elastic materials and other complicated partial differential equations
+\ts{2}{1}{28:14}\ts{2}{1}{28:36}\ts{2}{1}{29:17}. Roughly, the physics of one small parcel is like that of another:
+instead of a huge network that takes the whole volumetric movie, a much smaller set of local interaction rules is
+learned \ts{2}{1}{29:38}.
+
+These are about half of the topics of the following hours \ts{2}{1}{30:00}.
+
+\subsection{Symmetry: invariance and equivariance}\label{sec:symmetry}
+
+Symmetry is one of the most useful mathematical notions both to encode physics in a model and to discover it; a
+deep dive of at least five hours is announced \ts{2}{1}{30:20}\ts{2}{1}{30:41}. The transformations form a
+\emph{symmetry group}, often a \emph{Lie group} \ts{2}{1}{31:42}.
+
+\begin{definition}[New concepts: invariance and equivariance]\label{def:equivariance}
+Let $G$ be a group acting on inputs (and, for equivariance, on outputs) and $f$ a model.
+\begin{enumerate}
+  \item $f$ is \emph{invariant} if $f(g\cdot\vb x)=f(\vb x)$ for all $g\in G$: a classifier says ``dog'' for a dog
+        translated, scaled or rotated by $30^\circ$ \ts{2}{1}{31:01}\ts{2}{1}{31:21}\ts{2}{1}{32:02}.
+  \item $f$ is \emph{equivariant} if $f(g\cdot\vb x)=g\cdot f(\vb x)$: in image segmentation (paws, snout, top and
+        bottom of the dog) a rotated input gives a rotated labelling \ts{2}{1}{32:44}\ts{2}{1}{33:05}\ts{2}{1}{33:26}.
+\end{enumerate}
+The names come from Latin: \emph{invariant}, ``not changing''; \emph{equivariant}, ``changing equally''.
+\end{definition}
+
+Equivariance says that $f$ and $g$ \emph{commute}: acting first and then applying the model gives the same result
+as the reverse order, the commutative diagram of \cref{fig:equivariance} \ts{2}{1}{33:46}\ts{2}{1}{34:07}. Group
+theory, and Lie theory in particular, tells when and how this happens.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \node (x) at (0,2) {$\vb x$};
+  \node (gx) at (4,2) {$g\cdot\vb x$};
+  \node (y) at (0,0) {$f(\vb x)$};
+  \node (gy) at (4,0) {$f(g\cdot\vb x)=g\cdot f(\vb x)$};
+  \draw[->] (x) -- node[above] {$g$} (gx);
+  \draw[->] (x) -- node[left] {$f$} (y);
+  \draw[->] (gx) -- node[right] {$f$} (gy);
+  \draw[->] (y) -- node[above] {$g$} (gy);
+\end{tikzpicture}
+\caption{Equivariance: the two paths from $\vb x$ to the lower right corner give the same result. For invariance
+the lower arrow is the identity.}\label{fig:equivariance}
+\end{nfigure}
+
+Convolutional networks promote translation symmetry, and recent work builds general symmetry groups into
+autoencoders and other architectures, so that rotations and translations hold by construction
+\ts{2}{1}{34:07}\ts{2}{1}{34:28}\ts{2}{1}{34:48}. The gain: learning a symmetry by augmentation
+(\cref{sec:stage2}) needs many rotated and translated copies of the data; an equivariant architecture, justified
+by physics, needs far less data and generalises much better. Work by Max Welling, Tess Smidt and many others is
+mentioned; the module will treat which architectures and losses to use and how much is gained
+\ts{2}{1}{34:48}\ts{2}{1}{35:09}\ts{2}{1}{35:30}\ts{2}{1}{35:51}. Stages 3, 4 and 5 are coupled, and the next two
+take up the last two \ts{2}{1}{36:12}.
+
+\begin{remark}
+Strictly, a convolution layer is translation \emph{equivariant} (shifting the image shifts the feature map);
+invariance of the final label comes from pooling over positions.
+\end{remark}
+
+\begin{exercise}[Invariant or equivariant?]\label{ex:equivariant}
+State the group and say whether the map should be invariant or equivariant: (a) the total energy of a molecule
+from the atomic positions; (b) the forces on the atoms; (c) the velocity field of a flow one time step ahead, in a
+periodic box; (d) the lift coefficient of an aerofoil under a change of inertial frame.
+\end{exercise}
+
+\flushside
+\end{paracol}
