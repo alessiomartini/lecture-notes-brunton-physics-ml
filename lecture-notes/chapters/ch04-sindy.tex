@@ -1,0 +1,1079 @@
+% !TEX root = ../main.tex
+\chapter{Sparse identification of nonlinear dynamics (SINDy)}\label{ch:sindy}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{4}{1}{V4.1 SINDy: Sparse Machine Learning Models 5 Years Later!} & 24:06 & The algorithm, why sparsity, the Lorenz system, PDEs, the four challenges.\\
+\seg{4}{2}{V4.2 SINDy, Part 2: Training Data \& Disambiguating Models} & 17:32 & The data. \textbf{No captions:} only what is on the slides (\cref{sec:sindy-data}).\\
+\seg{4}{3}{V4.3 SINDy, Part 3: Effective Coordinates for Parsimonious Models} & 19:40 & SVD, SINDy autoencoder, lift and drag, time delays.\\
+\seg{4}{4}{V4.4 SINDy, Part 4: The Library of Candidate Nonlinearities} & 27:17 & Control, parameters, rational and implicit models, curse of dimensionality, symmetry.\\
+\seg{4}{5}{V4.5 SINDy, Part 5: The Optimization Algorithms} & 18:28 & Thresholded least squares, Pareto front, SR3, constraints, stability, abrupt changes.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcripts} \file{sources/transcripts/C04-V01.txt}, \file{C04-V03.txt} to \file{C04-V05.txt} (automatic
+captions, local only); none for V4.2.
+\textbf{Slides} read from video frames.
+\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: Sec.~7.3 (SINDy); not re-read for this
+chapter.
+\end{sources}
+
+% ------------------------------------------------------------------
+\section{The SINDy algorithm}\label{sec:sindy}
+
+SINDy, the \emph{sparse identification of nonlinear dynamics}, takes time-series data and extracts dynamical-system
+models that are interpretable and generalisable \ts{4}{1}{0:00}\ts{4}{1}{0:41}. The model may be an ordinary
+differential equation for the minimal state $\vb x$ of the system, or a partial differential equation for a field
+$\vb u$ evolving in space and time \ts{4}{1}{1:02},
+\begin{equation}\label{eq:ode-pde}
+  \frac{d}{dt}\vb x=\vb f(\vb x),\qquad \frac{\partial\vb u}{\partial t}=\vb N(\vb u).
+\end{equation}
+Two running examples: from trajectories of the chaotic Lorenz system one should recover, among all the models that
+could describe them, the Lorenz equations themselves; from a movie of the flow past a cylinder, a partial
+differential equation such as Navier--Stokes, with the minimal ingredients that describe the balance of velocity and
+vorticity \ts{4}{1}{1:23}\ts{4}{1}{2:05}.
+
+A model that merely fits is not the goal: many machine-learning methods forecast these systems accurately over long
+times but are opaque \ts{4}{1}{2:26}. The bet is that among all dynamical systems that could have produced the data,
+the ones that nature uses are simple: the Lorenz equations have seven terms, and the Navier--Stokes equations are
+also sparse among all the terms one could write \ts{4}{1}{2:46}\ts{4}{1}{3:07}.
+
+There is a third use. A flow needs about $10^5$ degrees of freedom in a computer, yet the field can be written as a
+combination of a few modes with amplitudes $x,y,z$, and SINDy then finds a sparse ODE for the amplitudes, for
+instance a classic model of the cylinder wake by Bernd Noack and colleagues, rediscovered from measurement data alone
+\ts{4}{1}{3:27}\ts{4}{1}{3:48}\ts{4}{1}{4:08}{} (\cref{sec:sindy-coordinates}).
+
+The method appeared in \emph{PNAS} in 2016 (Brunton, Proctor, Kutz). The series reviews what has been learned in the
+five years since about noisy data, high-dimensional and stochastic systems, and the practical pitfalls of using SINDy
+for scientific discovery \ts{4}{1}{4:29}\ts{4}{1}{5:11}\ts{4}{1}{5:31}. It goes through the steps of the algorithm:
+which data, which coordinates, which library, which optimisation \ts{4}{1}{5:53}.
+
+\begin{application}[Where sparse models have been used]
+Fluid flows (electroconvection, turbulent wakes), fusion reactors, chemical kinetics in the human body, plasma
+dynamics, nonlinear optics, mechanical systems \ts{4}{1}{6:34}\ts{4}{1}{6:54}. A separate video on sparse fluid
+models is announced; it is not part of this playlist \ts{4}{1}{6:13}.
+\end{application}
+\flushside
+
+Much of the world changes in time. For a double pendulum the laws can be written from first principles and used for
+control; for the brain, an ecosystem or an epidemic the governing equations are unknown, and there automated model
+discovery could matter most \ts{4}{1}{7:15}\ts{4}{1}{7:35}\ts{4}{1}{7:56}.
+
+\subsection{Why sparse: interpretable and generalisable}\label{sec:parsimony}
+
+A model discovered from data that is to be used in safety-critical control (autopilots, autonomy, robots working
+with humans) has to be understood, and has to hold outside its training data
+\ts{4}{1}{8:37}\ts{4}{1}{8:57}\ts{4}{1}{9:18}. Rather than defining the two words, the lecture shows the ideal
+example, $F=ma$.
+
+\begin{definition}[New concepts: interpretable and generalisable]\label{def:interpretable}
+A model is \emph{interpretable} if its terms can be written down, analysed and explained: $F=ma$ has three
+quantities, each with units. It is \emph{generalisable} if it stays valid outside the regime it was learned in: the
+law Newton (as the story goes) read off falling apples still designs missions to the Moon
+\ts{4}{1}{9:38}\ts{4}{1}{9:59}.
+\end{definition}
+
+A deep network trained on movies of falling apples can produce new movies of falling apples, but it is of no help in
+designing a space mission \ts{4}{1}{10:19}. The principle behind the preference is parsimony: since Aristotle, the
+right physical model has typically been the simplest one, ``as simple as possible, but not simpler'' (the slide
+credits Einstein) \ts{4}{1}{10:40}. Mathematically one asks for two things \ts{4}{1}{11:00}:
+
+\begin{itemize}
+  \item \textbf{low dimension}: as few degrees of freedom as possible;
+  \item \textbf{sparsity}: as few terms in the dynamics as the observations require.
+\end{itemize}
+
+The Lorenz model of 1963 is the prototype: the rich, chaotic convection of the atmosphere in three mode amplitudes
+and seven terms, mostly linear, a few quadratic \ts{4}{1}{11:21}\ts{4}{1}{11:42}\ts{4}{1}{12:03},
+\begin{equation}\label{eq:lorenz}
+  \dot x=\sigma(y-x),\qquad \dot y=x(\rho-z)-y,\qquad \dot z=xy-\beta z .
+\end{equation}
+
+\subsection{The warm-up problem: Lorenz}
+
+Pretend that governing equations exist but are unknown, and that only $x,y,z$ are measured in time, one row per
+instant; assume for now that $\dot x,\dot y,\dot z$ can be computed, a large assumption to be relaxed
+\ts{4}{1}{12:24}\ts{4}{1}{12:44}. The simplest attempt is a linear model, the best-fit $3\times3$ matrix
+$\vb A$ with $\dot{\vb x}\approx\vb A\vb x$, which is what dynamic mode decomposition (\cref{def:pidmd}) does
+\ts{4}{1}{13:05}\ts{4}{1}{13:25}. It cannot work here: such a system has a single fixed point at the origin and can
+have neither the several fixed points, nor the unstable periodic orbits, nor the chaos of Lorenz \ts{4}{1}{13:46}.
+
+SINDy therefore enlarges the set of candidate right-hand sides with nonlinear terms, $x^2,xy,y^2,\dots$, here up
+to fifth order. Every column of this library is computable from the measured $x,y,z$
+\ts{4}{1}{14:07}\ts{4}{1}{14:28}.
+
+\begin{definition}[New concepts: library of candidate terms, sparse identification]\label{def:sindy}
+Collect $m$ measurements of an $n$-dimensional state as rows of $\vb X\in\R^{m\times n}$, and their time
+derivatives in $\dot{\vb X}$. A \emph{library} $\Theta(\vb X)\in\R^{m\times p}$ has one column per candidate
+function of the state (constant, monomials, trigonometric functions, \dots) evaluated on the data. SINDy solves
+\begin{equation}\label{eq:sindy}
+  \dot{\vb X}\approx\Theta(\vb X)\,\Xi,\qquad \Xi=(\boldsymbol\xi_1,\dots,\boldsymbol\xi_n)\in\R^{p\times n},
+\end{equation}
+with every column $\boldsymbol\xi_k$ \emph{sparse}; its non-zero entries are the active terms of $\dot x_k$. It is a
+\emph{generalised linear regression}: nonlinear in $\vb x$, linear in the unknowns $\Xi$. ``Identification'' is the
+control-theory word for building a model of a system from measurements (\emph{system identification}).
+\end{definition}
+
+The whole objective is to find the fewest columns of $\Theta$ that add up to $\dot x$, to $\dot y$ and to $\dot z$
+(\cref{fig:sindy}) \ts{4}{1}{14:48}\ts{4}{1}{15:08}. Twenty years ago this meant a combinatorial search over all
+sparse subsets; now it is a commodity, with dozens of sparse optimisation algorithms (LASSO, hard thresholding,
+\dots) \ts{4}{1}{15:29}. The regression delivers both the \emph{structure} (which terms are active) and the
+\emph{parameters}: $\dot x$ linear in $x$ and $y$; $\dot y$ with $x$, $y$ and $xz$; $\dot z$ with $z$ and $xy$.
+These are exactly the Lorenz equations, obtained from data alone \ts{4}{1}{15:50}\ts{4}{1}{16:10}. The slide prints
+the identified coefficients: $-9.9996$ and $9.9998$ (for $\sigma=10$); $27.9980$, $-0.9997$, $-0.9999$ (for
+$\rho=28$ and two coefficients equal to $-1$); $-2.6665$ and $1.0000$ (for $\beta=8/3$).
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, col/.style={line width=3pt, line cap=round}]
+  \foreach \x/\c in {0/defcol,0.25/thmcol,0.5/intcol} \draw[col,\c] (\x,0) -- (\x,3);
+  \node at (0.25,-0.45) {$\dot{\vb X}$};
+  \node at (1.05,1.5) {$=$};
+  \foreach \x/\c/\l in {1.6/srccol!45/1,2.05/defcol/x,2.5/defcol/y,2.95/intcol/z,3.4/srccol!45/x^2,3.85/intcol/xy,
+    4.3/thmcol/xz,4.75/srccol!45/y^2,5.2/srccol!45/yz,5.65/srccol!45/z^2} {
+    \draw[col,\c] (\x,0) -- (\x,3);
+    \node[font=\scriptsize] at (\x,3.3) {$\l$};
+  }
+  \node at (6.15,1.5) {$\cdots$};
+  \node at (3.6,-0.45) {$\Theta(\vb X)$};
+  \foreach \x in {6.9,7.35,7.8} \draw[col,srccol!20] (\x,1) -- (\x,3);
+  \foreach \y in {2.8,2.55} \fill[defcol] (6.9,\y) circle (2.2pt);
+  \foreach \y in {2.8,2.55,1.55} \fill[thmcol] (7.35,\y) circle (2.2pt);
+  \foreach \y in {2.3,1.8} \fill[intcol] (7.8,\y) circle (2.2pt);
+  \node at (7.35,0.55) {$\Xi$};
+  \node[font=\scriptsize] at (6.9,3.3) {$\boldsymbol\xi_1$};
+  \node[font=\scriptsize] at (7.35,3.3) {$\boldsymbol\xi_2$};
+  \node[font=\scriptsize] at (7.8,3.3) {$\boldsymbol\xi_3$};
+\end{tikzpicture}
+\caption{SINDy for the Lorenz system: few columns of the library (coloured) reproduce each derivative; the dots are
+the non-zero coefficients. Time runs along the columns (redrawn from the slide of V4.1, library cut at degree
+two).}\label{fig:sindy}
+\end{nfigure}
+
+In almost every system where the answer was known, the sparsest model that explains the data turned out to be the
+true one. That is the hope for discovering new, still interpretable and generalisable, dynamics
+\ts{4}{1}{16:31}\ts{4}{1}{16:52}. The open questions (right variables, right library, right optimiser) are the
+subject of the next parts; an open-source implementation, \textbf{PySINDy}, is on GitHub, described in JOSS and on
+arXiv, and meant to grow with its community \ts{4}{1}{16:52}\ts{4}{1}{17:12}\ts{4}{1}{17:33}.
+
+\subsection{Partial differential equations}\label{sec:pde-sindy}
+
+For spatio-temporal data one builds the same generalised linear regression. From measurements of the vorticity
+$\omega$ and of the velocity components $u,v$ in space and time, the time derivative $\omega_t$ is written as a
+sparse combination of a library of partial derivatives and nonlinear products of them
+\ts{4}{1}{17:53}\ts{4}{1}{18:15},
+\begin{equation}\label{eq:pde-sindy}
+  \omega_t=\Theta(\omega,u,v)\,\boldsymbol\xi .
+\end{equation}
+The regression finds that the Navier--Stokes equations are the sparsest dynamics consistent with the data
+\ts{4}{1}{18:35}. This is work of Sam Rudy, then a PhD student with Kutz and Brunton (Rudy, Brunton, Proctor, Kutz,
+\emph{Sci.\ Adv.}\ 2017); Hayden Schaeffer showed independently, in a paper shortly after the first SINDy one, that the
+idea extends to PDEs \ts{4}{1}{18:57}\ts{4}{1}{19:18}. At Reynolds number 100 the slide compares the result with the
+truth:
+\begin{equation*}
+\begin{aligned}
+  \text{identified: } & \omega_t+0.9931\,u\,\omega_x+0.9910\,v\,\omega_y=0.0099\,\omega_{xx}+0.0099\,\omega_{yy},\\
+  \text{true: } & \omega_t+(\vb u\cdot\nabla)\,\omega=\tfrac{1}{Re}\nabla^2\omega .
+\end{aligned}
+\end{equation*}
+There is so much spatio-temporal data that one may subsample small patches in space and time, and the smaller problem
+is often still well enough conditioned to give the true equation \ts{4}{1}{19:18}{} (the slide calls the sampled
+problem the compressed one). Since then new models have been found, for instance for plasmas \ts{4}{1}{19:39}. From
+an ensemble of random walkers, looking at the evolving distribution, one recovers the diffusion (heat) equation: PDEs
+can be learned in a deterministic or in an ensemble, statistical, setting \ts{4}{1}{20:00}. The first paper treats
+many PDEs, and in every case with a known answer the sparsest one was correct \ts{4}{1}{20:21}; the slide's table is
+reproduced in \cref{tab:pdes}.
+
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}\footnotesize
+\begin{tabularx}{\linewidth}{@{}l L l l@{}}
+\toprule
+\textbf{PDE} & \textbf{Form} & \textbf{Error, no noise} & \textbf{Error, noise}\\
+\midrule
+Korteweg--de Vries & $u_t+6uu_x+u_{xxx}=0$ & $1\pm0.2\%$ & $7\pm5\%$\\
+Burgers & $u_t+uu_x-\epsilon u_{xx}=0$ & $0.15\pm0.06\%$ & $0.8\pm0.6\%$\\
+Schr\"odinger & $iu_t+\tfrac12u_{xx}-\tfrac{x^2}{2}u=0$ & $0.25\pm0.01\%$ & $10\pm7\%$\\
+Nonlinear Schr\"odinger & $iu_t+\tfrac12u_{xx}+|u|^2u=0$ & $0.05\pm0.01\%$ & $3\pm1\%$\\
+Kuramoto--Sivashinsky & $u_t+uu_x+u_{xx}+u_{xxxx}=0$ & $1.3\pm1.3\%$ & $52\pm1.4\%$\\
+Reaction--diffusion & $u_t=0.1\nabla^2u+\lambda(A)u-\omega(A)v$, $v_t=0.1\nabla^2v+\omega(A)u+\lambda(A)v$, with
+$A^2=u^2+v^2$, $\omega=-\beta A^2$, $\lambda=1-A^2$ & $0.02\pm0.01\%$ & $3.8\pm2.4\%$\\
+Navier--Stokes & $\omega_t+(\vb u\cdot\nabla)\omega=\tfrac{1}{Re}\nabla^2\omega$ & $1\pm0.2\%$ & $7\pm6\%$\\
+\bottomrule
+\end{tabularx}
+\caption{Coefficient errors of the identified PDEs (slide of V4.1, Rudy et al.). The one-dimensional cases use 256 to
+1024 points and 101 to 501 snapshots; reaction--diffusion and Navier--Stokes use only 1.14\% and 2.22\% of the
+data.}\label{tab:pdes}
+\end{center}
+
+\subsection{The four challenges}\label{sec:challenges}
+
+The pipeline is: generate data, build a library of candidate terms, apply a sparse optimisation to find the fewest
+terms that describe the data. Each step hides a difficulty \ts{4}{1}{20:41}\ts{4}{1}{21:01}. The slides number them
+from zero:
+
+\begin{enumerate}
+  \item[0.] \textbf{The data}: how much, and of what quality? SINDy needs fairly clean data, sampled fast, and enough
+        of it to tell different dynamical systems apart and pick the right one
+        \ts{4}{1}{22:44}\ts{4}{1}{23:04}\ts{4}{1}{23:25}{} (\cref{sec:sindy-data}).
+  \item[1.] \textbf{The coordinates}: what should be measured? Measurements from a brain need not be the variables in
+        which the dynamics are sparse \ts{4}{1}{21:22}\ts{4}{1}{21:42}{} (\cref{sec:sindy-coordinates}).
+  \item[2.] \textbf{The library}: which terms? Even with the right variables the dynamics may not be polynomial: sines,
+        cosines, Bessel functions \ts{4}{1}{21:42}{} (\cref{sec:sindy-library}).
+  \item[3.] \textbf{The optimisation}: which algorithm? Five years earlier this looked like the hard part and turns out
+        to be perhaps the easiest; it is also where much of physics informed learning enters, by enforcing partial
+        knowledge so that the sparse solution is physical by construction
+        \ts{4}{1}{22:03}\ts{4}{1}{22:23}\ts{4}{1}{22:44}{} (\cref{sec:sindy-optimisation}).
+\end{enumerate}
+
+Success stories in fluid dynamics and elsewhere are also announced; those lectures are not part of this playlist
+\ts{4}{1}{23:46}.
+
+\begin{exercise}[Writing Lorenz as a library]\label{ex:lorenz-library}
+With the library $(1,x,y,z,x^2,xy,xz,y^2,yz,z^2)$ write $\Xi\in\R^{10\times3}$ for \cref{eq:lorenz}. How many
+entries are non-zero, and how does that compare with the ``seven terms'' of the lecture? Which entries change if $y$
+is measured in units twice as small?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Challenge 0: the data (from the slides only)}\label{sec:sindy-data}
+
+\begin{remark}
+\seg{4}{2}{Video V4.2, ``Training Data \& Disambiguating Models''}, has no captions. This section reports
+\emph{only what is visible on its slides}; nothing of what is said is reconstructed, and the time tags here give the
+moment a slide is on screen, not a spoken sentence. The explanations are still missing
+\textbf{[da completare dal libro]}. What the captioned videos say about the data is in \cref{sec:challenges}
+(quality, rate, quantity) and \cref{sec:library-conditioning} (transients and many initial conditions).
+\end{remark}
+
+The slide of the four challenges highlights \emph{Challenge 0: the data, how much and what quality is needed?}
+\ts{4}{2}{1:10}, followed by the SINDy schematic of \cref{fig:sindy} \ts{4}{2}{2:30}.
+
+\subsection{Sampling rate and duration}
+
+A slide titled \emph{Sampling Requirements} (Champion, Brunton, Kutz, \emph{SIADS} 2019) \ts{4}{2}{3:30}{} shows a Lorenz
+trajectory with a short arc around one lobe highlighted, a histogram of the \emph{time around lobe} (from about $0.6$
+to $1.8$), and a plane spanned by the sampling rate (samples per period) and the sampling duration (periods), split
+into the regions \emph{correct model identified} and \emph{correct model not identified} \ts{4}{2}{4:30}. For Lorenz
+the boundary falls from above two periods at $2^5$ samples per period to a plateau just below one period from about
+$2^8$ on. A second panel compares other systems \ts{4}{2}{5:30}; read from the plot, the curves level off roughly at
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{System} & \textbf{Duration needed at high sampling rate (periods)}\\
+\midrule
+Lorenz & about $0.8$\\
+R\"ossler & about $0.6$\\
+Van der Pol & about $0.25$ (rises steeply below $2^9$ samples per period)\\
+Duffing & about $0.25$, flat over the whole range\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Noisy measurements and derivatives}
+
+The next slide cites Rudin, Osher, Fatemi (\emph{Physica D}, 1992): noisy measurements of $x,y,z$ are differentiated
+with \emph{TVdiff}, and the computed $\dot x,\dot y,\dot z$ enter SINDy \ts{4}{2}{5:50}\ts{4}{2}{6:30}. The identified
+coefficients on the slide are still those of Lorenz, a little less accurate than the noise-free ones of
+\cref{sec:sindy}: $-9.9614$ and $9.9796$; $27.5343$, $-0.8038$ and $-0.9900$; $-2.6647$ and $1.0003$.
+
+The following slides avoid differentiating the data altogether. The definition below is added for context; it is not
+taken from the video.
+
+\begin{definition}[New concepts: total variation derivative, integral and weak form]\label{def:weak}
+Differentiating noisy data amplifies the noise. \emph{Total-variation regularisation} computes the derivative $g$ of
+a signal $f$ as the function whose integral matches $f-f(0)$ while the total variation $\int|g'|\dd t$ stays small,
+which removes noise but keeps jumps. The \emph{integral form} integrates the model instead:
+$\vb x(t)-\vb x(0)=\bigl(\int_0^t\Theta(\vb x(s))\dd s\bigr)\,\Xi$. The \emph{weak form} of a PDE
+$\partial_t u=\sum_k c_kF_k$ multiplies it by a test function $w$ vanishing at the boundary of a space-time domain
+$\Omega$, integrates, and moves derivatives onto $w$ by parts, for the time derivative
+$-\int_\Omega u\,\partial_t w=\sum_kc_k\int_\Omega w\,F_k$, and likewise for the space derivatives inside $F_k$. It is called weak because it asks less regularity of the
+solution. Each domain and test function gives one row of the regression.
+\end{definition}
+
+A slide shows the paper of Schaeffer and McCalla, \emph{Sparse model selection via integral terms} (\emph{Phys.\ Rev.}
+E 96, 023302, 2017): integral signs are placed on both sides of $\dot{\vb X}=\Theta(\vb X)\,\Xi$
+\ts{4}{2}{7:10}\ts{4}{2}{8:10}.
+
+The next one lists, besides that paper, Reinbold, Gurevich, Grigoriev (\emph{PRE} 2020), Alves and Fiuza
+(arXiv 2011.01927), Gurevich, Reinbold, Grigoriev (arXiv 2105.00048) and Reinbold, Kageorge, Schatz, Grigoriev
+(\emph{Nat.\ Commun.}\ 2021), highlighting them one at a time \ts{4}{2}{8:50}. For the last one the figure has three
+panels \ts{4}{2}{9:30}: (a) \emph{sampling} of space-time subdomains $\Omega_i$ of a flow; (b) \emph{weighting} the
+velocity components $u_x,u_y$ with test functions and integrating over $\Omega_i$; (c) \emph{regression}
+$Q\vb c=\vb q_0$, with library columns $(\vb u\cdot\nabla)\vb u$, $\nabla^2\vb u$, $\vb u$, $\omega^2\vb u$, \dots\
+and right-hand side $\partial_t\vb u$. Columns are removed one by one until
+\begin{equation*}
+  c_1(\vb u\cdot\nabla)\vb u+c_2\nabla^2\vb u+c_3\vb u=\partial_t\vb u .
+\end{equation*}
+
+For Gurevich et al.\ the slide plots the residual $\|Q\vb c\|$ against the number $N$ of terms, with a snapshot of a
+turbulent field and a small box marked in it \ts{4}{2}{10:30}. The residual drops and then saturates; in one panel
+the labels mark \emph{Navier--Stokes} at $N=4$ and \emph{augmented NS} at $N=5$, in the other \emph{Euler} at $N=3$
+and \emph{Navier--Stokes} at $N=4$.
+
+For Alves and Fiuza \ts{4}{2}{11:10}{} the method samples random volumes $\Omega_i$ of the data, integrates the
+candidate terms over each volume and solves
+$\argmin_{\boldsymbol\xi}\|\langle\partial_tf\rangle_\Omega-\langle\Theta\rangle_\Omega\boldsymbol\xi\|_2^2
++\lambda\|\boldsymbol\xi\|_0$. The example is the Vlasov equation
+$\partial_tf=-v\,\partial_xf+\frac{e}{m_e}E\,\partial_vf$ of a plasma, for which the slide gives the inferred
+$\partial_tf=-1.031\,v\,\partial_xf+0.9873\,E\,\partial_vf$. A table then compares the differential and the integral
+formulation on two plasma problems \ts{4}{2}{11:30}\ts{4}{2}{11:50}:
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L l l@{}}
+\toprule
+\textbf{Equation to identify} & \textbf{Differential form} & \textbf{Integral form}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Weibel instability, multi-fluid equations (noise estimate 18\%)}}\\
+continuity & identified, error $\approx20\%$ & identified, $\approx1\%$\\
+momentum & not identified & identified, $\approx2\%$\\
+energy & not identified & identified, $\approx1\%$\\
+\multicolumn{3}{@{}l}{\emph{Collisionless magnetised shock, single fluid (MHD, noise estimate 5\%)}}\\
+continuity & not identified & identified, $\approx1\%$\\
+momentum & not identified & identified, $\approx1\%$\\
+energy & not identified & identified, $\approx4\%$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{exercise}[Where did the derivatives go?]\label{ex:weak}
+For Burgers' equation $u_t+uu_x=\nu u_{xx}$ write the weak form with a test function $w(x,t)$ that vanishes, with
+its first derivatives, on the boundary of $\Omega$, so that no derivative acts on $u$. Which three integrals form one
+row of the regression?
+\end{exercise}
+
+\subsection{Disambiguating models}
+
+After the schematic of \cref{fig:sindy} once more \ts{4}{2}{12:10}, a slide titled \emph{Disambiguating Multiple
+Consistent Models} \ts{4}{2}{14:10}{} shows the same circular orbit twice,
+once for a linear oscillator and once for a system with a nonlinear term (\cref{fig:disambiguate}):
+\begin{equation}\label{eq:two-models}
+\begin{aligned}
+  \dot x&=\omega y, &\qquad \dot x&=\mu x+\omega y-Ax\,(x^2+y^2),\\
+  \dot y&=-\omega x, &\qquad \dot y&=-\omega x+\mu y-Ay\,(x^2+y^2).
+\end{aligned}
+\end{equation}
+Trajectories started off the circle are then added \ts{4}{2}{14:30}\ts{4}{2}{15:30}: for the linear model they are
+other circles, for the nonlinear one they spiral towards the first circle.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[thick, defcol, ->] (90:1.2) arc (90:-270:1.2);
+  \foreach \r in {0.7,1.7} \draw[thick, thmcol, ->] (90:\r) arc (90:-270:\r);
+  \fill[thmcol] (0,0) circle (1.5pt);
+  \node at (0,-2.3) {linear oscillator};
+  \begin{scope}[xshift=6.5cm]
+    \draw[thick, defcol, ->] (90:1.2) arc (90:-270:1.2);
+    \draw[thick, thmcol, ->] plot[domain=0:620, samples=160, variable=\t] ({90-\t}:{1.9-0.7*(1-exp(-\t/220))});
+    \draw[thick, thmcol, ->] plot[domain=0:620, samples=160, variable=\t] ({90-\t}:{0.15+1.05*(1-exp(-\t/220))});
+    \node at (0,-2.3) {nonlinear model};
+  \end{scope}
+\end{tikzpicture}
+\caption{One orbit, two models: the data on the circle (blue) are the same; transients (red) differ (redrawn from the
+slide of V4.2).}\label{fig:disambiguate}
+\end{nfigure}
+
+The second example is for PDEs (Rudy, Brunton, Proctor, Kutz, \emph{Sci.\ Adv.}\ 2017) \ts{4}{2}{15:50}: a single
+travelling pulse is compatible with $u_t=cu_x$ and with the Korteweg--de Vries equation $u_t=6uu_x+u_{xxx}$; two
+pulses of different heights, which travel at different speeds, are a feature of the second only
+\ts{4}{2}{16:30}.
+
+\begin{coursenote}[Sign convention on the slide]
+The slide writes u_t = c u_x and u_t = 6 u u_x + u_xxx with arrows pointing to increasing x. With c > 0 both
+equations, as written, move positive pulses towards decreasing x. The table of V4.1 has the usual form
+u_t + 6 u u_x + u_xxx = 0, whose solitons move towards increasing x.
+\end{coursenote}
+
+The last slide returns to the list of challenges \ts{4}{2}{16:50}.
+
+\begin{exercise}[One orbit, two models]\label{ex:two-models}
+(a) Write the second system of \cref{eq:two-models} in polar coordinates. For which radius does it have exactly the
+trajectory of the first? (b) With data on that orbit only, which columns of a cubic library in $(x,y)$ are linearly
+dependent, and what does this mean for $\Xi$?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Challenge 1: the coordinates}\label{sec:sindy-coordinates}
+
+\begin{recall}[The pipeline and its hidden assumption]
+The schematic of \cref{fig:sindy} assumes that $x,y,z$ are measured, differentiated, expanded in a library and
+regressed (\cref{sec:sindy}) \ts{4}{3}{0:01}\ts{4}{3}{0:42}.
+\end{recall}
+\flushside
+
+The first paper glossed over a large question: how did we know that $x,y,z$ are the right variables to measure? That
+is a lot of knowledge about the system. Had the data been slightly rotated or distorted, there might be no sparse
+model in those coordinates, only a dense one with a little of every term \ts{4}{3}{1:23}\ts{4}{3}{1:44}. Often an
+expert knows what is measured, its units and which relations to expect. SINDy is best used as a tool for
+\emph{guided} model discovery, not as a machine where one turns the crank \ts{4}{3}{2:05}\ts{4}{3}{2:25}. But for
+patterns in the brain, or a disease spreading over a continent, it is unclear which variables admit a sparse model
+\ts{4}{3}{2:46}. For a high-dimensional system such as a flow one can learn the PDE (\cref{sec:pde-sindy}); what if
+one wants an ODE that can be analysed \ts{4}{3}{3:07}?
+
+\subsection{The size of the model space}
+
+The library expresses an enormous space of model structures. For polynomials in $x,y,z$ up to fifth order the
+lecture counts 81 terms, hence 81 coefficients in each column of $\Xi$: $\binom{81}{2}$ models with exactly two
+terms, $\binom{81}{3}$ with three, and, calling sparse a model with at most ten terms, a sum of binomial coefficients
+``more than a quadrillion models'' \ts{4}{3}{3:28}\ts{4}{3}{3:49}\ts{4}{3}{4:30}. Sparse optimisation finds the right
+structure in this space very efficiently \ts{4}{3}{4:52}.
+
+\begin{coursenote}[Erratum: counting the library]
+The monomials of degree at most 5 in 3 variables are 56, not 81 (the slides show a library from 1 to z^5). With 81
+columns, the number of supports with at most 10 terms is about 2.2 x 10^12 (two trillion, not a quadrillion, 10^15);
+with 56 columns about 4.5 x 10^10, per equation. The argument is unaffected. Chapter 2 quotes the same 81.
+\end{coursenote}
+
+The catch: the library itself scales badly with the dimension of the state. With 100 variables up to fifth order it
+would be far too large (\cref{sec:library}) \ts{4}{3}{4:52}\ts{4}{3}{5:12}. And a simulated flow has $10^4$ to $10^5$
+degrees of freedom \ts{4}{3}{5:32}.
+
+\subsection{Linear coordinates: the SVD}\label{sec:coords-svd}
+
+Yet a few patterns describe most of such a flow, and in the coordinates of their amplitudes the dynamics is a very
+simple differential equation \ts{4}{3}{5:53}\ts{4}{3}{6:14}. For spatio-temporal data one can therefore take the
+singular value decomposition (also called principal component analysis or proper orthogonal decomposition,
+\cref{def:pod}) and use the mode amplitudes $x,y,z$ as the state. Knowing nothing else about a high-dimensional
+system, this is the first thing to try \ts{4}{3}{6:14}\ts{4}{3}{6:34}. For the flow past a cylinder the library in
+three variables is small, and SINDy finds a model with the right structure and dynamics
+\ts{4}{3}{6:54}\ts{4}{3}{7:15}. The slide shows the known model (Noack et al., \emph{J.\ Fluid Mech.}\ 2003) in the two
+POD modes of the vortex shedding, amplitudes $x,y$, and a \emph{shift mode} $z$ (unstable state minus mean flow),
+\begin{equation}\label{eq:noack}
+\begin{aligned}
+  \dot x&=\mu x-\omega y+Axz,\\
+  \dot y&=\omega x+\mu y+Ayz,\\
+  \dot z&=-\lambda\,(z-x^2-y^2),
+\end{aligned}
+\end{equation}
+drawn as a slow manifold (a paraboloid) on which trajectories spiral from the unstable state up to the limit cycle.
+
+There is theory behind this choice in fluid mechanics, plasma physics and other spatio-temporal systems. The SVD
+gives an orthogonal basis optimally tailored to the data, representing them with as few degrees of freedom as
+possible \ts{4}{3}{7:15}\ts{4}{3}{7:35}. And inserting this \emph{Galerkin expansion} into the Navier--Stokes
+equations gives a nonlinear ODE for the mode amplitudes, so there is hope that SINDy can find it
+\ts{4}{3}{7:56}\ts{4}{3}{8:16}.
+
+\begin{exercise}[The limit cycle of the wake model]\label{ex:noack}
+In \cref{eq:noack} take $\mu>0$, $A<0$ and $\lambda\gg\mu$. Pass to polar coordinates $(r,\theta)$ in the $(x,y)$
+plane, restrict to the slow manifold, and find the radius and frequency of the limit cycle. Which two-variable
+nonlinear model of \cref{sec:sindy-data} do you obtain?
+\end{exercise}
+
+\subsection{Nonlinear coordinates: the SINDy autoencoder}
+
+\begin{recall}[Autoencoders]
+The SVD is, in network language, a \emph{shallow linear autoencoder}: high-dimensional input and output, one
+low-dimensional latent layer $\vb z$, trained to reproduce the input (one should never compute it that way). If the
+SVD coordinates are not good enough, a \emph{deep} autoencoder with nonlinear activations learns a nonlinear manifold
+parametrised by $\vb z$, often with far fewer variables (\cref{sec:svd-ae})
+\ts{4}{3}{8:37}\ts{4}{3}{8:58}\ts{4}{3}{9:18}\ts{4}{3}{9:39}. Kathleen Champion, with Lusch, Kutz and Brunton
+(\emph{PNAS} 2019), added loss terms that make the latent dynamics a sparse model of SINDy type
+(\cref{sec:sindy-ae}, \cref{eq:sindy-ae-loss}) \ts{4}{3}{9:59}\ts{4}{3}{10:21}\ts{4}{3}{10:41}.
+\end{recall}
+\flushside
+
+This also helps with the library. Often polynomials are not the right terms, one may need sines, cosines or Bessel
+functions; but in suitably transformed coordinates polynomials may describe the dynamics well. It is closely related
+to \emph{normal form} theory, which removes terms of a Taylor expansion by successive changes of coordinates and
+leaves sparse polynomial models \ts{4}{3}{11:02}\ts{4}{3}{11:23}\ts{4}{3}{11:44}. In the example the data are a field of
+about 100 degrees of freedom; the autoencoder found coordinates with sparse dynamics, a different model from Lorenz
+which, transformed, recovers it \ts{4}{3}{12:04}\ts{4}{3}{12:25}. The slide gives the three models:
+\begin{equation*}
+\begin{array}{@{}lll@{}}
+\textbf{true} & \textbf{discovered} & \textbf{discovered, transformed}\\[2pt]
+\dot z_1=-10z_1+10z_2 & \dot z_1=-10.0z_1-10.9z_2 & \dot z_1=-10.0z_1+10.0z_2\\
+\dot z_2=28z_1-z_2-z_1z_3 & \dot z_2=-0.9z_2+9.6z_1z_3 & \dot z_2=27.7z_1-0.9z_2-5.5z_1z_3\\
+\dot z_3=-2.7z_3+z_1z_2 & \dot z_3=-7.1-2.7z_3-3.1z_1z_2 & \dot z_3=-2.7z_3+5.5z_1z_2
+\end{array}
+\end{equation*}
+The transformation is $z_1\to\alpha_1z_1$, $z_2\to\alpha_2z_2$, $z_3\to\alpha_3z_3+\beta_3$. The figure also shows the six
+spatial profiles $\vb u_1,\dots,\vb u_6$ next to the series $z_1,z_2,z_3$ and their cubes \ts{4}{3}{12:45}.
+
+\begin{coursenote}[Rotation or rescaling]
+The lecture says the discovered model is the Lorenz one "within a rotation". The transformation printed on the slide
+is a rescaling of each variable and a shift of z_3, not a rotation.
+\end{coursenote}
+
+\subsection{Too few measurements: physical and delay coordinates}
+
+The opposite case is common too: one or two scalar signals, say an electrode in a brain
+\ts{4}{3}{12:45}\ts{4}{3}{13:06}. With Loiseau and Noack (\emph{J.\ Fluid Mech.}\ 844, 2018), the flow past three
+cylinders was modelled \emph{without} the full velocity field, which an aircraft does not measure behind its wing:
+only lift and drag, or a few pressure sensors on the wing \ts{4}{3}{13:27}\ts{4}{3}{13:48}. From clean enough
+measurements, so that derivatives can be computed, SINDy gives accurate models in these \emph{intrinsic
+coordinates}; the slide compares lift-coefficient portraits of the direct numerical simulation and of the low-order
+model, almost identical \ts{4}{3}{13:48}\ts{4}{3}{14:09}. Regression can find sparse approximate models in variables one
+would not think of modelling in; the benefits are left for the lecture on fluid models \ts{4}{3}{14:30}.
+
+A referee of the first SINDy paper asked: in the Lorenz example, what if only $x$ were measured, with $y$ and $z$
+hidden? The question opened a research line on latent variables and time delays
+\ts{4}{3}{14:51}\ts{4}{3}{15:13}\ts{4}{3}{15:33}.
+
+\begin{definition}[New concepts: time-delay coordinates]\label{def:delay}
+From samples $x_k=x(t_k)$ of a scalar signal build the \emph{Hankel matrix}, whose columns are windows of length $q$
+shifted by one step,
+\begin{equation}\label{eq:hankel}
+  \vb H=\begin{pmatrix}x_1&x_2&\cdots&x_p\\x_2&x_3&\cdots&x_{p+1}\\\vdots&\vdots&&\vdots\\x_q&x_{q+1}&\cdots&x_{p+q-1}\end{pmatrix}
+  =U\Sigma V^T .
+\end{equation}
+The leading columns of $V$ are the \emph{eigen-time-delay coordinates}. Under suitable conditions (Takens' embedding
+theorem for nonlinear, chaotic systems; observability for linear ones) delayed copies of one measurement reconstruct
+the hidden state up to a smooth change of coordinates. Matrices constant along the anti-diagonals are named after
+Hermann Hankel.
+\end{definition}
+
+The delayed measurements embed the signal in a higher-dimensional space; this delay embedding with the SVD of the
+Hankel matrix has been around since the 1980s \ts{4}{3}{15:54}\ts{4}{3}{16:15}\ts{4}{3}{16:36}. Applying SINDy in the
+coordinates $\vb v$, with linear and nonlinear terms allowed, something striking happens: the sparsest models tend to
+be purely \emph{linear}, with no quadratic or cubic terms \ts{4}{3}{16:57}\ts{4}{3}{17:17}. This connects to Koopman
+theory (\cref{def:koopman}): delay coordinates are an almost optimal coordinate system for a sparse Koopman linear
+model, explored in several follow-up papers \ts{4}{3}{17:37}. The slide (Brunton, Brunton, Proctor, Kaiser, Kutz,
+\emph{Nat.\ Commun.}\ 2017) shows the model for Lorenz (\cref{fig:delay}): a tridiagonal-looking matrix on
+$v_1,\dots,v_{14}$ plus a forcing by $v_{15}$,
+\begin{equation}\label{eq:havok}
+  \frac{d}{dt}\vb v=\vb A\,\vb v+\vb B\,v_{15},\qquad \vb v=(v_1,\dots,v_{14})^T .
+\end{equation}
+Such a model predicts even strongly chaotic dynamics, for instance when the trajectory is about to switch lobes, and
+the attractor can be coloured by whether it behaves linearly or is about to switch \ts{4}{3}{17:59}.
+
+\begin{coursenote}[The linear model has an input]
+The model on the slide is linear in v_1, ..., v_14 but driven by v_15, which the fit treats as an external forcing:
+it is not a closed linear system.
+\end{coursenote}
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, box/.style={draw=intucol, thick, fill=intucol!10, rounded corners, align=center,
+  minimum height=1.1cm, font=\small}]
+  \node[box] (x) at (0,0) {one signal\\$x(t)$};
+  \node[box] (h) at (3.4,0) {Hankel matrix\\$\vb H$};
+  \node[box] (v) at (6.8,0) {SVD: delay\\coordinates $v_k$};
+  \node[box] (m) at (10.6,0) {regression:\\$\dot{\vb v}=\vb A\vb v+\vb Bv_{15}$};
+  \draw[->, thick] (x) -- (h);
+  \draw[->, thick] (h) -- (v);
+  \draw[->, thick] (v) -- (m);
+\end{tikzpicture}
+\caption{From a single measurement to a forced linear model (the pipeline of the slide of V4.3).}\label{fig:delay}
+\end{nfigure}
+
+This started from handling latent variables: delay coordinates with SINDy give very accurate Koopman linear models,
+with more in a separate hour-long lecture \ts{4}{3}{18:19}\ts{4}{3}{18:40}. For non-chaotic systems Champion found that
+delay embeddings often give a perfectly closed model \ts{4}{3}{18:40}. Data and coordinates done, next come the
+library (how to build $\Theta$ so that it is well conditioned, expressive and not too large) and the optimisation
+\ts{4}{3}{19:00}\ts{4}{3}{19:20}.
+
+\begin{exercise}[A closed delay model]\label{ex:hankel}
+A noiseless signal $x(t)=a\cos\omega t+b\sin\omega t$ is sampled. What is the rank of $\vb H$? Write a closed linear
+model for the delay coordinates and find its eigenvalues.
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Challenge 2: the library}\label{sec:library}\label{sec:sindy-library}
+
+\begin{recall}[Where the library sits]
+Measure, approximate the time derivatives, build a library $\Theta$, regress sparsely: each column of $\Xi$ lists the
+active terms of one equation (\cref{def:sindy}). Data and coordinates have been treated; the question now is how to
+build $\Theta$ so that the dynamics has a chance of being sparse in it
+\ts{4}{4}{0:00}\ts{4}{4}{1:02}\ts{4}{4}{2:03}.
+\end{recall}
+\flushside
+
+SINDy is a generalised linear regression, so the effort, and the creative freedom, goes into $\Theta$: one designs
+libraries with the properties the system is expected to have \ts{4}{4}{2:44}\ts{4}{4}{3:04}.
+
+\subsection{Choosing the functions}
+
+In fluids the Navier--Stokes equations have a quadratic nonlinearity, the convective term, so low-dimensional fluid
+models are often linear plus quadratic; cubic, quartic or quintic terms are sometimes added to account for low-energy
+phenomena that were truncated from the model \ts{4}{4}{3:25}\ts{4}{4}{3:45}. For a new system the advice is to add
+complexity until something clicks \ts{4}{4}{4:06}\ts{4}{4}{4:27}\ts{4}{4}{4:47}:
+
+\begin{enumerate}
+  \item linear terms only (a DMD model): is $\dot{\vb x}$ reproduced, and is the forecast obtained by integrating the
+        model reasonable? If so, stop;
+  \item if not, add quadratic terms;
+  \item then cubic terms, and so on. Do not start from a fifth-order polynomial basis.
+\end{enumerate}
+
+Some systems need other functions: trigonometric ones for a pendulum or any variable living on a periodic space
+($2\pi$-periodic basis functions), Bessel or Airy functions, anything \ts{4}{4}{5:08}\ts{4}{4}{5:28}. But try isolated
+libraries first and only then combine them.
+
+\subsection{Conditioning}\label{sec:library-conditioning}
+
+The worry is the conditioning of $\Theta$: if it is ill-conditioned, the sparse coefficients cannot be computed
+accurately, especially with noise. The library should be neither too large nor have nearly linearly dependent columns:
+over a range of data $\sin x$ looks much like a combination of $x$, $x^3$ and $x^5$, so a library containing both
+polynomials and sine can be ill-conditioned \ts{4}{4}{5:48}\ts{4}{4}{6:09}.
+
+Strictly, what matters is not the condition number. The lecture points to a theorem in one of Joel Tropp's ``greed is
+good'' papers on when a sparse model is recovered exactly, stated (in the lecture) for the LASSO, which is close enough
+to what SINDy does \ts{4}{4}{19:56}\ts{4}{4}{20:16}\ts{4}{4}{20:37}. It involves a generalised condition number on the
+sparse subspaces of the matrix, the \emph{ERC}; computing it is very hard (NP-hard, in the lecture's words), but it
+says what to care about \ts{4}{4}{20:57}: if columns outside the true model are nearly parallel to the true ones, the
+identification will be wrong \ts{4}{4}{21:17}. Hence keep $\Theta$ as small as possible, since every added column
+brings more near-dependences, and add rich transient data from many initial conditions, which make the columns more
+independent \ts{4}{4}{21:38}\ts{4}{4}{21:59}. The next box is added here; its formula is not in the video.
+
+\begin{definition}[New concepts: condition number and exact recovery condition]\label{def:erc}
+The \emph{condition number} $\sigma_{\max}(\Theta)/\sigma_{\min}(\Theta)$ bounds how much the least-squares solution
+can amplify relative errors. For normalised columns $\boldsymbol\theta_j$ and a set $\Lambda$ of true columns,
+Tropp's \emph{exact recovery condition} is
+\begin{equation}\label{eq:erc}
+  \max_{j\notin\Lambda}\ \bigl\|\Theta_\Lambda^{+}\boldsymbol\theta_j\bigr\|_1<1
+\end{equation}
+($\Theta_\Lambda^+$: pseudo-inverse of the columns in $\Lambda$): no wrong column is well represented by the right
+ones. It guarantees that $\ell_1$ minimisation (basis pursuit) and orthogonal matching pursuit recover exact data
+with support $\Lambda$.
+\end{definition}
+
+\begin{coursenote}[Which paper, and what is hard]
+"Greed is good: algorithmic results for sparse approximation" is J. Tropp, IEEE Trans. Inform. Theory 50 (2004); its
+companion on noisy data and l1 relaxation is "Just relax" (2006). The lecture hesitantly says 2009. For one given
+support the condition is easy to evaluate; the difficulty is that the true support is unknown, so a guarantee has to
+cover all supports of that size.
+\end{coursenote}
+
+\subsection{Control, forcing, time and parameters}\label{sec:sindyc}
+
+The right-hand side need not depend on the state alone: there may be external forcing, control variables, explicit
+time dependence. All of this enters as extra columns \ts{4}{4}{6:30}. In \emph{SINDy with control} (Kaiser, Kutz,
+Brunton, \emph{Proc.\ R.\ Soc.\ A} 2018) the library contains functions of the state, of the input $\vb u$, and cross
+terms,
+\begin{equation}
+  \dot{\vb X}=\Theta(\vb X,\vb U)\,\Xi,\qquad \Theta=\bigl(1,\ x,\ u,\ x^2,\ xu,\ u^2,\ \dots\bigr),
+\end{equation}
+which matters for disambiguating the internal dynamics from the effect of the actuation, when the system can be kicked
+and transients excited. It is closely related to Josh Proctor's DMD with control \ts{4}{4}{6:50}\ts{4}{4}{7:11}.
+
+\begin{casestudy}[Predator and prey under trapping]
+Two species, a predator and a prey, evolve freely; from time 100 humans intervene, say by trapping hares for their
+pelts, with a known rate \ts{4}{4}{7:32}\ts{4}{4}{7:53}. A SINDy model in $x_1,x_2$ that ignores the control is
+completely wrong once the trapping policy changes (yellow curve on the slide); with the control columns the model (blue)
+follows the future almost perfectly \ts{4}{4}{8:13}\ts{4}{4}{8:33}. If a system is being actively controlled, the
+control must be in the library.
+\end{casestudy}
+\flushside
+
+\begin{coursenote}[Which species is which]
+The spoken order suggests x_1 = predator and x_2 = prey; the slide labels them "Prey, x_1" and "Predator, x_2".
+\end{coursenote}
+
+Proctor applies this to epidemics: to model a disease one cannot stop treating, vaccinating or deploying bed nets, so
+the internal dynamics and the control must be separated without switching the control off
+\ts{4}{4}{8:54}\ts{4}{4}{9:14}. Kaiser extended it to a full framework: unknown dynamics, controllers entering, data
+collected while trying different control strategies, sparse nonlinear models of both \ts{4}{4}{9:14}. The accurate and
+cheap models can then drive model predictive control, reinforcement learning and the like
+\ts{4}{4}{9:35}\ts{4}{4}{9:56}. On systems such as Lorenz they predict much further ahead than neural networks, also
+with more noise, because they have learned the true sparse dynamics and so generalise better
+\ts{4}{4}{10:17}: the slide plots the prediction horizon (logarithmic scale) against the noise level $\eta$ from
+$0.01$ to $0.5$, SINDYc above the network throughout.
+
+One can add time columns and their cross terms; a climate model might need the $\mathrm{CO_2}$ emissions and the solar
+cycle as external variables \ts{4}{4}{10:38}\ts{4}{4}{10:58}. The first paper already included \emph{parameters}, such
+as bifurcation parameters, and discrete time: model step $k+1$ as a sparse nonlinear function of step $k$
+\ts{4}{4}{10:58}\ts{4}{4}{11:18}.
+
+\begin{example}[The logistic map with a parameter]\label{ex:logistic}
+The noisy logistic map $x_{k+1}=\mu x_k(1-x_k)+\eta_k$ is measured at ten values of $\mu$. With a column $\mu$ in the
+library, terms such as $\mu x$, $\mu^2x$ and $\mu x^2$ become available besides $x$, $x^2$, $x^3$ (on the slide
+$\dot{\vb x}=\vb f(\vb x;\mu)$, $\dot\mu=0$). The form of the map is learned from a few noisy measurements, and the
+learned model fills in the whole bifurcation diagram, without noise, at all parameter values
+\ts{4}{4}{11:18}\ts{4}{4}{11:39}\ts{4}{4}{12:00}. What must be in the library depends on how one expects the parameter
+to enter.
+\end{example}
+\flushside
+
+\subsection{Rational functions: implicit SINDy}\label{sec:implicit}
+
+Dynamics that are a ratio of polynomials are very hard for plain SINDy, since a rational function is not a sparse
+combination of the columns. This was Niall Mangan's work as a postdoc with Kutz and Proctor (Mangan, Brunton, Proctor,
+Kutz, \emph{IEEE Trans.}\ 2016); the example is Michaelis--Menten kinetics of an enzyme,
+$\dot x=0.6-\frac{1.5x}{0.3+x}$ \ts{4}{4}{12:21}\ts{4}{4}{12:42}\ts{4}{4}{13:03}. Multiply by the (unknown) denominator:
+\begin{equation}\label{eq:implicit}
+  \dot x_k=\frac{f_N(\vb x)}{f_D(\vb x)}\quad\Longrightarrow\quad f_N(\vb x)-f_D(\vb x)\,\dot x_k=0
+  \quad\Longrightarrow\quad\Theta(\vb X,\dot x_k)\,\boldsymbol\xi_k=\vb 0 .
+\end{equation}
+
+\begin{definition}[New concepts: implicit SINDy]\label{def:implicit}
+The library is doubled, $\Theta(\vb X,\dot x_k)=\bigl(\Theta_N(\vb X),\ \diag(\dot x_k)\,\Theta_D(\vb X)\bigr)$, and
+one seeks a sparse vector in its \emph{null space}: with $N=\mathrm{null}(\Theta)$, find $\boldsymbol\alpha$ such that
+$\boldsymbol\xi=N\boldsymbol\alpha$ is sparse (alternating directions method), then
+$\dot x_k=-\Theta_N\boldsymbol\xi_N/\Theta_D\boldsymbol\xi_D$. \emph{Implicit} because the model is a relation
+involving $\dot x$, not yet solved for it.
+\end{definition}
+
+The sparsest solution of $\Theta\boldsymbol\xi=\vb 0$ is $\boldsymbol\xi=\vb 0$, a useless model: one needs the
+sparsest \emph{non-zero} vector in the null space, for which algorithms exist from about the last ten years
+\ts{4}{4}{13:23}\ts{4}{4}{13:44}\ts{4}{4}{14:05}\ts{4}{4}{14:26}. The problem is ill-posed, since with a little noise the
+dimension of the (numerical) null space explodes; with noiseless data, complicated rational kinetics can be learned
+\ts{4}{4}{14:46}\ts{4}{4}{15:07}.
+
+Kadierdan Kaheman, a PhD student with Kutz and Brunton, made it robust (\emph{SINDy-PI}; Kaheman, Kutz, Brunton,
+\emph{Proc.\ R.\ Soc.\ A} 2020) \ts{4}{4}{15:07}. If one term is certainly present, move it to the right-hand side:
+the regression no longer equals zero and the null-space problem disappears. Since one does not know which term, sweep
+over all candidates $\theta_i$, one at a time, in parallel \ts{4}{4}{15:27}\ts{4}{4}{15:48}\ts{4}{4}{16:08}:
+\begin{equation}\label{eq:sindy-pi}
+  \theta_i=\Theta(\vb X,\dot{\vb X}\,|\,\theta_i)\,\boldsymbol\xi_i
+\end{equation}
+($\theta_i$ removed from the library). A wrong guess gives a dense, inaccurate model; a right one gives a sparse,
+accurate one, as robust as ordinary SINDy, which copes with moderate noise, and the different candidates offer
+consistency checks \ts{4}{4}{16:29}\ts{4}{4}{16:49}. On the slide, $\theta=x\dot x$ works and $\dot x\sin x$ does not:
+\begin{equation*}
+  x\dot x=-0.3\,\dot x+0.18-0.9\,x\quad\Longrightarrow\quad\dot x=0.6-\frac{1.5x}{0.3+x} .
+\end{equation*}
+
+This reaches systems that were out of the question before, such as the Belousov--Zhabotinsky reaction, four coupled
+nonlinear PDEs with rational terms \ts{4}{4}{16:49}\ts{4}{4}{17:10},
+\begin{equation*}
+\begin{aligned}
+  \partial_\tau x&=\tfrac1\epsilon\Bigl(\tfrac{fz(q-x)}{q+x}+x-x^2-\beta x+s\Bigr)+\tfrac{D_x}{D_u}\Delta x,&
+  \partial_\tau z&=x-z-\alpha z+\gamma u+\tfrac{D_z}{D_u}\Delta z,\\
+  \partial_\tau s&=\tfrac1{\epsilon_2}(\beta x-s+\chi u)+\tfrac{D_s}{D_u}\Delta s,&
+  \partial_\tau u&=\tfrac1{\epsilon_3}\Bigl[\alpha z-\bigl(\gamma+\tfrac\chi2\bigr)u\Bigr]+\tfrac{D_u}{D_u}\Delta u,
+\end{aligned}
+\end{equation*}
+where the original SINDy would need far cleaner and more abundant data and would struggle with the rational terms.
+The work was brand new at the time of the lecture \ts{4}{4}{17:30}\ts{4}{4}{17:51}.
+
+\begin{exercise}[Michaelis--Menten as a null vector]\label{ex:michaelis}
+With the library $(1,x,x^2,\dot x,x\dot x,x^2\dot x)$ write a vector $\boldsymbol\xi\neq\vb 0$ with
+$\Theta\boldsymbol\xi=\vb 0$ for the kinetics above. This library has a second, independent null vector: find it (think
+of what one may multiply the relation by). Compare the sparsity of the two and the models they give. What does this say
+about uniqueness as the library grows?
+\end{exercise}
+
+\subsection{The curse of dimensionality}\label{sec:curse}
+
+The strength of the library is the number of structures it encodes, millions of five- or six-term models, searched by
+sparse regression to find with high probability the sparsest correct one \ts{4}{4}{18:12}\ts{4}{4}{18:33}. The other
+side is the number of columns (\cref{fig:library-size}): harmless for three variables at fifth order, but for ten
+variables at tenth order the library would be gigantic (``hundreds of thousands \dots\ probably millions'') and far too
+ill-conditioned for any sparse regression \ts{4}{4}{18:54}\ts{4}{4}{19:15}. The two aims compete: few columns, yet a
+large model space. It is one more reason to reduce the number of state variables \ts{4}{4}{19:36}.
+
+\begin{coursenote}[Sizes]
+Number of monomials of degree at most d in n variables: C(n+d, d). Three variables, degree 5: 56 (the lecture says
+about 81). Ten variables, degree 10: 184756.
+\end{coursenote}
+
+\begin{nfigure}
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.72\linewidth, height=6cm, xlabel={state variables $n$}, ylabel={columns $p$},
+  xmin=1, xmax=10, ymin=1, ymax=10000, legend pos=north west, legend cell align=left, grid=major]
+  \addplot[thick, defcol, mark=*] coordinates {(1,3)(2,6)(3,10)(4,15)(5,21)(6,28)(7,36)(8,45)(9,55)(10,66)};
+  \addplot[thick, intcol, mark=square*] coordinates {(1,4)(2,10)(3,20)(4,35)(5,56)(6,84)(7,120)(8,165)(9,220)(10,286)};
+  \addplot[thick, thmcol, mark=triangle*] coordinates {(1,6)(2,21)(3,56)(4,126)(5,252)(6,462)(7,792)(8,1287)(9,2002)(10,3003)};
+  \legend{degree 2, degree 3, degree 5}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Size of a polynomial library, $p=\binom{n+d}{d}$ (added here, not a figure of the lecture).}
+\label{fig:library-size}
+\end{nfigure}
+
+The SVD keeps the library small, and a deep autoencoder is ``that on steroids'', finding as few dynamic variables as
+possible (\cref{sec:sindy-coordinates}) \ts{4}{4}{21:59}\ts{4}{4}{22:20}. A third route, by Gel\ss, Klus, Eisert and
+Sch\"utte (\emph{Multidimensional approximation of nonlinear dynamical systems}, MANDy, DOI 10.1115/1.4043148), writes
+the library in \emph{tensor-train} form \ts{4}{4}{22:40}\ts{4}{4}{23:00}.
+
+\begin{definition}[New concepts: tensor train]\label{def:tt}
+A tensor with $d$ indices is written as a chain of three-index \emph{cores}
+$\vb T^{(k)}\in\R^{r_{k-1}\times n_k\times r_k}$,
+\begin{equation}\label{eq:tt}
+  \vb T=\sum_{k_0=1}^{r_0}\cdots\sum_{k_d=1}^{r_d}\vb T^{(1)}_{k_0,:,k_1}\otimes\dots\otimes\vb T^{(d)}_{k_{d-1},:,k_d},
+  \qquad r_0=r_d=1 .
+\end{equation}
+The storage grows like $\sum_kr_{k-1}n_kr_k$, linearly in $d$ for bounded ranks $r_k$, instead of $\prod_kn_k$.
+Physicists call it a matrix product state.
+\end{definition}
+
+The library becomes a compact tensor representation that allows much larger polynomial models, avoiding part of the
+ill-conditioning and of the curse of dimensionality. In the paper the tensor-train basis identifies the correct
+system, where the plain generalised linear model sometimes recovers only a portion of the dynamics
+\ts{4}{4}{23:00}\ts{4}{4}{23:21}\ts{4}{4}{23:42}.
+
+\subsection{Building in symmetry}\label{sec:library-symmetry}
+
+Prior physical knowledge can be built into $\Theta$: for an odd or a $2\pi$-periodic symmetry, choose library elements
+that respect it \ts{4}{4}{24:02}. Yifei Guan did this for electroconvection (Guan, Brunton, Novosselov,
+\emph{R.\ Soc.\ Open Sci.}\ 2021): the data are reduced by POD and the model is for the mode amplitudes $a_1,a_2,a_3$
+\ts{4}{4}{24:23}\ts{4}{4}{24:43}. Their trajectories show a striking symmetry: flipped or rotated, nothing changes
+\ts{4}{4}{25:03}. The slide lists five symmetries,
+$(a_1,a_2,a_3)\to(a_1,-a_2,a_3)$, $(a_1,a_2,-a_3)$, $(a_1,-a_2,-a_3)$, $(-a_1,a_3,a_2)$, $(-a_1,-a_3,-a_2)$: a model
+must be equivariant under them (\cref{def:equivariance}), which excludes many terms of the library from the start
+\ts{4}{4}{25:24}\ts{4}{4}{25:46}. The slide's table of what remains of a cubic library is
+\begin{equation}\label{eq:guan}
+\begin{aligned}
+  \dot a_1&=\xi_1a_1+\xi_2a_2^2-\xi_2a_3^2+\xi_3a_1^3+\xi_4a_1a_2^2+\xi_4a_1a_3^2,\\
+  \dot a_2&=\xi_5a_2-\xi_2a_1a_2+\xi_6a_1^2a_2+\xi_7a_2^3+\xi_8a_2a_3^2,\\
+  \dot a_3&=\xi_5a_3+\xi_2a_1a_3+\xi_6a_1^2a_3+\xi_8a_2^2a_3+\xi_7a_3^3,
+\end{aligned}
+\end{equation}
+eight unknown coefficients. The library is less than half as large, $\Theta$ is better conditioned, and better models
+are identified from less data, because there are fewer unknowns \ts{4}{4}{26:06}. The lecture speaks here of
+\emph{constrained} SINDy \ts{4}{4}{25:03}.
+
+\begin{remark}[Our check: one relation is not a symmetry]
+The five symmetries alone leave \emph{nine} coefficients: that of $a_1a_2$ in $\dot a_2$ (with the opposite one of
+$a_1a_3$ in $\dot a_3$) is independent of $\xi_2$. The table sets it to $-\xi_2$, which is the condition for the
+quadratic terms to conserve $a_1^2+a_2^2+a_3^2$, the energy constraint $\vb a\cdot\mathcal N(\vb a)=0$ of
+\cref{eq:energy}.
+\end{remark}
+
+This flexibility, designing the library, enforcing symmetries and physics, putting in one's intuition about the system,
+is one of the favourite features of SINDy \ts{4}{4}{26:26}. Next: the optimisation, ``the engine'' of machine learning
+\ts{4}{4}{26:47}\ts{4}{4}{27:07}.
+
+\begin{exercise}[Counting the library]\label{ex:library-size}
+Derive $p=\binom{n+d}{d}$. How many columns does the implicit library of \cref{def:implicit} have for the same $n$ and
+$d$, and how many coefficients does a whole model $\Xi$ have?
+\end{exercise}
+
+\begin{exercise}[Symmetry selects terms]\label{ex:symmetry}
+Use only $a_2\to-a_2$ to decide which cubic monomials may appear in $\dot a_1$, in $\dot a_2$ and in $\dot a_3$. Which
+additional relations between coefficients come from $(a_1,a_2,a_3)\to(-a_1,a_3,a_2)$?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Challenge 3: the optimisation}\label{sec:sindy-optimisation}
+
+\begin{recall}[What has to be solved]
+Data in good coordinates, derivatives, and a library in which the dynamics should be sparse: what is left is to find
+a sparse coefficient vector for each equation (\cref{def:sindy})
+\ts{4}{5}{0:01}\ts{4}{5}{0:42}\ts{4}{5}{1:22}\ts{4}{5}{1:42}.
+\end{recall}
+\flushside
+
+The philosophy is \emph{parsimonious modelling}, the minimal model that describes the data and no simpler, a principle
+valid for two thousand years \ts{4}{5}{2:03}. Others pursue it too: Bongard and Lipson, and Schmidt and Lipson, with
+genetic programming; Miles Cranmer with neural networks and genetic programming \ts{4}{5}{2:23}. In SINDy it is a
+generalised linear regression for the columns of $\Xi$, which should be as sparse as possible while still fitting
+\ts{4}{5}{2:43}\ts{4}{5}{3:05}.
+
+Plain least squares (the pseudo-inverse of $\Theta$) gives a little of every term, spreading the error and
+over-fitting. It may fit $\dot x$ on the training data better than a sparse model, but physics gives no reason to
+believe that the true model has 81 terms at once: the regression must penalise non-sparsity
+\ts{4}{5}{3:25}\ts{4}{5}{3:45}\ts{4}{5}{4:06}. The first paper compared this with the LASSO (\emph{least absolute
+shrinkage and selection operator}, Tibshirani 1996), which was a bit of an oversimplification: it is morally the goal,
+but other algorithms usually work better \ts{4}{5}{4:26}.
+
+\subsection{Sequentially thresholded least squares}\label{sec:stlsq}
+
+The group's own algorithm is as simple as it sounds \ts{4}{5}{4:47}\ts{4}{5}{5:07}.
+
+\begin{definition}[New concepts: sequentially thresholded least squares]\label{def:stlsq}
+For one equation, with threshold $\tau>0$:
+\begin{enumerate}
+  \item solve the least-squares problem $\boldsymbol\xi=\argmin\|\dot{\vb x}-\Theta\boldsymbol\xi\|_2$ with all
+        columns;
+  \item set to zero every coefficient with $|\xi_i|<\tau$ (\emph{hard threshold});
+  \item solve least squares again on the remaining columns only;
+  \item repeat 2 and 3 until the set of active terms no longer changes.
+\end{enumerate}
+\end{definition}
+
+It tends to converge far better than the LASSO, is fast and accurate, and gives very good sparse models
+\ts{4}{5}{5:29}\ts{4}{5}{5:49}. It balances the model error against the sparsity, the number of non-zero terms, through
+a parameter $\lambda$ (in practice translated into the threshold) \ts{4}{5}{6:09}, as in the objective on the slide,
+\begin{equation}\label{eq:l0}
+  \|\dot{\vb X}-\Theta(\vb X)\,\Xi\|+\lambda\|\Xi\|_0 .
+\end{equation}
+
+\begin{exercise}[Thresholding with orthonormal columns]\label{ex:stlsq}
+Let $\Theta^T\Theta=I$. (a) How many iterations does \cref{def:stlsq} need? (b) Show that
+$\argmin\tfrac12\|\vb y-\Theta\boldsymbol\xi\|^2+\lambda\|\boldsymbol\xi\|_0$ is a hard threshold of $\Theta^T\vb y$,
+and find the threshold in terms of $\lambda$. (c) What replaces it for the $\ell_1$ penalty?
+\end{exercise}
+
+\subsection{The Pareto front again}
+
+\begin{recall}[Sparsity against error]
+A very large $\lambda$ cares only about sparsity, and the sparsest model has no terms: minimal complexity, huge error.
+With $\lambda=0$ one recovers least squares: maximal complexity, small training error. Sweeping $\lambda$ gives a
+family from under-fit to over-fit, with a \emph{Pareto-optimal} elbow where the good sparse models are
+(\cref{sec:pareto}, \cref{fig:pareto}) \ts{4}{5}{6:30}\ts{4}{5}{6:50}\ts{4}{5}{7:11}\ts{4}{5}{7:31}.
+\end{recall}
+\flushside
+
+On withheld validation data least squares performs far worse than on the training set, because it over-fits; the
+cross-validated error has a minimum at a smaller complexity, which better reflects the underlying physics, and that is
+where the cross-validated SINDy models should sit \ts{4}{5}{7:51}\ts{4}{5}{8:12}. The complexity is set by $\lambda$ or
+by the threshold. When the answer is unknown it is useful to keep two to four models along the curve and compare which
+terms switch on and off: one learns about the system from that \ts{4}{5}{8:32}\ts{4}{5}{8:52}. There are also model
+selection criteria (Mangan, Brunton, Kutz, Proctor, \emph{Proc.\ R.\ Soc.\ A} 2017), and the genetic-programming
+approaches use cross-validated measures of parsimony too \ts{4}{5}{9:14}.
+
+\subsection{SR3: sparse relaxed regularised regression}\label{sec:sr3}
+
+\begin{recall}[SR3]
+SR3 reaches sparse solutions in far fewer iterations than standard methods and with better conditioning
+(\cref{sec:stage5}).
+\end{recall}
+\flushside
+
+The home-made algorithm was adopted because it worked. With optimisation experts, Peng Zheng, Sasha Aravkin and
+Travis Askham, it was shown to be a formal relaxation of the $\ell_0$ problem (the LASSO being another one), which led
+to the more general \emph{SR3} \ts{4}{5}{9:36}\ts{4}{5}{9:57}\ts{4}{5}{10:19}{} (Zheng, Askham, Brunton, Kutz, Aravkin,
+\emph{IEEE Access} 2019).
+
+\begin{definition}[New concepts: SR3 and relaxation]\label{def:sr3}
+To \emph{relax} a problem is to replace a hard constraint or identity by a soft one. SR3 introduces a second variable
+$\vb w$ tied only approximately to $\vb x$,
+\begin{equation}\label{eq:sr3}
+  \min_{\vb x,\vb w}\ \tfrac12\|\vb A\vb x-\vb b\|^2+\lambda R(\vb w)+\tfrac1{2\eta}\|\vb C\vb x-\vb w\|^2 :
+\end{equation}
+$\vb w$ carries the regulariser and can be very sparse, $\vb x$ fits the data and stays close to it. Here $\vb C$ is a
+linear map chosen by the problem (the identity for sparse regression), not a constraint matrix.
+\end{definition}
+
+\begin{coursenote}[Which variable is sparse]
+The lecture (V4.5, 10:19-10:39) says that the coefficient vector C can be as sparse as possible and W, close to it,
+gives the fit. On the slide the roles are the other way round: w carries the regulariser and x fits the data. The
+factor 1/eta here plays the role of kappa in chapter 2.
+\end{coursenote}
+
+This splitting makes the algorithm converge much better; the code is open source and the paper open access
+\ts{4}{5}{10:39}. The slide writes four problems in this form:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Problem} & \textbf{Objective (minimised over both variables)}\\
+\midrule
+sparse regression & $\tfrac12\|\vb A\vb x-\vb b\|^2+\lambda\|\vb w\|_1+\tfrac1{2\eta}\|\vb x-\vb w\|^2$\\
+matrix completion (low rank) & $\tfrac12\|\mathcal A(\vb X)-\vb D\|^2+\lambda\|\vb W\|_*+\tfrac1{2\eta}\|\vb X-\vb W\|_F^2$\\
+compressed sensing & $\tfrac12\|\mathcal A\circ\mathcal F(\vb x)-\vb b\|^2+\lambda\|\vb w\|_1+\tfrac1{2\eta}\|\vb x-\vb w\|^2$\\
+total-variation derivative & $\tfrac12\|\vb A\vb x-\vb b\|^2+\lambda\|\vb w\|_1+\tfrac1{2\eta}\|\vb D\vb x-\vb w\|^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+SR3 also serves as a ``souped-up'' version of the thresholded least squares, to which further regularising terms and
+constraints known in advance can be added \ts{4}{5}{10:59}\ts{4}{5}{11:20}.
+
+\begin{exercise}[Alternating minimisation]\label{ex:sr3}
+In \cref{eq:sr3} with $\vb C=I$ and $R=\|\cdot\|_1$, minimise over $\vb x$ at fixed $\vb w$, then over $\vb w$ at fixed
+$\vb x$. Which matrix has to be inverted, and why is it better conditioned than $\vb A^T\vb A$?
+\end{exercise}
+
+\subsection{Constraints: energy conservation}\label{sec:sindy-constraints}
+
+In reduced-order models of fluids one does not search the library blindly: there is prior knowledge. In incompressible
+flows energy is conserved, and one knows how: by a skew symmetry of the quadratic nonlinearity
+\ts{4}{5}{11:20}\ts{4}{5}{11:40}\ts{4}{5}{12:01}. Jean-Christophe Loiseau pointed this out soon after the first SINDy
+paper and built it into the optimisation: some coefficients must be equal, equal and opposite, or multiples of each
+other \ts{4}{5}{12:21}\ts{4}{5}{12:41}. Because thresholded least squares is a sequence of least-squares solves, the
+constraints are easy to satisfy at every step: the constrained solve is the KKT system of \cref{sec:kkt},
+\cref{eq:cls}. It was a major improvement in model performance \ts{4}{5}{13:02}\ts{4}{5}{13:22}. The slide (Loiseau and
+Brunton, \emph{J.\ Fluid Mech.}\ 838, 2018) goes from the integral identity to the model coefficients,
+\begin{equation}\label{eq:energy}
+  \int_\Omega\vb u\cdot(\vb u\cdot\nabla)\vb u\dd\Omega=0\quad\Longrightarrow\quad\vb a\cdot\mathcal N(\vb a)=0,
+\end{equation}
+and lists, for three modes, the resulting conditions on the coefficients $\xi_i^{(a_k)}$ of $\dot a_k$, where
+$i=4,\dots,9$ labels $a_1^2,a_1a_2,a_1a_3,a_2^2,a_2a_3,a_3^2$ (the ordering implied by the relations, not printed)
+\ts{4}{5}{13:43}\ts{4}{5}{14:05}:
+\begin{equation*}
+\begin{gathered}
+  \xi_8^{(a_1)}+\xi_6^{(a_2)}+\xi_5^{(a_3)}=0,\qquad\xi_4^{(a_1)}=\xi_7^{(a_2)}=\xi_9^{(a_3)}=0,\\
+  \xi_5^{(a_1)}=-\xi_4^{(a_2)},\quad\xi_7^{(a_1)}=-\xi_5^{(a_2)},\\
+  \xi_6^{(a_1)}=-\xi_4^{(a_3)},\quad\xi_9^{(a_1)}=-\xi_6^{(a_3)},\quad\xi_8^{(a_2)}=-\xi_7^{(a_3)},\quad\xi_9^{(a_2)}=-\xi_8^{(a_3)}.
+\end{gathered}
+\end{equation*}
+The quadratic terms of a model satisfying them conserve energy by construction (linear terms can still inject or
+dissipate it); deriving them is \cref{ex:kkt}(b)
+\ts{4}{5}{14:26}.
+
+\begin{coursenote}[Eight or ten constraints]
+The lecture says "I guess eight constraints". The slide has eight lines containing ten scalar equations, as quoted in
+chapter 2.
+\end{coursenote}
+
+For two flows, an open cavity and a cylinder wake, the slide compares the amplitude $a_\Delta(t)$ of the
+high-fidelity simulation with Galerkin projections on three and seven POD modes, the previous standard, and with SINDy
+models (for the cavity cubic ones, constrained and unconstrained, whose curves almost coincide)
+\ts{4}{5}{14:46}: the projections are qualitatively right but not quantitatively, while the SINDy models agree much
+better. The lecture attributes this to the constraints enforced by construction \ts{4}{5}{15:08}.
+
+\begin{coursenote}[What the plots show]
+The lecture calls the plotted quantity the drag coefficient; the axis of the slide is a_Delta(t), a mode amplitude.
+\end{coursenote}
+
+Being sparse, such models can be simplified by hand into very readable expressions. Loiseau's model of the cylinder
+wake, the simplest and most accurate Brunton knows of, is a spring--mass--damper with nonlinear damping
+\ts{4}{5}{15:29},
+\begin{equation}\label{eq:damper}
+  \ddot x-\underbrace{(0.2-0.24\,x^2-0.15\,\dot x^2)}_{k(x,\dot x)}\,\dot x+1.26\,x=0 .
+\end{equation}
+
+\begin{exercise}[The amplitude of the wake oscillator]\label{ex:damper}
+In \cref{eq:damper} assume $x\approx a\cos\omega t$. With $\omega^2=1.26$, require that the work done by the damping
+term over one period vanish, and estimate $a$. Is the cycle stable?
+\end{exercise}
+
+\subsection{Stability by construction}
+
+Alan Kaptanoglu, a PhD student, built into the SINDy optimisation a condition for global boundedness of quadratic
+models derived by Schlegel and Noack (\emph{J.\ Fluid Mech.}\ 2015): the resulting linear-plus-quadratic models are
+guaranteed to be stable for all times \ts{4}{5}{15:49}\ts{4}{5}{16:10}; a video and a paper of his are linked from the
+lecture \ts{4}{5}{16:31}.
+
+\subsection{Abrupt changes}
+
+Systems can change suddenly: a piece of a wing breaks off, rotors get gummed up, and a parameter changes. Most of the
+model stays the same and one or two terms change, appear or disappear. A version of SINDy for abrupt changes learns
+these small corrections much faster than a new model from scratch, which is what real-time control needs
+\ts{4}{5}{16:51}\ts{4}{5}{17:12}. On the slide (Quade, Abel, Kutz, Brunton, \emph{Chaos} 2018) the Lorenz parameter
+$\rho$ jumps and only one coefficient has to be updated:
+\begin{equation*}
+\begin{array}{@{}ll@{}}
+\textbf{before} & \textbf{after}\\[2pt]
+\dot x=-10.00x+10.00y & \dot x=-10.00x+10.00y\\
+\dot y=27.96x-0.99y-1.00xz & \dot y=15.00x-1.00y-1.00xz\\
+\dot z=-2.67z+1.00xy & \dot z=-2.67z+1.00xy
+\end{array}
+\end{equation*}
+
+Sparse optimisation is by now a set of commodity algorithms, with more to choose from than named here. With the right
+coordinates, data and library it finds the model robustly, and it is also where partially known physics, such as
+stability or conservation laws, can be built in \ts{4}{5}{17:33}\ts{4}{5}{17:54}\ts{4}{5}{18:15}.
+
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item What is solved for in SINDy, and why is it a \emph{linear} regression although the dynamics are nonlinear?
+  \item What do interpretable and generalisable mean, and how does sparsity help?
+  \item Name the four challenges. Which classic choice answers each?
+  \item Why avoid differentiating noisy data, and how does the weak form do it?
+  \item Why can data on a single attractor leave two models indistinguishable?
+  \item When the state is high-dimensional, or only one signal is measured, which coordinates can one use?
+  \item How are control inputs, parameters and rational functions put into the framework?
+  \item How fast does a polynomial library grow, and why does conditioning matter?
+  \item Write the thresholded least-squares algorithm and the SR3 objective.
+  \item How are energy conservation and symmetry imposed, and what is the difference between imposing them in the
+        library and in the optimiser?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{SINDy} $\dot{\vb X}\approx\Theta(\vb X)\Xi$ with sparse columns (\cref{def:sindy}, \cref{eq:sindy}).
+  \keyconcept{Parsimony} Few variables, few terms; interpretable and generalisable (\cref{def:interpretable}).
+  \keyconcept{PDEs} $u_t=\Theta(u)\boldsymbol\xi$ with derivatives in the library (\cref{sec:pde-sindy}).
+  \keyconcept{Data} Rate, duration and transients; integral and weak forms against noise (\cref{def:weak}).
+  \keyconcept{Coordinates} POD amplitudes, autoencoder latents (\cref{sec:sindy-coordinates}), time delays
+  (\cref{def:delay}).
+  \keyconcept{Library} Start small; control and parameters as columns (\cref{sec:sindyc}); conditioning
+  (\cref{def:erc}).
+  \keyconcept{Implicit SINDy} $\Theta(\vb X,\dot x)\boldsymbol\xi=\vb 0$; SINDy-PI moves one term to the other side
+  (\cref{sec:implicit}).
+  \keyconcept{Optimisers} Thresholded least squares (\cref{def:stlsq}), SR3 (\cref{def:sr3}), Pareto front and
+  cross-validation.
+  \keyconcept{Physics} Equality constraints (\cref{sec:sindy-constraints}), symmetry (\cref{sec:library-symmetry}),
+  stability.
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}

@@ -7,7 +7,9 @@
 - [x] Cap. 1: quadro generale, stadio 1 problema, stadio 2 dati (video 1-3)
 - [x] Cap. 2: architettura, loss, ottimizzazione, riepilogo, anteprima (video 4-8), con fotogrammi delle slide
 - [x] Cap. 3: autoencoder, coordinate per la dinamica (video 9), con fotogrammi delle slide
-- [ ] Cap. 4: SINDy, 5 parti (video 10-14; il 11 senza sottotitoli)
+- [x] Cap. 4: SINDy, 5 parti (video 10-14), con fotogrammi delle slide; video 11 solo dalle slide
+- [ ] Cap. 4, video 11 (V4.2, sezione 4.2): mancano le spiegazioni a voce ("[da completare dal libro]"): trascrivere con Whisper o integrare dal libro (sez. 7.3)
+- [ ] Cap. 1-2: 7 tag `\ts` mangiano lo spazio seguente (aggiungere `{}` dopo il tag)
 - [ ] Cap. 5: discrepancy modeling (video 15)
 - [ ] Cap. 6: Hamiltonian e Lagrangian NN (video 16-17)
 - [ ] Cap. 7: NIF, Neural ODE, ResNet (video 18, 19, 21)
@@ -35,6 +37,7 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-24: cap. 4 scritto (video 10-14). Aggiunte nostre, non dei video: definizioni di forma debole/derivata TV, numero di condizionamento e condizione di recupero esatto (Tropp 2004), spiegazione del tensor train; figura della crescita della libreria; tutti gli esercizi. Errata in note a margine: 81 termini sono 56 (grado 5, 3 variabili), "quadrilione" di modelli sono ~2 bilioni, 8 vincoli sono 10, "rotazione" è riscalamento più traslazione, il grafico non è il drag, predatore/preda invertiti, segni di KdV sulla slide, modello a ritardi con forzante, ruoli di coefficienti e variabile ausiliaria in SR3 invertiti a voce. Verifica nostra: la tabella di simmetria (V4.4) include anche il vincolo di energia (le sole simmetrie lasciano 9 coefficienti, non 8).
 - 2026-12-24: cap. 3 scritto (video 9), aggiunta la Parte "Methods". Definizione di Koopman ed esercizi (lifting, Duffing, Cole-Hopf) sono aggiunte nostre, non del video.
 - 2026-12-24: cap. 2 scritto (video 4-8), formule controllate sulle slide; confermata la loss del SINDy autoencoder del cap. 1. Sezioni del libro citate non rilette.
 - 2026-12-22: layout back to A4, one column: no right column, examples/proofs inline, course notes (grey) and history (brown) as real PDF comments (margin icon, text in popup); scroll build dropped; abstract says how the notes were made.
