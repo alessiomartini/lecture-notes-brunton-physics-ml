@@ -243,5 +243,120 @@ from the atomic positions; (b) the forces on the atoms; (c) the velocity field o
 periodic box; (d) the lift coefficient of an aerofoil under a change of inertial frame.
 \end{exercise}
 
+% ------------------------------------------------------------------
+\section{Stage 4: crafting a loss function}\label{sec:stage4}
+
+Adding knowledge through the loss is among the most used and easiest ways of making a model physical; it should
+improve generalisation and sample efficiency \ts{2}{2}{0:00}\ts{2}{2}{0:21}\ts{2}{2}{0:43}.
+
+\subsection{Physics informed neural networks}
+
+The method is due to Raissi, Perdikaris and Karniadakis (the slide's ``2023'' is not the year it was introduced)
+\ts{2}{2}{1:04}. The goal is a fluid flow: velocity components $u,v,w$ and pressure $p$ as functions of $x,y,z,t$.
+The naive model is a deep feed-forward network from $(x,y,z,t)$ to the fields, trained only to match true fields
+on a large training set; it needs a lot of data and a big model \ts{2}{2}{1:45}\ts{2}{2}{2:05}\ts{2}{2}{2:46}. The
+PINN adds a second loss: automatic differentiation gives, essentially for free, all the partial derivatives of
+$(u,v,w,p)$ that enter the governing equation (Navier--Stokes), and the loss measures how much the equation is
+violated on the data or on virtual test points \ts{2}{2}{3:07}\ts{2}{2}{3:28}\ts{2}{2}{3:48}\ts{2}{2}{4:09}.
+Schematically, with $\mathcal N[\cdot]=0$ the differential equation,
+\begin{equation}\label{eq:pinn-loss}
+  \mathcal L=\underbrace{\frac1N\sum_{i=1}^N\bigl\|\vb u_{\boldsymbol\theta}(\vb x_i,t_i)-\vb u_i\bigr\|^2}_{\text{data}}
+  +\lambda\,\underbrace{\frac1M\sum_{j=1}^M\bigl\|\mathcal N[\vb u_{\boldsymbol\theta},p_{\boldsymbol\theta}](\vb x_j,t_j)\bigr\|^2}_{\text{physics}}
+\end{equation}
+(our notation, summarising the description). Models train with far less data and represent the physics much
+better \ts{2}{2}{4:30}. The downside: the physics term is never exactly zero. Mass and momentum conservation
+should hold exactly, but a penalty only \emph{suggests} them, in a balance with the data term
+\ts{2}{2}{4:50}\ts{2}{2}{5:10}\ts{2}{2}{5:31} (soft constraints, \cref{sec:five-stages}).
+
+\subsection{Conservation laws as penalties}
+
+An incompressible flow satisfies $\nabla\cdot\vb u=0$. To the usual error between prediction and data one adds a
+term asking the estimated field to be divergence free. Brunton believes this is what TF-Net (Wang, Yu and
+coauthors) does: it captures fine scales better and conserves mass better than without the term
+\ts{2}{2}{5:51}\ts{2}{2}{6:12}\ts{2}{2}{6:33}\ts{2}{2}{6:53}. Any known conservation law or differential equation
+can be added in this way. It is not a silver bullet: training may become stiffer or find strange minima
+\ts{2}{2}{7:14}\ts{2}{2}{7:34}.
+
+\subsection{Lagrangian and Hamiltonian networks}
+
+In the previous lecture they were presented as architectures, but much of what makes them work is the loss: the
+network learns a Lagrangian, its derivatives build the Euler--Lagrange equations (for a Hamiltonian, Hamilton's
+equations), and the loss asks that they be satisfied, for instance by a double pendulum
+\ts{2}{2}{7:55}\ts{2}{2}{8:16}\ts{2}{2}{8:37}. Architectures and loss functions go hand in hand
+\ts{2}{2}{8:58}. A video on both is announced; the authors' code is open \ts{2}{2}{9:18}.
+
+\subsection{Norms as parsimony: \texorpdfstring{$\ell_2$}{l2} and \texorpdfstring{$\ell_1$}{l1}}\label{sec:norms}
+
+In Brunton's group the aim is interpretable and generalisable models: the two-norm is used to promote
+low-dimensional models and the one-norm to promote sparse ones, with few terms
+\ts{2}{2}{9:40}\ts{2}{2}{10:01}\ts{2}{2}{10:21}. Few terms are what make $F=ma$ interpretable and valid from an
+apple to a Moon landing (\cref{def:physical}) \ts{2}{2}{10:42}\ts{2}{2}{11:04}\ts{2}{2}{11:25}\ts{2}{2}{11:45}.
+
+\begin{definition}[New concepts: the norms of the loss]\label{def:norms}
+For $\vb a\in\R^n$: the Euclidean norm $\|\vb a\|_2=\bigl(\sum_i a_i^2\bigr)^{1/2}$ (distance ``as the crow
+flies''); the $\ell_1$ or Manhattan (taxicab) norm $\|\vb a\|_1=\sum_i|a_i|$ (distance along a street grid); the
+``$\ell_0$ norm'' $\|\vb a\|_0$, the number of non-zero entries (not a norm in the strict sense)
+\ts{2}{2}{12:05}\ts{2}{2}{12:26}.
+\end{definition}
+
+For the pendulum video, an autoencoder squeezes the megapixel images into a few variables, with the $\ell_2$
+error across the network; SINDy in the latent space finds the fewest terms that add up to $\ddot\theta$, measured
+by the $\ell_1$ norm; the loss balances the two \ts{2}{2}{12:47}\ts{2}{2}{13:07}\ts{2}{2}{13:27}\ts{2}{2}{13:48}.
+In Champion's work the loss (\cref{eq:sindy-ae-loss}) has the $\ell_2$ reconstruction error of the autoencoder,
+the $\ell_1$ term of SINDy and custom terms in the middle that tie the encoder--decoder to the dynamics; finding
+it took months of trial and error \ts{2}{2}{14:08}\ts{2}{2}{14:28}\ts{2}{2}{14:49}\ts{2}{2}{15:09}\ts{2}{2}{15:30}.
+
+\subsection{Sparse regression: the error--complexity trade-off}\label{sec:pareto}
+
+SINDy (Brunton, Proctor, Kutz) fits the time derivatives of the state with the fewest columns of a library
+$\Theta$ (polynomials, sines and cosines, \dots) \ts{2}{2}{15:50}\ts{2}{2}{16:11}\ts{2}{2}{16:31}. Plain least
+squares gives, say, 81 non-zero terms in each of $\dot x,\dot y,\dot z$, which no physics book would print
+\ts{2}{2}{16:52}\ts{2}{2}{17:13}. One therefore regularises the coefficients $\Xi$: a two-norm keeps them small, a
+one-norm makes them sparse, both together are the \emph{elastic net}; in SINDy one uses LASSO, elastic net or a
+custom loss and optimiser \ts{2}{2}{17:33}\ts{2}{2}{17:53}:
+\begin{equation}\label{eq:sparse-regression}
+  \min_{\Xi}\ \|\dot{\vb X}-\Theta(\vb X)\,\Xi\|_2^2+\lambda\|\Xi\|_1 ,
+\end{equation}
+data fit plus complexity, the latter being the measure of how physical the model is
+\ts{2}{2}{17:53}\ts{2}{2}{18:14}. With $\lambda$ very large the model is too sparse to have the right dynamics
+(underfit); with $\lambda=0$ it is plain least squares with all 81 terms (massively overfit). Varying $\lambda$
+gives a family of models; cross-validation on withheld data shows a sweet spot, the simplest model that
+describes the data (\cref{fig:pareto}) \ts{2}{2}{18:35}\ts{2}{2}{18:56}\ts{2}{2}{19:17}\ts{2}{2}{19:38}.
+Penalising complexity is what physics has done for 2\,000 years \ts{2}{2}{19:59}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[->] (0,0) -- (8,0) node[below left] {complexity (number of terms)};
+  \draw[->] (0,0) -- (0,4) node[above] {error};
+  \draw[thick, defcol] (0.6,3.6) .. controls (1.2,0.9) and (1.8,0.7) .. (7.4,0.35) node[above] {training};
+  \draw[thick, thmcol] (0.6,3.7) .. controls (1.4,0.6) and (3.6,0.6) .. (7.4,2.6) node[above] {test};
+  \draw[dashed] (2.5,0) node[below] {sweet spot} -- (2.5,2.2);
+  \node at (1,-0.9) {large $\lambda$: underfit};
+  \node at (6.3,-0.9) {$\lambda\to0$: overfit};
+\end{tikzpicture}
+\caption{Error against complexity along the family of models obtained by varying $\lambda$ (schematic).}\label{fig:pareto}
+\end{nfigure}
+
+\subsection{Symmetry in the loss}
+
+Besides architecture (\cref{sec:symmetry}), symmetry can enter the loss
+\ts{2}{2}{20:20}\ts{2}{2}{20:40}. If the output must not change under the mirror reflection $\vb x\to-\vb x$,
+instead of augmenting the data (doubling the data set and the cost) one adds a term such as
+\begin{equation}
+  \lambda\sum_i\bigl\|\vb f_{\boldsymbol\theta}(\vb x_i)-\vb f_{\boldsymbol\theta}(-\vb x_i)\bigr\|^2 ,
+\end{equation}
+a \emph{virtual} augmentation; the same works for rotations, translations and, in principle, any Lie or discrete
+group \ts{2}{2}{21:00}\ts{2}{2}{21:21}\ts{2}{2}{21:41}.
+
+In summary, stage 4 can embed physics as a differential-equation residual, as $\ell_2$ and $\ell_1$ penalties
+placed where they make the model low-dimensional or sparse, and as symmetry terms
+\ts{2}{2}{22:02}\ts{2}{2}{22:22}. Loss functions \emph{suggest} the physics; constrained optimisation, next, can
+enforce it almost exactly \ts{2}{2}{22:43}.
+
+\begin{exercise}[What does the penalty guarantee?]\label{ex:soft}
+A network is trained with the loss~\eqref{eq:pinn-loss}. (a) Does $\lambda\to\infty$ give the exact solution of the
+differential equation? What is missing? (b) Why can a large $\lambda$ make the optimisation harder?
+\end{exercise}
+
 \flushside
 \end{paracol}
