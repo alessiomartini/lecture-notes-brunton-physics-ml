@@ -524,5 +524,103 @@ needed for an unusual loss or constraint, or it is the best way to put physics i
 way (inventing an algorithm can be a whole PhD) and the gold standard: a loss \emph{promotes} physics, a constrained
 optimisation \emph{enforces} it \ts{2}{3}{32:00}\ts{2}{3}{32:21}.
 
+% ------------------------------------------------------------------
+\section{Recap: the stages blur}\label{sec:recap}
+
+\begin{recall}[The five stages]
+Problem, data, architecture, loss, optimisation (\cref{def:five-stages}); each can carry physics, and most of the
+effort of physics informed machine learning goes into the last three (\cref{sec:stage3,sec:stage4,sec:stage5})
+\ts{2}{4}{0:00}\ts{2}{4}{1:02}\ts{2}{4}{4:08}\ts{2}{4}{4:29}. A physical system gives data (a pendulum video, brain
+waves); ``physics'' often, though not always, means discovering good coordinates and the equations in them
+\ts{2}{4}{0:21}\ts{2}{4}{0:41}. Lift as a function of the geometry of an aerofoil is the running problem statement;
+its data may come from built wings or simulations, to be trusted or not \ts{2}{4}{1:23}\ts{2}{4}{1:44}.
+Architectures also include non-neural ones (linear and generalised linear models, Gaussian mixtures, decision
+trees), some easier to train on little data \ts{2}{4}{2:24}\ts{2}{4}{2:45}; the loss is small when the job is done
+well, and an optimiser, explicit or not, tunes the parameters \ts{2}{4}{3:06}\ts{2}{4}{3:27}\ts{2}{4}{3:47}.
+\end{recall}
+
+\subsection{Why bother: data and generalisation}
+
+Why not train a huge network and let it learn the physics, the ``Google approach''? Because it works with nearly
+infinite data and compute, training many models in parallel and keeping the one that does the job; scientists and
+engineers rarely can \ts{2}{4}{5:30}\ts{2}{4}{5:51}\ts{2}{4}{6:11}. Testing wing geometries in a wind tunnel or in
+accurate simulations may cost millions of dollars, leaving few data points. Restricting the model space by known
+physics (symmetry, energy or mass conservation) often reduces dramatically the data needed
+\ts{2}{4}{6:32}\ts{2}{4}{6:52}\ts{2}{4}{7:13}\ts{2}{4}{7:33}.
+
+The second reason is design outside the training data (\cref{sec:extrapolate}). Networks interpolate within the
+convex hull of the data; to generalise one must capture the underlying physics, and Brunton proposes this as a
+working definition: \emph{physics is the part of a model that generalises}
+\ts{2}{4}{7:53}\ts{2}{4}{8:13}\ts{2}{4}{8:34}\ts{2}{4}{8:54}. With a data set like Google's image library almost
+anything new lies ``between'' training examples, and the line between interpolation and extrapolation blurs; with
+limited data from the physical world it does not \ts{2}{4}{9:15}\ts{2}{4}{9:35}. Physical models also help
+scientific discovery and active learning, where one samples new data where needed, and lead to digital twins
+\ts{2}{4}{9:56}\ts{2}{4}{10:16}.
+
+The two dual problems remain: enforce physics to make algorithms from image and language processing perform
+better, and discover physics from data, for instance equations for brain activity, a school of fish or the spread
+of a disease \ts{2}{4}{10:38}\ts{2}{4}{10:58}\ts{2}{4}{11:19}.
+
+\subsection{One method, several stages}
+
+The lines between stages 3, 4 and 5 are blurred: a custom architecture needs a custom loss, and a custom loss
+often cannot be minimised by off-the-shelf stochastic gradient descent or least squares
+\ts{2}{4}{11:41}\ts{2}{4}{12:03}\ts{2}{4}{12:23}\ts{2}{4}{12:43}. Three examples
+(\cref{tab:three-stages}):
+
+\begin{enumerate}
+  \item \textbf{SINDy autoencoder.} An autoencoder for coordinates (a neural architecture good at compressing), a
+        sparse library regression for the dynamics (a generalised linear model), Champion's loss
+        (\cref{eq:sindy-ae-loss}), and for the sparsity term possibly SR3 instead of plain Adam or stochastic
+        gradient descent. Even the problem statement, ``find coordinates and dynamics'', contains physics
+        \ts{2}{4}{13:04}\ts{2}{4}{13:25}\ts{2}{4}{13:46}\ts{2}{4}{14:06}\ts{2}{4}{14:27}\ts{2}{4}{14:47}\ts{2}{4}{15:08}.
+  \item \textbf{Symbolic regression.} Function trees (architecture), a score (loss) and an evolutionary algorithm
+        that breeds them by mutation and crossover (optimiser) \ts{2}{4}{15:30}\ts{2}{4}{15:50}\ts{2}{4}{16:11}. The
+        world is messier than five boxes, which gives several ways of putting physics into one problem
+        \ts{2}{4}{16:31}.
+  \item \textbf{Lagrangian network} (Cranmer and coauthors). For mechanical systems, rich in structure and
+        symmetry (Euler, Lagrange, Hamilton, Newton): the choice of learning the Lagrangian is architecture, the
+        loss imposes the Euler--Lagrange equations on derivatives computed by automatic differentiation, which helps
+        preserve energy in a double pendulum. In effect a custom neural ODE with Lagrangian structure
+        \ts{2}{4}{16:52}\ts{2}{4}{17:13}\ts{2}{4}{17:34}\ts{2}{4}{17:54}\ts{2}{4}{18:15}.
+\end{enumerate}
+
+\begin{nfigure}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Method} & \textbf{Architecture} & \textbf{Loss} & \textbf{Optimiser}\\
+\midrule
+SINDy autoencoder & autoencoder $+$ library & reconstruction, consistency, $\ell_1$ & custom (e.g.\ SR3)\\
+Lagrangian network & learns $\mathcal L(q,\dot q)$ & Euler--Lagrange & gradient based\\
+Symbolic regression & expression trees & fit, complexity & evolutionary\\
+piDMD & linear model in $\mathcal M$ & $\|\vb Y-A\vb X\|_F$ & constrained (Procrustes)\\
+\bottomrule
+\end{tabular}
+\captionof{table}{Where the methods of this chapter put the physics (our summary).}\label{tab:three-stages}
+\end{nfigure}
+
+Each architecture announced (five hours on SINDy, a few on operator methods and PINNs, ResNets and neural ODEs)
+brings its own loss and often its own optimiser. Symmetry, in particular, can go into the architecture, into the
+loss, into a constrained optimisation, or into several at once \ts{2}{4}{18:36}\ts{2}{4}{18:57}\ts{2}{4}{19:17}.
+
+\subsection{Applications, digital twins, benchmarks}
+
+The case studies will come from engineering, mostly time-dependent: fluid mechanics, materials science,
+robotics and autonomy, digital twins, manufacturing \ts{2}{4}{19:38}. Even a static piece of metal was made by an
+annealing process and ages. Each domain differs in what physics means, which data exist, what the model is for
+and how strict the criteria are \ts{2}{4}{19:58}\ts{2}{4}{20:18}. Testing a new superalloy costs tens of thousands
+of dollars and there are not millions of examples: constraints very different from those of an aircraft or an
+autonomous robot \ts{2}{4}{20:39}\ts{2}{4}{21:00}. Much of this builds towards the digital twin, a framework that
+combines learned models, physical models and data to design and optimise engineering systems; alongside pure
+discovery (particle physics, corrections to gravity), engineering design is where physics informed models are
+most useful \ts{2}{4}{21:22}\ts{2}{4}{21:43}\ts{2}{4}{22:04}.
+
+Classic machine learning advanced through data, algorithms, open code, compute and above all \emph{benchmark}
+data sets and problems; science and engineering need new ones
+\ts{2}{4}{22:24}\ts{2}{4}{22:45}\ts{2}{4}{23:05}. Examples: the common task framework of the AI Institute in
+Dynamic Systems, led by Nathan Kutz, closed-loop flow-control environments and laboratory hardware to test
+algorithms \ts{2}{4}{23:05}\ts{2}{4}{23:25}. The lectures that follow go into case studies and deep dives
+\ts{2}{4}{23:45}.
+
 \flushside
 \end{paracol}
