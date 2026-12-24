@@ -6,7 +6,7 @@
 - [x] Setup: repo, playlist (sources/playlist.md), trascrizioni 23/24, scheletro LaTeX, build scroll
 - [x] Cap. 1: quadro generale, stadio 1 problema, stadio 2 dati (video 1-3)
 - [x] Cap. 2: architettura, loss, ottimizzazione, riepilogo, anteprima (video 4-8), con fotogrammi delle slide
-- [ ] Cap. 3: autoencoder, coordinate per la dinamica (video 9)
+- [x] Cap. 3: autoencoder, coordinate per la dinamica (video 9), con fotogrammi delle slide
 - [ ] Cap. 4: SINDy, 5 parti (video 10-14; il 11 senza sottotitoli)
 - [ ] Cap. 5: discrepancy modeling (video 15)
 - [ ] Cap. 6: Hamiltonian e Lagrangian NN (video 16-17)
@@ -35,6 +35,7 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-24: cap. 3 scritto (video 9), aggiunta la Parte "Methods". Definizione di Koopman ed esercizi (lifting, Duffing, Cole-Hopf) sono aggiunte nostre, non del video.
 - 2026-12-24: cap. 2 scritto (video 4-8), formule controllate sulle slide; confermata la loss del SINDy autoencoder del cap. 1. Sezioni del libro citate non rilette.
 - 2026-12-22: layout back to A4, one column: no right column, examples/proofs inline, course notes (grey) and history (brown) as real PDF comments (margin icon, text in popup); scroll build dropped; abstract says how the notes were made.
 - 2026-11-29: tools/transcripts.py imports the shared core from the private repo yt-transcripts (clone it next to this repo); regenerated outputs byte-identical.

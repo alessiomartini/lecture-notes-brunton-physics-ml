@@ -1,0 +1,354 @@
+% !TEX root = ../main.tex
+\chapter{Autoencoders: learning coordinates for dynamics}\label{ch:autoencoders}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{3}{1}{V3.1 Deep Learning to Discover Coordinates for Dynamics: Autoencoders \& Physics Informed Machine Learning} & 26:56 & Coordinates and dynamics learned together: SVD as a linear autoencoder, deep autoencoders, SINDy in the latent space, linearising coordinates (DMD, Koopman), PDEs and Green's functions.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcript} \file{sources/transcripts/C03-V01.txt} (automatic captions, local only).
+\textbf{Slides} read from video frames.
+\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: Ch.~1 (SVD), Ch.~7 (data-driven dynamical
+systems); not re-read for this chapter.
+\end{sources}
+
+% ------------------------------------------------------------------
+\section{The joint problem: coordinates and dynamics}\label{sec:joint}
+
+The subject is learning, at the same time, a coordinate system and the dynamics in it, such that the dynamics are
+\emph{parsimonious} \ts{3}{1}{0:00}\ts{3}{1}{0:21}. A high-dimensional state $\vb x$ (for instance the frames of a
+video) is mapped by an encoder $\varphi$ to a latent state $\vb z=\varphi(\vb x)$ that keeps the minimal essential
+information, and a decoder $\psi$ maps back, $\vb x\approx\psi(\vb z)$ \ts{3}{1}{0:41}\ts{3}{1}{1:02}. In the latent
+space one wants
+\begin{equation}\label{eq:latent-dynamics}
+  \frac{d}{dt}\vb z=\vb f(\vb z),\qquad \vb f\ \text{as simple as possible}.
+\end{equation}
+The problem is \emph{dual}: discovering the coordinates $(\varphi,\psi)$ and discovering the dynamical system $\vb f$
+\ts{3}{1}{1:23}\ts{3}{1}{1:43}. The lecture goes through architectures, restrictions on $\vb f$, $\varphi$ and $\psi$,
+and some history of coordinates in dynamical systems \ts{3}{1}{2:04}.
+
+The motivating case is the video of the pendulum of \cref{sec:pendulum}: from a megapixel image evolving in time,
+discover without a human expert that the angle $\theta$ is the minimal variable and that it obeys a simple
+differential equation (\cref{eq:pendulum}) \ts{3}{1}{2:24}\ts{3}{1}{2:45}. Nathan Kutz calls this ``GoPro physics'':
+watch the world with a camera and learn how clouds evolve, pendulums swing, balls fall
+\ts{3}{1}{3:06}. It is a difficult task.
+
+\subsection{Three challenges for dynamical systems}
+
+Most of the world evolves in time and space, $\dot{\vb x}=\vb f(\vb x)$: a fluid, an autonomous vehicle, the neurons
+of a brain, weather, a disease \ts{3}{1}{3:29}\ts{3}{1}{3:49}. The slide lists three difficulties:
+
+\begin{enumerate}
+  \item \textbf{Unknown or partially known equations} (the brain): discover the model from data
+        \ts{3}{1}{3:49}\ts{3}{1}{4:09}.
+  \item \textbf{Nonlinearity}: even a little of it hampers simulation, estimation, prediction and control from
+        limited measurements; a good change of coordinates can simplify it a lot \ts{3}{1}{4:09}\ts{3}{1}{4:30}.
+  \item \textbf{High dimension}: camera pixels, or a flow with thousands or millions of degrees of freedom; but the
+        data contain patterns, so low-dimensional coordinates exist in which to find the dynamics
+        \ts{3}{1}{4:30}\ts{3}{1}{4:50}.
+\end{enumerate}
+
+Fluids are the example: a weather system or a flow needs hundreds of thousands to billions of degrees of freedom on
+a computer or in satellite images, yet few patterns matter \ts{3}{1}{5:11}\ts{3}{1}{5:32}. The slide shows such
+\emph{coherent structures}, a vortex street in the clouds behind Rishiri Island (Japan) and in the flow past a
+cylinder at Reynolds number 100 (Taira et al., \emph{AIAA J.}, 2017).
+
+% ------------------------------------------------------------------
+\section{From the SVD to deep autoencoders}\label{sec:svd-ae}
+
+\subsection{SVD, PCA, POD: a shallow linear autoencoder}
+
+\begin{definition}[New concepts: POD modes]\label{def:pod}
+For snapshots of a field $\vb u(\vb x,t)$ with mean $\bar{\vb u}$, the \emph{proper orthogonal decomposition} writes
+\begin{equation}\label{eq:pod}
+  \vb u(\vb x,t)\approx\bar{\vb u}(\vb x)+\sum_{k=1}^{r}\boldsymbol\varphi_k(\vb x)\,a_k(t),
+\end{equation}
+with orthonormal spatial \emph{modes} $\boldsymbol\varphi_k$ and time-dependent amplitudes $a_k$, computed by the
+singular value decomposition of the data matrix. It is also called principal component analysis (in statistics);
+\emph{proper} is in the old sense of ``belonging to'' the data, as in proper values (eigenvalues).
+\end{definition}
+
+The same tool has many names \ts{3}{1}{5:52}. A few modes capture most of the energy, or variance, of the system
+\ts{3}{1}{6:12}. It is a data-driven generalisation of the Fourier transform: a basis tailored to the data at hand
+\ts{3}{1}{6:32}. In neural-network terms it is a \emph{shallow linear autoencoder}: compress the flow field, stacked
+into a vector $\vb x$, to a few variables $\vb z$ from which as much of $\vb x$ as possible can be lifted back; the two
+weight matrices are the $U$ and $V$ of the SVD and $\vb z$ holds the mode amplitudes
+\ts{3}{1}{6:52}\ts{3}{1}{7:13}. In practice one should not compute an SVD by training a network: classical numerical
+linear algebra is far more efficient. The picture is an abstraction to be generalised
+\ts{3}{1}{7:13}\ts{3}{1}{7:33}.
+
+\begin{remark}
+A trained linear autoencoder spans the same subspace as the first $r$ modes, but its weights need not be the
+singular vectors: inserting any invertible matrix $M$ between decoder and encoder, $(UM)(M^{-1}U^T)$, leaves the
+reconstruction unchanged.
+\end{remark}
+
+\begin{exercise}[The linear autoencoder and the SVD]\label{ex:linear-ae}
+Show that $\min_{D\in\R^{n\times r},\,E\in\R^{r\times n}}\|\vb X-DE\vb X\|_F$ is attained by $D=U_r$, $E=U_r^T$, where
+$\vb X=U\Sigma V^T$. (You may use the Eckart--Young theorem.) What is $\vb z$ then?
+\end{exercise}
+
+\subsection{Deep autoencoders}
+
+Now give encoder and decoder many hidden layers and nonlinear activation functions. Instead of a linear subspace
+one learns a \emph{nonlinear manifold}, parametrised by $\vb z$, on which the data are efficiently represented,
+often with a massive reduction of the number of variables (\cref{fig:subspace})
+\ts{3}{1}{7:55}\ts{3}{1}{8:16}\ts{3}{1}{8:36}. One builds it in TensorFlow or PyTorch, fixes the number of latent
+variables (say three) and the architecture, and trains so that output and input agree as well as possible despite
+the bottleneck \ts{3}{1}{8:57}\ts{3}{1}{9:18}:
+\begin{equation}\label{eq:ae-loss}
+  \min_{\varphi,\psi}\ \sum_i\bigl\|\vb x_i-\psi(\varphi(\vb x_i))\bigr\|_2^2 .
+\end{equation}
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[thick, defcol] (-0.3,0.3) -- (4.3,2.5);
+  \foreach \x/\y in {0.3/0.9,1.0/0.6,1.6/1.6,2.3/1.1,3.0/2.2,3.7/1.9} \fill (\x,\y) circle (1.5pt);
+  \node at (2,-0.4) {SVD: linear subspace};
+  \begin{scope}[xshift=7cm]
+    \draw[thick, thmcol] (0,0.4) .. controls (1,3.2) and (2.6,-0.6) .. (4,2.4);
+    \foreach \x/\y in {0.25/0.99,0.83/1.68,1.55/1.45,2.3/1.0,3.05/1.2,3.65/1.9} \fill (\x,\y) circle (1.5pt);
+    \node at (2,-0.4) {deep autoencoder: curved manifold};
+  \end{scope}
+\end{tikzpicture}
+\caption{Data close to a curve: a linear method needs more dimensions to represent what one nonlinear coordinate
+describes (schematic).}\label{fig:subspace}
+\end{nfigure}
+
+The networks are then asked for more than compression: to predict, accurately and efficiently, how the latent state
+evolves, so encoder, decoder \emph{and} $\vb f$ are learned. Understanding the physics behind high-dimensional data
+such as movies is becoming a large topic in machine learning \ts{3}{1}{9:38}\ts{3}{1}{9:59}.
+
+\subsection{Why coordinates matter}
+The reason to search for good coordinates at all is the planetary example of \cref{ch:big-picture}.
+
+
+\begin{recall}[Geocentric and heliocentric coordinates]
+With the Earth at the centre the planets (in the visualisation by Malin Christersson) draw circles on circles with no
+evident law; with the Sun at the centre the system becomes simple enough to discover Kepler's laws and $F=ma$
+(\cref{sec:stage2}). Simple dynamics need the right coordinates, which has proved true again and again in physics
+\ts{3}{1}{10:20}\ts{3}{1}{10:41}\ts{3}{1}{11:02}\ts{3}{1}{11:22}\ts{3}{1}{11:43}.
+\end{recall}
+
+% ------------------------------------------------------------------
+\section{Sparse dynamics in the latent space: the SINDy autoencoder}\label{sec:sindy-ae}
+
+Kathleen Champion, as a PhD student with Kutz and Brunton, combined a deep autoencoder with SINDy
+\ts{3}{1}{12:03}: extra loss terms make the latent dynamics a \emph{sparse linear combination} of candidate
+nonlinearities from a library $\Theta(\vb z)$, so that few terms give $\dot z_1,\dot z_2,\dot z_3$
+\ts{3}{1}{12:23}\ts{3}{1}{12:43}. With $\vb z=\varphi(\vb x)$, the chain rule gives the latent derivative
+\begin{equation}
+  \dot{\vb z}_i=\nabla_{\vb x}\varphi(\vb x_i)\,\dot{\vb x}_i,\qquad \Theta(\vb z_i^T)=\Theta\bigl(\varphi(\vb x_i)^T\bigr),
+\end{equation}
+and the slide's loss (\cref{eq:sindy-ae-loss}) has four terms
+\ts{3}{1}{13:04}\ts{3}{1}{13:24}\ts{3}{1}{13:45}:
+\begin{equation*}
+\begin{aligned}
+  &\underbrace{\|\vb x-\psi(\vb z)\|_2^2}_{\text{reconstruction}}
+  +\lambda_1\underbrace{\bigl\|\dot{\vb x}-(\nabla_{\vb z}\psi(\vb z))\,\Theta(\vb z^T)\Xi\bigr\|_2^2}_{\text{SINDy loss in }\dot{\vb x}}\\
+  &\qquad+\lambda_2\underbrace{\bigl\|(\nabla_{\vb x}\vb z)\,\dot{\vb x}-\Theta(\vb z^T)\Xi\bigr\|_2^2}_{\text{SINDy loss in }\dot{\vb z}}
+  +\lambda_3\underbrace{\|\Xi\|_1}_{\text{sparsity}} .
+\end{aligned}
+\end{equation*}
+
+\begin{enumerate}
+  \item The reconstruction term keeps a faithful latent space, as in \cref{eq:ae-loss} without the dynamics.
+  \item The $\ell_1$ term leaves as few terms as possible: an interpretable model, more like $F=ma$ than a long
+        expression.
+  \item The two middle terms make the time derivatives of the different parts of the network consistent: the
+        derivative predicted in $\vb z$ and pushed forward by the decoder must match $\dot{\vb x}$, and $\dot{\vb x}$ pulled
+        into the latent space must match the prediction. They also avoid a degenerate solution in which the network
+        just shrinks $\vb z$ as much as it can, so that the coefficients are small too
+        \ts{3}{1}{13:45}\ts{3}{1}{14:05}.
+\end{enumerate}
+
+Champion obtained very sparse models in the latent space for several complex systems, one of them a synthetic movie
+of a pendulum \ts{3}{1}{14:05}\ts{3}{1}{14:26}.
+
+\begin{exercise}[Why shrinking $\vb z$ is a problem]\label{ex:shrink}
+Keep only the terms $\|\vb x-\psi(\vb z)\|^2$, $\|(\nabla_{\vb x}\vb z)\dot{\vb x}-\Theta(\vb z^T)\Xi\|^2$ and $\|\Xi\|_1$, with a
+library of linear terms plus higher ones. Replace $\varphi$ by $\epsilon\varphi$ and $\psi(\vb z)$ by $\psi(\vb z/\epsilon)$.
+How do the three terms change if $\Xi$ is rescaled suitably? Which term of the full loss removes the problem?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Linearising coordinates}\label{sec:koopman}
+
+A stronger wish: coordinates in which the dynamics are \emph{linear},
+\begin{equation}\label{eq:linear-latent}
+  \frac{d}{dt}\vb z=\vb L\,\vb z .
+\end{equation}
+Koopman operator theory says that this is often possible, with many caveats \ts{3}{1}{14:46}\ts{3}{1}{15:07}.
+
+\begin{definition}[New concepts: Koopman operator and eigenfunctions]\label{def:koopman}
+For a map $\vb x_{k+1}=\vb F(\vb x_k)$, the \emph{Koopman operator} $\K$ acts on \emph{observables} $g$ (scalar
+functions of the state) by composition, $(\K g)(\vb x)=g(\vb F(\vb x))$. It is linear, even if $\vb F$ is not, but
+acts on an infinite-dimensional space. An \emph{eigenfunction}, $\K\phi=\lambda\phi$ (in continuous time
+$\nabla\phi\cdot\vb f=\mu\phi$), is a coordinate that evolves linearly. Named after Bernard Koopman (1931).
+\end{definition}
+
+Why linear? Linear systems are solved by textbook methods, and optimal estimators and controllers take one line of
+Matlab or Python \ts{3}{1}{15:07}\ts{3}{1}{15:28}. The price is a heavy load on encoder and decoder
+\ts{3}{1}{15:28}. Coordinates with a few sparse nonlinear terms, as above, are a moderate requirement, related to the
+\emph{normal forms} of dynamical systems theory; removing all nonlinear terms is a much stronger constraint, so such
+networks are harder and more expensive to train and the functions may be much nastier
+\ts{3}{1}{15:49}\ts{3}{1}{16:10}. The cost is paid once, offline: the coordinates can then be used online cheaply,
+for optimal estimation and control \ts{3}{1}{16:31}.
+
+\begin{exercise}[A finite-dimensional linearisation]\label{ex:lifting}
+For $\dot x_1=\mu x_1$, $\dot x_2=\lambda(x_2-x_1^2)$, find a third observable $z_3$ such that
+$\vb z=(x_1,x_2,z_3)$ obeys \cref{eq:linear-latent}, and write $\vb L$. Is the latent space smaller or larger than the
+original one?
+\end{exercise}
+
+\subsection{DMD and deep Koopman networks}
+
+If $\varphi$ and $\psi$ are shallow and linear, the linear-dynamics autoencoder is \emph{dynamic mode decomposition}
+(\cref{def:pidmd}), used at length in fluid mechanics and elsewhere for linear representations of nonlinear systems
+such as periodic flows: in essence a linear regression on the SVD coordinates
+\ts{3}{1}{16:52}\ts{3}{1}{17:13}\ts{3}{1}{17:33}. With deep nonlinear encoder and decoder one learns a
+\emph{nonlinear analogue of DMD}: coordinates in which the system looks linear
+\ts{3}{1}{17:33}\ts{3}{1}{17:54}. Many groups have done it. Bethany Lusch, then a postdoc with Kutz and Brunton, built
+the deep Koopman autoencoder (Lusch, Kutz, Brunton, \emph{Nat.\ Commun.}\ 2018)
+\ts{3}{1}{17:54}\ts{3}{1}{18:15}; for the pendulum and the flow past a cylinder, which have a \emph{continuous}
+spectrum of eigenvalues, the network also had to parametrise the linear dynamics by the frequency
+\ts{3}{1}{18:15}\ts{3}{1}{18:36}. The slide lists further work: Mardt, Pasquali, Wu and Noé (2018), Wehmeyer and Noé
+(2018), Yeung, Kundu and Hodas (2017), Takeishi, Kawahara and Yairi (2017), Otto and Rowley (2019)
+\ts{3}{1}{18:36}.
+
+\subsection{Constrict or lift?}\label{sec:two-philosophies}
+
+A review by Brunton, Budišić, Kaiser and Kutz (arXiv 2102.12086, about 100 pages) covers neural and other ways of
+finding such coordinates; the community follows two philosophies (\cref{fig:two-ae})
+\ts{3}{1}{18:57}\ts{3}{1}{19:17}:
+
+\begin{enumerate}
+  \item \textbf{Constrictive autoencoder}: choke the state down to a low-dimensional $\vb z$, evolve it linearly,
+        decode \ts{3}{1}{19:37}.
+  \item \textbf{Lifting}: map the state (even a high-dimensional one) to a \emph{higher}-dimensional $\vb z$, evolve it
+        with a matrix $\vb K$, map back \ts{3}{1}{19:58}. This recalls pooling and lifting, and kernel methods: in very
+        high dimension nonlinear processes can look more linear \ts{3}{1}{20:18}\ts{3}{1}{20:39}.
+\end{enumerate}
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, net/.style={draw=intucol, thick, fill=intucol!12}, op/.style={draw=thmcol, thick, fill=thmcol!12}]
+  \foreach \yy/\h/\lab in {0/0.45/constrictive, -3.2/1.25/lifting} {
+    \begin{scope}[yshift=\yy cm]
+      \draw[net] (0,-0.8) -- (0,0.8) -- (1.6,\h) -- (1.6,-\h) -- cycle;
+      \node at (0.8,0) {$\varphi$};
+      \draw[op] (2,-\h) rectangle (3.6,\h);
+      \node at (2.8,0) {$\vb K$};
+      \draw[net] (4,-\h) -- (4,\h) -- (5.6,0.8) -- (5.6,-0.8) -- cycle;
+      \node at (4.8,0) {$\psi$};
+      \node[left] at (0,0) {$\vb x_k$};
+      \node[right] at (5.6,0) {$\vb x_{k+1}$};
+      \node[right] at (6.9,0) {\lab};
+    \end{scope}
+  }
+\end{tikzpicture}
+\caption{The two architectures of the review: $\vb z_{k+1}=\vb K\vb z_k$ with a latent space smaller (top) or larger
+(bottom) than the state.}\label{fig:two-ae}
+\end{nfigure}
+
+Both are valid and both are explored \ts{3}{1}{21:19}. The constrictive one is often closer to physical intuition,
+that even in very high dimension a few coherent structures dominate and are what one wants to follow linearly, so it
+may be more interpretable \ts{3}{1}{20:39}\ts{3}{1}{20:59}.
+
+\subsection{Four views of the Duffing oscillator}
+
+The review's example is the Duffing oscillator, a particle in a double-well potential, with three fixed points
+\ts{3}{1}{21:19}\ts{3}{1}{21:40}. The idea of Koopman is to enlarge, by a nonlinear change of coordinates, the region
+where a linearisation is valid:
+
+\begin{enumerate}
+  \item local linearisations around the fixed points, each valid only nearby;
+  \item coordinates in which the dynamics are approximately linear in a whole region around one fixed point
+        \ts{3}{1}{21:40}\ts{3}{1}{22:00};
+  \item a global coordinate that is linear: the energy $H$ is an eigenfunction with eigenvalue zero,
+        $\dot H=0\cdot H$ \ts{3}{1}{22:00}\ts{3}{1}{22:20};
+  \item rescaling space and time, so that a nonlinear oscillator looks like a linear one, a sine--cosine pair
+        \ts{3}{1}{22:20}\ts{3}{1}{22:41}.
+\end{enumerate}
+
+The last idea was pursued by Henning Lange with deep networks (Lange, Brunton, Kutz, \emph{From Fourier to Koopman},
+JMLR 2021), with very simple and accurate low-dimensional representations even for a shear-layer flow
+\ts{3}{1}{22:41}\ts{3}{1}{23:02}\ts{3}{1}{23:22}.
+
+\begin{exercise}[The energy as an eigenfunction]\label{ex:duffing}
+For $\ddot x=x-x^3$: find the three fixed points and their stability, write $H(x,\dot x)$, and check that $\dot H=0$.
+Why can $H$ alone not reconstruct the state?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{PDEs and Green's functions}\label{sec:pde-koopman}
+
+Spatio-temporal systems too often have coordinates in which they look approximately linear. Craig Gin and Bethany
+Lusch extended the deep Koopman networks to partial differential equations (Gin, Lusch, Brunton, Kutz,
+\emph{Eur.\ J.\ Appl.\ Math.}\ 2021) \ts{3}{1}{23:22}\ts{3}{1}{23:43}. The classic example is Burgers' equation,
+which forms shock waves,
+\begin{equation}
+  u_t+u\,u_x=\nu\,u_{xx},
+\end{equation}
+mapped by the Cole--Hopf transformation to the linear heat equation. The network learns such a linearising
+transform from data alone, without first principles and without access to the governing equation
+\ts{3}{1}{23:43}\ts{3}{1}{24:03}\ts{3}{1}{24:24}.
+
+\begin{exercise}[Cole--Hopf]\label{ex:cole-hopf}
+Show that if $\phi_t=\nu\phi_{xx}$ then $u=-2\nu\,\phi_x/\phi$ solves Burgers' equation.
+\end{exercise}
+
+\begin{application}[DeepGreen]
+With Craig Gin and Dan Shea (Gin, Shea, Brunton, Kutz, arXiv 2101.07206): nonlinear analogues of \emph{Green's
+functions}, very useful for linear boundary value problems \ts{3}{1}{24:24}\ts{3}{1}{24:44}. A nonlinear problem
+$N[\vb u]=F$ is encoded by two autoencoders, $\vb v=\psi(\vb u)$ and $f=\phi(F)$, into a linear one, $L[\vb v]=f$, solved by
+superposition,
+\begin{equation*}
+  v(x)=\int G(x,\xi)\,f(\xi)\,d\xi ,
+\end{equation*}
+and decoded back, $\vb u=\psi^{-1}(\vb v)$ (here $\psi,\phi$ are the letters of the slide, both encoders). Applications:
+nonlinear beam theory, or wings deforming far beyond the linear approximation
+\ts{3}{1}{24:44}\ts{3}{1}{25:05}.
+\end{application}
+
+% ------------------------------------------------------------------
+\section{Summary and outlook}
+
+Learning coordinates and dynamics together is one of the most active areas of physics informed machine learning and
+of physics discovery: for the brain, the climate or a disease one does not know in which coordinates a law as simple
+as $F=ma$ or $E=mc^2$ would appear \ts{3}{1}{25:05}\ts{3}{1}{25:26}. One poses a joint optimisation problem for
+$\varphi$, $\psi$ and $\vb f$, with $\vb f$ as simple as possible; two choices are shown, $\vb f$ sparse and nonlinear
+(SINDy), or $\vb f$ linear, a matrix (Koopman) \ts{3}{1}{25:47}\ts{3}{1}{26:07}. Other constraints can be put on $\vb f$,
+$\varphi$ and $\psi$: symmetries that the embedding should respect, conservation of momentum or energy. Such networks
+are being built, and there is much room both to put partially known physics in and to learn new physics
+\ts{3}{1}{26:07}\ts{3}{1}{26:27}\ts{3}{1}{26:47}.
+
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item What is learned in the joint coordinates--dynamics problem, and why are the two parts not separable?
+  \item In what sense is the SVD an autoencoder? What does a deep autoencoder add?
+  \item Write the four terms of the SINDy autoencoder loss. What goes wrong without the middle ones?
+  \item What does a Koopman eigenfunction satisfy, and why are such coordinates valuable?
+  \item What are the constrictive and the lifting architectures, and what speaks for each?
+  \item Give a classical transformation that linearises a nonlinear PDE.
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{Latent dynamics} $\vb z=\varphi(\vb x)$, $\dot{\vb z}=\vb f(\vb z)$, $\vb x\approx\psi(\vb z)$ (\cref{sec:joint}).
+  \keyconcept{POD} $\vb u\approx\bar{\vb u}+\sum_k\boldsymbol\varphi_ka_k$, a shallow linear autoencoder (\cref{def:pod}).
+  \keyconcept{Deep autoencoder} A curved manifold instead of a subspace (\cref{eq:ae-loss}).
+  \keyconcept{SINDy autoencoder} Sparse $\vb f$ in learned coordinates, with chain-rule consistency (\cref{sec:sindy-ae}).
+  \keyconcept{Koopman} $(\K g)(\vb x)=g(\vb F(\vb x))$, linear on observables (\cref{def:koopman}); DMD is the linear
+  autoencoder, deep Koopman the nonlinear one (\cref{sec:koopman}).
+  \keyconcept{Constrict or lift} Latent space smaller or larger than the state (\cref{sec:two-philosophies}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}
