@@ -27,7 +27,9 @@
     (\url{https://www.youtube.com/playlist?list=PLMrJAkhIeNNQ0BaKuBKY43k4xMo6NSbBa}), which accompanies the
     book by S.~L.~Brunton and J.~N.~Kutz, \emph{Data-Driven Science and Engineering: Machine Learning,
     Dynamical Systems, and Control} (Cambridge University Press; chapters at
-    \url{http://databookuw.com}). \emph{How they were made.} The source is the videos: their automatic YouTube captions (a Whisper transcription for V4.2, which has none), paraphrased and re-derived, not transcribed; equations written on the slides are read from video frames. The notes were written with Claude Code (Anthropic), using Claude Opus~5.5, Claude Sonnet~5.5 and Claude Sonnet~5.6, under written rules: paraphrase, never invent; every point linked to the second of the video it comes from; book sections cited for further reading. Not reviewed by the lecturer: mistakes are possible. All rights on the original lectures
+    \url{http://databookuw.com}). \emph{How they were made.} The source is the videos: their automatic YouTube captions (a Whisper transcription for V4.2, which has none), paraphrased and re-derived, not transcribed; equations written on the slides are read from video frames; the research
+papers named in each chapter are used to check formulas and to add details, marked as such. The ten chapters cover
+all 24 videos. The notes were written with Claude Code (Anthropic), using Claude Opus~5.5, Claude Opus~5.6, Claude Sonnet~5.5 and Claude Sonnet~5.6, under written rules: paraphrase, never invent; every point linked to the second of the video it comes from; book sections cited for further reading. Not reviewed by the lecturer: mistakes are possible. All rights on the original lectures
     and book belong to their authors.
   \end{minipage}
   \vspace{1cm}
@@ -41,8 +43,9 @@ The playlist has 24 videos. These notes group them by topic: each chapter collec
 subject, and its sections follow the videos. Every chapter opens with a \textbf{Sources} box listing the
 videos (each one a link) and, when available, the matching sections of the book by Brunton and Kutz.
 The first chapters give the frame of the whole course (the five stages of machine learning and where physics
-enters each of them); the later ones study one architecture or method at a time (autoencoders, SINDy, Hamiltonian
-and Lagrangian networks, neural operators, PINNs, \dots). The full plan is in \file{ROADMAP.md}.
+enters each of them); the later ones study one architecture or method at a time: autoencoders, SINDy, discrepancy
+modelling, Hamiltonian and Lagrangian networks, neural implicit flow, neural ODEs and ResNets, symbolic regression,
+operator learning and physics informed neural networks.
 
 \paragraph{Boxes.}
 \begin{itemize}
@@ -98,5 +101,6 @@ notes}, which also lists how read and unread notes are marked.
 \include{chapters/ch07-nif-node-resnet}
 \include{chapters/ch08-symbolic-regression}
 \include{chapters/ch09-operator-learning}
+\include{chapters/ch10-pinns}
 
 \end{document}

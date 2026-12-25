@@ -47,7 +47,7 @@ returns the value $u(\vb x)$: the field is not a table of values on a grid, it i
 A \emph{hypernetwork} is a network whose output is the weights and biases of another network (Ha, Dai, Le, 2016).
 \end{definition}
 
-The shape net is much like the network of a PINN: it models an output field, say a velocity field, as a function of
+The shape net is much like the network of a PINN (\cref{ch:pinns}): it models an output field, say a velocity field, as a function of
 space. The parameter net modulates it with what can change in the system: the Mach and Reynolds numbers of a flow,
 other parameters, or time; as time goes on, the parameter net changes the shape net, so that $u(\vb x)$ evolves
 \ts{7}{1}{1:23}\ts{7}{1}{1:43}. The design separates what is mainly spatial (the shape net) from what is exogenous,
