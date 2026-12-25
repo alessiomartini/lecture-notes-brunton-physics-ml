@@ -189,7 +189,9 @@ among those above, could then turn one of them back into something close to a pa
 While these operations are listed, the slide shows the cycle that they form (\cref{fig:pysr-loop}; the sampling and
 replacement steps are read from the slide). From the population a random subsample is drawn and its fittest member selected. It is then mutated, or crossed over
 (the top two), or simplified, or has its constants optimised, and the result replaces the \emph{oldest} member of the
-population.
+population. This is the simplified picture: in the pseudocode of the paper (Algorithms~1 and~2) the inner loop applies
+only a mutation or a crossover, whose two children replace the two oldest members; the simplification and the fit of
+the constants of the whole population follow after many such steps.
 
 \Needspace{14\baselineskip}
 \begin{nfigure}
@@ -323,7 +325,7 @@ in which the subexpression $3.714-\omega^2$ and $\cos\theta$ are each used twice
 nodes rather than a strict tree (our observation).
 
 \begin{exercise}[Testing an invariant by its derivatives]\label{ex:invariant}
-For the pendulum take the candidate $f(\theta,\omega)=\tfrac12\omega^2-g\cos\theta$. (a) Compute
+For the pendulum of unit length take the candidate $f(\theta,\omega)=\tfrac12\omega^2-g\cos\theta$. (a) Compute
 $d\omega/d\theta$ along a level set of $f$. (b) Obtain the same ratio from the equations of motion, $\dot\omega$ and
 $\dot\theta$, as one would from data. (c) Apply the comparison to $f=\sin^2\theta+\cos^2\theta$: what happens?
 \end{exercise}
