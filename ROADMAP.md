@@ -19,7 +19,7 @@
 - [x] Cap. 8: symbolic regression PySR (video 20), con fotogrammi delle slide
 - [x] Cap. 9: operator learning FNO e DeepONet (video 22-23), con fotogrammi delle slide
 - [x] Cap. 10: PINN (video 24), con fotogrammi delle slide
-- [ ] Edizione del libro: il PDF in Dropbox si chiama "(2nd ed)" ma è la prima edizione (2019). Box Sources del cap. 6 corretto ("1st ed., 2019"); restano: procurare la seconda edizione o rinominare il file, e correggere il nome in `CLAUDE.md`
+- [ ] Edizione del libro: il PDF in Dropbox si chiama "(2nd ed)" ma è la prima edizione (2019). Box Sources del cap. 6 corretto ("1st ed., 2019"); restano: procurare la seconda edizione o rinominare il file (`CLAUDE.md` ora lo dice)
 - [x] Appendice "Pseudo-exam and second reading": esercizi di codice dei cap. 6 (HNN, doppio pendolo) e 10 (oscillatore)
 - [x] Cap. 1: fotogrammi letti, formule corrette, riferimenti al libro (indice)
 - [ ] Leggere le sezioni del libro citate nel box Reading del cap. 1 per eventuali integrazioni
