@@ -84,8 +84,9 @@ the output location $y$ and returns features $t_1(y),\dots,t_p(y)$. Their combin
 \begin{equation}\label{eq:deeponet}
   G(u)(y)\approx\sum_{k=1}^{p}b_k\bigl(u(x_1),\dots,u(x_m)\bigr)\,t_k(y)+b_0
 \end{equation}
-(paper; $b_0$ is a bias). The names are those of a tree: one trunk, and branches that carry the dependence on each
-input.
+(paper; $b_0$ is a bias). The names suggest a tree, as in the first of the two versions of the paper, the \emph{stacked}
+DeepONet: one trunk net and $p$ branch nets side by side, one for each $b_k$; the \emph{unstacked} version merges them
+into the single branch net used here.
 \end{definition}
 
 The branch net encodes the features of the forcing, the trunk net those of the solution at the requested locations
@@ -226,7 +227,9 @@ kept at random points of the space--time square.}\label{fig:rd-data}
 
 The lecture points to a convergence of the test error that Brunton calls ``strong'' or exponential, and which he reads
 as a straight line in a log--log plot of error against amount of training data; he calls it one of the powerful
-features of DeepONet \ts{9}{2}{14:14}\ts{9}{2}{14:36}.
+features of DeepONet \ts{9}{2}{14:14}\ts{9}{2}{14:36}. The two plots of the slide show training and test mean
+squared error of the reaction--diffusion example, against $P$ with 100 inputs $u$ and against the number of inputs with
+$P=100$: the test error falls and then flattens near $10^{-5}$, where it meets the training error.
 \begin{coursenote}[Power law and exponential]
 A straight line in a log-log plot is a power law, error proportional to N to the power -a; an exponential is a
 straight line in a semi-log plot. The paper reports polynomial rates over most of the range in this example, and
@@ -302,7 +305,6 @@ physics, for half a century, has largely used Fourier spectral methods: transfor
 transform back. The Fourier domain is a good coordinate system for physics, so work there
 \ts{9}{1}{2:26}\ts{9}{1}{2:47}\ts{9}{1}{3:08}\ts{9}{1}{3:29}.
 
-\Needspace{14\baselineskip}
 An aside: one often justifies networks by their universal approximation property, but, as Nathan Kutz remarked to
 Brunton, the Fourier transform is the original universal function approximator, and there are many others, so the
 property may not be that special \ts{9}{1}{3:29}\ts{9}{1}{3:49}\ts{9}{1}{4:10}\ts{9}{1}{4:31}.
@@ -383,7 +385,7 @@ The demonstration goes from a $64\times64$ grid in space to $256\times256$, and 
 ground truth above and the prediction below, for viscosity $\nu=10^{-4}$, trained on $64\times64\times20$ data and
 evaluated at $256\times256\times80$.
 
-Is it too good to be true? There is no free lunch (Brunton's favourite kind of theorem), so ask when the upscaling
+Is it too good to be true? There is no free lunch (one of his favourite theorems), so ask when the upscaling
 will work. His guess: $64\times64\times20$ was fine enough to contain the essential physics; with data so coarse that
 the physics is botched it would probably fail \ts{9}{1}{5:35}\ts{9}{1}{5:56}\ts{9}{1}{6:16}. (The paper says that
 these data were generated on a $256\times256$ grid and then downsampled.)
@@ -557,7 +559,8 @@ corresponds to $\beta\,e^{\mu t}$ in time.
 \end{definition}
 
 The position of a pole in the complex plane fixes the behaviour (\cref{fig:poles}): on the imaginary axis, sines and
-cosines; with a negative real part, decaying ones; with a positive real part, growing ones. A simple and clever
+cosines; with a negative real part, decaying ones; with a positive real part, growing ones. Brunton describes these poles as a
+kind of eigenvalues. A simple and clever
 generalisation, useful for a broader class of solution operators, those with exponential growth or decay
 \ts{9}{1}{16:17}\ts{9}{1}{16:37}\ts{9}{1}{16:57}.
 
