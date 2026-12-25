@@ -1,0 +1,675 @@
+% !TEX root = ../main.tex
+\chapter{Physics informed neural networks (PINNs)}\label{ch:pinns}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{10}{1}{V10.1 Physics Informed Neural Networks (PINNs)} & 34:32 & The network and its two losses, strengths and limits of a soft constraint, flows from sparse data, a damped oscillator, fractional PINNs and $\Delta$-PINNs, failure modes, the Pareto front of the two losses.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcript} \file{sources/transcripts/C10-V01.txt} (automatic captions, local only).
+\textbf{Slides} read from video frames.
+\textbf{Papers}, used to check formulas and for the details marked ``paper'': Raissi, Perdikaris, Karniadakis,
+\emph{Physics informed deep learning, part I} (arXiv 1711.10561, preprint of the method published in J.\ Comput.\
+Phys.\ 378, 2019); Raissi, Yazdani, Karniadakis, \emph{Hidden fluid mechanics} (arXiv 1808.04327; Science 367,
+2020); Pang, Lu, Karniadakis, \emph{fPINNs} (arXiv 1811.08967); Sahli Costabal, Pezzuto, Perdikaris,
+\emph{$\Delta$-PINNs} (arXiv 2209.03984); Krishnapriyan, Gholami, Zhe, Kirby, Mahoney, \emph{Characterizing possible
+failure modes in PINNs} (arXiv 2109.01050, NeurIPS 2021); Rohrhofer, Posch, Geiger, \emph{On the Pareto front of
+PINNs} (arXiv 2105.00862, first version, whose figures are those of the slides). The book is not used in this chapter.
+\end{sources}
+
+% ==================================================================
+\section{From a naive network to a PINN}\label{sec:pinn-idea}
+
+The \emph{physics informed neural network}, or PINN (pronounced ``pin''), was first presented by Raissi, Perdikaris and
+Karniadakis and has since become one of the workhorse ideas of physics informed machine learning: a neural network
+that also carries known physics, in the form of a partial differential equation in its loss function. The lecture
+walks through the method, its extensions, some cautionary tales and some success stories
+\ts{10}{1}{0:00}\ts{10}{1}{0:20}.
+
+\begin{recall}[The PINN loss]
+The method already appeared as the standard example of physics in the loss, stage 4 of the five stages
+(\cref{sec:five-stages,sec:stage4}), with its loss written in \cref{eq:pinn-loss} and a question on what the penalty
+guarantees in \cref{ex:soft}.
+\end{recall}
+\flushside
+
+\subsection{The naive network}
+
+The traditional way of predicting a flow field with a network is to build a deep feed-forward network whose inputs are
+the space coordinates and time $(x,y,z,t)$ and whose outputs are the fields of interest, the velocity components
+$u,v,w$ and the pressure $p$ \ts{10}{1}{0:41}\ts{10}{1}{1:02}. The picture on the slide is a two-dimensional flow, but
+the idea is the same in three dimensions: train the network on many examples of flow data and it may learn the map
+from space and time to velocity and pressure. This is the naive approach \ts{10}{1}{1:22}\ts{10}{1}{1:43}. Its loss
+only compares the predicted fields with the measured ones \ts{10}{1}{2:04}.
+
+\subsection{Differentiating the network with respect to its inputs}
+
+The PINN extends this picture by computing partial derivatives of the output variables with respect to the input
+space and time variables: a very simple and very powerful idea, because the automatic differentiation and
+back-propagation used to train a network can be used, in a modern language such as PyTorch or JAX, to obtain these
+derivatives too \ts{10}{1}{2:04}\ts{10}{1}{2:25}\ts{10}{1}{2:45}.
+
+\begin{definition}[New concepts: automatic differentiation, collocation points]\label{def:autodiff}
+\emph{Automatic differentiation} applies the chain rule to the sequence of elementary operations that a program
+performs, and gives derivatives exact up to rounding: it is neither a finite difference nor symbolic algebra.
+Back-propagation is its ``reverse mode'' applied to the loss as a function of the weights; a PINN uses it also on the
+outputs as functions of the inputs, and applies it again for second derivatives, so the activation function must be
+smooth enough (hyperbolic tangent or sine; a piecewise linear one has vanishing second derivative). The points at which
+the differential equation is imposed are called \emph{collocation points} (the lecture says \emph{virtual} points): the
+name comes from the collocation method of numerical analysis, which asks an equation to hold at chosen points.
+\end{definition}
+
+With the derivatives at hand one adds a loss term saying that the partial differential equation should be satisfied.
+If the velocity field should be divergence free, one adds literally the divergence of the predicted velocity field: a
+non-zero value means that the physics is violated \ts{10}{1}{2:45}\ts{10}{1}{3:06}. The example on the slide, one of
+the most popular ones for PINNs, is incompressible Navier--Stokes flow \ts{10}{1}{3:06}\ts{10}{1}{3:26},
+\begin{equation}\label{eq:pinn-ns}
+  \nabla\cdot\vb u=0,\qquad
+  \frac{\partial\vb u}{\partial t}+(\vb u\cdot\nabla)\vb u=-\nabla p+\frac{1}{\mathrm{Re}}\nabla^2\vb u .
+\end{equation}
+
+To repeat the whole construction: a generic network represents the field variables as functions of space and time;
+the partial derivatives that matter for the problem are computed from it by automatic differentiation; from them one
+builds an additional loss term that says whether the known physics is violated. Either some quantity should vanish,
+like the divergence, or one moves the right-hand side of the equation to the left so that everything adds up to zero.
+These terms are the ``virtual'' loss, and they penalise the network when it violates the physics
+\ts{10}{1}{3:26}\ts{10}{1}{3:48}\ts{10}{1}{4:08}\ts{10}{1}{4:29}. With $\hat{\vb u},\hat p$ the outputs of the
+network, the quantities to drive to zero for \cref{eq:pinn-ns} are the \emph{residuals} (our notation)
+\begin{equation}\label{eq:pinn-residual}
+  r_0=\nabla\cdot\hat{\vb u},\qquad
+  \vb r=\partial_t\hat{\vb u}+(\hat{\vb u}\cdot\nabla)\hat{\vb u}+\nabla\hat p-\frac{1}{\mathrm{Re}}\nabla^2\hat{\vb u},
+\end{equation}
+and the loss of the slide, \cref{eq:pinn-loss}, is a sum of $\|\hat{\vb u}-\vb u\|_2^2$ over the data points plus a sum
+of $\|\mathcal N\|_2^2$ over the virtual points, where $\mathcal N$ collects these residuals (\cref{fig:pinn}).
+
+\Needspace{18\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, font=\footnotesize,
+    nd/.style={circle, draw, thick, inner sep=0pt, minimum size=5.5mm},
+    inp/.style={nd, draw=defcol, fill=defcol!18},
+    hid/.style={nd, draw=intucol, fill=intucol!18},
+    outp/.style={nd, draw=thmcol, fill=thmcol!18},
+    box/.style={draw, thick, rounded corners=2pt, align=center, inner sep=4pt}]
+  \foreach \n/\y in {x/1.35,y/0.45,z/-0.45,t/-1.35} \node[inp] (\n) at (0,\y) {$\n$};
+  \foreach \i/\y in {1/1.8,2/0.9,3/0,4/-0.9,5/-1.8} {\node[hid] (a\i) at (1.7,\y) {}; \node[hid] (b\i) at (3.2,\y) {};}
+  \foreach \n/\y in {u/1.35,v/0.45,w/-0.45,p/-1.35} \node[outp] (\n o) at (4.9,\y) {$\n$};
+  \foreach \s in {x,y,z,t} \foreach \i in {1,...,5} \draw[black!30] (\s) -- (a\i);
+  \foreach \i in {1,...,5} \foreach \j in {1,...,5} \draw[black!30] (a\i) -- (b\j);
+  \foreach \i in {1,...,5} \foreach \s in {uo,vo,wo,po} \draw[black!30] (b\i) -- (\s);
+  \node[box, draw=intucol, fill=intucol!8] (d) at (7.9,0) {derivatives\\[2pt]$\mathrm{id},\ \partial_t,\ \partial_x,\ \nabla^2,\dots$\\[2pt](automatic diff.)};
+  \foreach \s in {uo,vo,wo,po} \draw[->] (\s) -- (d.west);
+  \node[box, draw=thmcol, fill=thmcol!8] (ld) at (4.9,-3.1) {data loss\\$\sum\|\hat{\vb u}-\vb u\|^2$};
+  \node[box, draw=intucol, fill=intucol!8] (lp) at (7.9,-3.1) {physics loss\\$\sum\|\mathcal N\|^2$};
+  \draw[->, thick] (4.9,-1.7) -- (ld);
+  \draw[->, thick] (d) -- (lp);
+\end{tikzpicture}
+\caption{A PINN, redrawn after the slide: an ordinary network from $(x,y,z,t)$ to $(u,v,w,p)$, a ``layer'' of
+derivatives, and two losses.}\label{fig:pinn}
+\end{nfigure}
+
+\subsection{Data points and virtual points}
+
+The idea works well for systems where we know something about the physics, a fluid, a quantum system, an
+electromagnetic system, and still want to predict the field variables as functions of space and time
+\ts{10}{1}{4:29}\ts{10}{1}{4:50}. The two sums run over different sets. The data sum runs over actual data, velocity
+fields measured or computed; the other runs over virtual points \ts{10}{1}{4:50}\ts{10}{1}{5:10}. If one knows that
+the flow is a Navier--Stokes flow, then even with pretty limited data one can test whether the network is physical,
+whether the residuals are small, at points that are not in the training data
+\ts{10}{1}{5:10}\ts{10}{1}{5:31}. PINNs are often trained on very small amounts of measured data, offloading much of
+the training to the virtual points, where one can check conservation of mass and momentum without having any
+measurement there \ts{10}{1}{5:31}\ts{10}{1}{5:51}.
+
+Raissi and coauthors take both terms as mean squared errors, added without weights (paper), and in the basic ``forward''
+problem the data are just the initial and boundary conditions, for instance for Burgers' equation
+$u_t+uu_x=(0.01/\pi)\,u_{xx}$: the network then plays the role of a numerical solver. The lecture does not discuss
+boundary conditions separately.
+
+% ==================================================================
+\section{A soft constraint: strengths and limits}\label{sec:pinn-soft}
+
+In the big picture of physics informed machine learning, a PINN sits in stage 4, crafting a loss function that
+promotes what we know about the physics. There is some architecture too, since derivatives are computed and fields are
+modelled as functions of space and time, but the special aspect is the loss
+\ts{10}{1}{5:51}\ts{10}{1}{6:12}\ts{10}{1}{6:33}.
+
+\subsection{Why it is so widely used}
+
+Brunton likes the idea because it takes something simple and powerful, a big feed-forward network (a multilayer
+perceptron), and adds a very simple way of putting physics into the problem: a loss function whose terms are computed
+by automatic differentiation \ts{10}{1}{6:33}\ts{10}{1}{6:53}\ts{10}{1}{7:14}. This simplicity is probably why it
+has been so widely adopted, cited thousands and thousands of times and used by researchers across the world: it is an
+intuitive way of adding physics to the standard way of building a network
+\ts{10}{1}{7:34}. A second merit, already mentioned, is that it allows relatively small data sets: little data for
+the data loss, many virtual points to test whether the network is physical
+\ts{10}{1}{7:56}\ts{10}{1}{8:17}.
+
+\subsection{Physics suggested, not enforced}
+
+Because the physics is added as a loss, which is a strength for its simplicity, it is only \emph{suggested}. The two
+terms are always fighting: possibly noisy measurements on one side, the virtual term saying that the equation should
+hold on the other \ts{10}{1}{8:17}\ts{10}{1}{8:37}\ts{10}{1}{8:58}. The training can be a stiff and difficult
+optimisation, and the physics term will almost never be exactly zero: mass and momentum are not exactly conserved
+\ts{10}{1}{8:58}\ts{10}{1}{9:19}.
+
+\begin{definition}[New concepts: stiffness, loss landscape]\label{def:stiff}
+The \emph{loss landscape} is the loss viewed as a surface over the space of weights. An optimisation is \emph{stiff}
+when that surface curves very differently in different directions (a badly conditioned Hessian): a gradient step
+small enough for the steep directions hardly moves along the flat ones. The word is borrowed from stiff differential
+equations, where very different time scales force tiny time steps.
+\end{definition}
+
+Whether a small non-zero physics loss matters depends on the application. In very many it is perfectly fine, and still
+an improvement over having no physics loss at all. Some applications need the physics enforced more exactly, through
+an architectural choice or a constrained optimisation, discussed before (\cref{sec:kkt,ch:hamiltonian-lagrangian})
+and to come again \ts{10}{1}{9:19}\ts{10}{1}{9:39}. The upshot: simple, intuitive and able to work with little data,
+but the physics is informed, not enforced
+\ts{10}{1}{9:39}\ts{10}{1}{10:00}. One should keep in mind what this architecture is good for
+\ts{10}{1}{10:00}.
+
+\begin{exercise}[Two terms that fight]\label{ex:two-terms}
+Take one unknown number $a$, a datum saying $a=d$ and a ``physical law'' saying $a=c$, with
+$\mathcal L(a)=(a-d)^2+\lambda(a-c)^2$. Find the minimiser and the two losses at the minimum as functions of $\lambda$.
+Show that the curve they trace satisfies $\sqrt{\mathcal L_{\text{data}}}+\sqrt{\mathcal L_{\text{phys}}}=|c-d|$. For
+which $\lambda$ does the law hold exactly?
+\end{exercise}
+
+% ==================================================================
+\section{What a PINN is good for: flows from sparse data}\label{sec:pinn-flows}
+
+The method is really good at estimating whole flow fields from fairly sparse sensor measurements, and improves on
+some of the methods used before it: data assimilation and flow estimation from limited or sparse data are natural
+applications \ts{10}{1}{10:21}\ts{10}{1}{10:42}.
+
+\begin{application}[Inside a fusion reactor]
+Sensors cannot be placed everywhere inside a fusion reactor, they would melt; one may only have a few probes on the
+surface. A PINN can take these limited data, add the physics loss for the governing equations,
+magnetohydrodynamics or some other plasma physics, and estimate the internal flow most consistent with the
+measurements and with the equations \ts{10}{1}{10:42}\ts{10}{1}{11:02}{} (compare \cref{sec:preview}).
+\end{application}
+
+It might on the other hand not be the most useful tool for speeding up high-fidelity simulations: one should think
+about which uses of the architecture make sense and which do not \ts{10}{1}{11:23}.
+
+\subsection{Hidden fluid mechanics}
+
+One of the best and most interesting papers, published around the same time as the original PINN paper by many of the
+same authors, in \emph{Science}, shows what can be done with limited data from a fluid flow
+\ts{10}{1}{11:23}\ts{10}{1}{11:44}. The example on the slide is a blood flow in an artery, with a recirculating
+region. From very limited information, sometimes not even a velocity field but a smoke visualisation or a movie, one
+infers the quantitative velocity field that comes closest to satisfying both the Navier--Stokes equations and the
+measurements, and the reconstruction agrees relatively well with the ground-truth reference
+\ts{10}{1}{12:04}\ts{10}{1}{12:24}\ts{10}{1}{12:45}.
+\begin{coursenote}[Which flow, which paper]
+The lecturer wonders whether the vessel shows a thrombosis; the paper's example is an intracranial aneurysm on the
+internal carotid artery. He recalls the title as "hidden physics"; it is "Hidden fluid mechanics".
+\end{coursenote}
+
+\begin{casestudy}[Velocity and pressure from dye alone]
+The network of the slide takes $(t,x,y,z)$ and returns the concentration $c$ of a transported dye together with
+$(u,v,w,p)$, and is asked to make five residuals small (subscripts denote derivatives; $\mathrm{Pe}$, the P\'eclet
+number, is the ratio of advection to diffusion of the dye):
+\begin{equation}\label{eq:hfm}
+\begin{aligned}
+  e_1&=c_t+uc_x+vc_y+wc_z-\mathrm{Pe}^{-1}(c_{xx}+c_{yy}+c_{zz}),\\
+  e_2&=u_t+uu_x+vu_y+wu_z+p_x-\mathrm{Re}^{-1}(u_{xx}+u_{yy}+u_{zz}),\\
+  e_3&=v_t+uv_x+vv_y+wv_z+p_y-\mathrm{Re}^{-1}(v_{xx}+v_{yy}+v_{zz}),\\
+  e_4&=w_t+uw_x+vw_y+ww_z+p_z-\mathrm{Re}^{-1}(w_{xx}+w_{yy}+w_{zz}),\\
+  e_5&=u_x+v_y+w_z .
+\end{aligned}
+\end{equation}
+The training data are values of $c$ only, and in the artery example no information on boundary conditions is used;
+the dye data there are generated by a numerical simulation, which also provides the reference fields. In another test
+of the paper, where the dye carries too little information ahead of an obstacle, the velocity still has to be imposed
+on one side (paper). The dye is a \emph{passive scalar}, carried by the flow without acting on it, and it is the
+coupling $e_1$ that transfers the information from $c$ to the velocity. The paper points to quantities such as wall
+shear stresses, for which direct measurements may not be possible.
+\end{casestudy}
+
+Brunton recommends downloading and reading the paper, which explains how to use other kinds of measurements. Reading
+between the lines of limited sensor data, to find the velocity field consistent with them and with the governing
+equations, is what PINNs are really good at \ts{10}{1}{12:45}\ts{10}{1}{13:06}.
+
+\subsection{Kalman filter and 4D-Var}
+
+This is pretty close to what a Kalman filter does: it balances, optimally, the wish to agree with the data against the
+wish to agree with the model, and one tunes that balance according to how much each is trusted. A PINN too has a
+hyperparameter that weighs the data against the governing equations \ts{10}{1}{13:06}\ts{10}{1}{13:27}.
+
+Because derivatives enter the physics loss, the method will have a harder time with discontinuous systems, such as
+those with shock waves, or with chaotic convecting flows, where the function of time that the network must represent
+diverges wildly. It is not magic, it is a neural network with a custom loss function, and one needs to know when it
+works and when it does not \ts{10}{1}{13:48}\ts{10}{1}{14:09}. It does do very cool things in certain circumstances,
+such as flow reconstruction from limited measurements \ts{10}{1}{14:09}\ts{10}{1}{14:30}.
+
+In the past one used a method called 4D-Var for this: a variational method in space and time (hence the four
+dimensions), a ``horrific'' physics-based constrained optimisation that finds a flow field consistent with the
+measurements and the physics. In a PINN all of this is abstracted away from the human: modern architectures and
+optimisers do it, and typically do as well in many cases
+\ts{10}{1}{14:30}\ts{10}{1}{14:51}. Those who remember 4D-Var will see the parallel quickly; the others are invited to
+look it up and see how the two are related and different \ts{10}{1}{15:11}.
+
+\begin{definition}[New concepts: data assimilation, Kalman filter, 4D-Var]\label{def:assimilation}
+(Added in these notes.) \emph{Data assimilation} is the estimation of the state of a system from a model and from
+measurements together. In the linear Gaussian case the \emph{Kalman filter} (R.~E.~K\'alm\'an, 1960) merges a forecast
+$\vb x_f$ of covariance $P$ with a measurement $\vb y=H\vb x+\text{noise}$ of covariance $R$ by minimising
+\begin{equation*}
+  (\vb x-\vb x_f)^TP^{-1}(\vb x-\vb x_f)+(\vb y-H\vb x)^TR^{-1}(\vb y-H\vb x):
+\end{equation*}
+the weights of ``model'' and ``data'' are the inverse uncertainties. \emph{4D-Var} fits a whole time window: it finds
+the initial state $\vb x_0$ whose trajectory $\vb x_{k+1}=M(\vb x_k)$ best matches the measurements,
+\begin{equation*}
+  J(\vb x_0)=(\vb x_0-\vb x_b)^TB^{-1}(\vb x_0-\vb x_b)+\sum_k(\vb y_k-H\vb x_k)^TR^{-1}(\vb y_k-H\vb x_k),
+\end{equation*}
+with $\vb x_b$ a prior (``background'') estimate. In this form the model is a hard constraint and the unknown is the
+initial state; in a PINN the model is a penalty and the unknown is the whole field, written as network weights.
+\end{definition}
+
+% ==================================================================
+\section{Try it: a damped oscillator}\label{sec:pinn-oscillator}
+
+There are good resources, linked under the video: tutorial videos by Juan Toscano and Ben Moseley (Toscano codes the
+training of a PINN), and written tutorials in PyTorch (on the slide, by Theo Wolf and by Mario Dagrada)
+\ts{10}{1}{15:11}\ts{10}{1}{15:32}\ts{10}{1}{15:53}. Brunton insists that one should try it oneself: to know what the
+method is good for one has to try a couple of examples and ask whether it was fast or slow to train and to execute,
+whether it generalised, whether it needed much data or little
+\ts{10}{1}{15:53}\ts{10}{1}{16:13}.
+
+Roughly, these methods are good for filling in lots of missing data, or for inferring from very sparse measurements,
+and for speeding up the inference step: training may be expensive compared with a fluid simulation, and needs data
+from such high-fidelity sources, but the trained model is very fast to evaluate
+\ts{10}{1}{16:13}\ts{10}{1}{16:35}\ts{10}{1}{16:56}. (Our reading of this together with the doubt above on speeding up
+simulations: a basic PINN is trained for one set of equation, parameters and boundary conditions, so a new set means a
+new training; the fast evaluation pays off when the same field is queried many times. Learning the map from inputs to
+solutions is the aim of operator learning, \cref{ch:operator-learning}.)
+
+\subsection{Ben Moseley's example}
+
+One of Brunton's favourite posts, with code, is Ben Moseley's, which contrasts a PINN with the classic naive network
+\ts{10}{1}{16:56}\ts{10}{1}{17:17}\ts{10}{1}{17:38}. The physics is one-dimensional: a mass on a spring with damping is
+released and oscillates with decaying amplitude, and one has a few sparse data points on the first part of the motion
+\ts{10}{1}{17:38}\ts{10}{1}{17:58}. The naive network essentially never trains to the right answer: it ends in a poor
+solution that cannot generalise beyond the data, because it knows nothing about the physics. With a loss saying that
+this is a spring obeying $F=ma$, the network trained on the same points generalises much better into the future,
+because that loss got the physics right
+\ts{10}{1}{17:58}\ts{10}{1}{18:19}\ts{10}{1}{18:39}. It is a simple example that one can code and follow, easier than
+the PDE version \ts{10}{1}{18:39}. Written out (our notation), the residual is that of
+\begin{equation}\label{eq:damped}
+  m\,\ddot u+\gamma\,\dot u+k\,u=0 .
+\end{equation}
+
+\Needspace{16\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth, height=6cm, xlabel={$t$}, ylabel={$u$}, xmin=0, xmax=8, ymin=-1.3, ymax=1.2,
+    ticks=none, legend style={font=\footnotesize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none}]
+  \addplot[black!55, thick, domain=0:8, samples=200] {exp(-0.3*x)*cos(deg(3*x))};
+  \addlegendentry{exact solution}
+  \addplot[thmcol, very thick, dashed, domain=0:2.6, samples=80, forget plot] {exp(-0.3*x)*cos(deg(3*x))};
+  \addplot[thmcol, very thick, dashed, smooth] coordinates
+    {(2.6,0.02) (3.2,-0.46) (4,-0.66) (5,-0.76) (6.5,-0.82) (8,-0.84)};
+  \addlegendentry{naive network}
+  \addplot[defcol, very thick, dotted, domain=0:8, samples=200] {exp(-0.31*x)*cos(deg(3*x))};
+  \addlegendentry{PINN}
+  \addplot[only marks, mark=*, mark size=2pt, defcol] coordinates
+    {(0.1,0.93) (0.5,0.06) (0.9,-0.69) (1.4,-0.32) (1.9,0.47) (2.4,0.29)};
+  \addlegendentry{data}
+  \addplot[only marks, mark=*, mark size=1.4pt, intucol, domain=0.2:7.8, samples=30] {-1.15};
+  \addlegendentry{collocation points}
+\end{axis}
+\end{tikzpicture}
+\caption{Schematic after the example on the slide (our drawing, not a computation): data only on the first part of the
+motion; the physics loss is imposed at points along the whole time axis.}\label{fig:oscillator}
+\end{nfigure}
+
+Brunton notes that the slide shows the naive network at step 620 and the PINN at step 12\,000, which should make one
+ask how much training a PINN needs to converge. But training may be an offline computation: one may be willing to
+spend many resources on it if the network learns the physics and then executes quickly
+\ts{10}{1}{19:00}\ts{10}{1}{19:20}. The upshot is that it generalises much better because it incorporates the physics
+\ts{10}{1}{19:20}.
+\begin{coursenote}[The two step counters]
+The counters (620 for the naive network, 12450 for the PINN) are those of the frames of two animations at that
+moment, not a measured number of steps to convergence.
+\end{coursenote}
+
+Note what ``the future'' means here (our remark): the slide marks the points of the physics loss along the whole time
+axis, so the PINN is not extrapolating beyond the region on which it was trained; it is extending the data into a region
+where it was given the equation instead of measurements.
+
+\begin{exercise}[Try it: the oscillator]\label{ex:oscillator}
+Code the example yourself, as the lecture asks (the specification is ours). Choose $m,\gamma,k$ giving an underdamped
+motion and take about ten data points in the first third of the time window. Train a small network on the data alone,
+then with the residual of \cref{eq:damped} at collocation points over the whole window. Then vary the weight of the
+physics term, restrict the collocation points to the interval of the data, and note training times. Write down what
+you expect before each run.
+\end{exercise}
+
+% ==================================================================
+\section{Extensions}\label{sec:pinn-extensions}
+
+PINNs have many extensions. Brunton's lab and collaborators develop methods of this kind, and his favourite methods,
+DMD, SINDy, PINNs, tend to be highly extensible: the idea is so simple that add-ons can often make it perform better in
+particular scenarios. The literature has dozens of custom PINNs for different physics, data and scenarios; two examples
+follow \ts{10}{1}{19:41}\ts{10}{1}{20:01}.
+
+\subsection{Fractional PINNs}\label{sec:fpinn}
+
+What if the equation has fractional derivatives, such as a half-power diffusion term or some hyper-diffusion term, or
+is an integro-differential equation? This happens often: not everything is as simple as Navier--Stokes, with mass and
+momentum conservation and integer-order differential operators
+\ts{10}{1}{20:01}\ts{10}{1}{20:21}\ts{10}{1}{20:42}.
+
+\begin{definition}[New concepts: fractional derivative and fractional Laplacian]\label{def:fractional}
+A derivative of non-integer order interpolates between the integer ones. The \emph{fractional Laplacian} is easiest in
+Fourier space, where $(-\Delta)^{\alpha/2}$ multiplies the transform of $u$ by $|\vb k|^{\alpha}$. In one variable the
+\emph{Gr\"unwald--Letnikov} derivative of order $\gamma$, from a starting point $a$, is
+\begin{equation*}
+  D^\gamma u(x)=\lim_{h\to0}h^{-\gamma}\sum_{k=0}^{\lfloor(x-a)/h\rfloor}(-1)^k\binom{\gamma}{k}u(x-kh).
+\end{equation*}
+For $\gamma=1$ only two terms survive; for non-integer $\gamma$ all of them do: a fractional derivative is
+\emph{non-local}.
+\end{definition}
+
+The solution is a split architecture: the usual differential terms are handled by automatic differentiation, and the
+others, fractional derivatives and integrals, by traditional numerical discretisation (finite differences, finite
+elements, spectral methods); the two are combined in the \emph{fractional PINN}, or fPINN, of Pang, Lu Lu and
+Karniadakis, which broadens the method to a much larger class of equations
+\ts{10}{1}{20:42}\ts{10}{1}{21:03}\ts{10}{1}{21:24}. The slide writes the general equation as
+\begin{equation}\label{eq:fpinn}
+  f\Bigl(\frac{\partial}{\partial t},\frac{\partial}{\partial x},\frac{\partial^2}{\partial x^2},\int\!\cdot\dd x,
+  \Bigl(\frac{\partial}{\partial t}\Bigr)^{\!\gamma},(-\Delta)^{\alpha/2},\dots\Bigr)u=0 .
+\end{equation}
+Automatic differentiation cannot be used for the fractional terms because the ordinary chain rule does not hold in
+fractional calculus; the authors discretise them with the Gr\"unwald--Letnikov formula, evaluating the network at
+neighbouring points (paper).
+
+\begin{exercise}[A fractional Laplacian]\label{ex:fractional}
+Compute $(-\Delta)^{\alpha/2}\sin(kx)$ on the whole line from the Fourier definition and check $\alpha=2$. Then explain
+why the value of $(-\Delta)^{\alpha/2}u$ at a point cannot, for $0<\alpha<2$, be obtained from the derivatives of $u$ at
+that point.
+\end{exercise}
+
+\subsection{\texorpdfstring{$\Delta$}{Delta}-PINNs: learning on a geometry}\label{sec:delta-pinn}
+
+Another idea that has been floating around: if one knows the geometry on which the physics evolves, a sphere, a spiral,
+the spiral shape of the inner ear, then one knows the boundary conditions and where the equation lives, and this is a
+lot of prior information to bake into a PINN or into another method
+\ts{10}{1}{21:24}\ts{10}{1}{21:46}\ts{10}{1}{22:06}. Specifically, the eigenfunctions of the Laplace--Beltrami
+operator of the geometry give a very natural coordinate system in which to represent the solutions of the equation
+\ts{10}{1}{22:27}.
+
+\begin{definition}[New concepts: Laplace--Beltrami operator and its eigenfunctions]\label{def:laplace-beltrami}
+The \emph{Laplace--Beltrami operator} $\Delta_{\mathcal M}$ is the Laplacian intrinsic to a curved surface or manifold
+$\mathcal M$ (after Eugenio Beltrami); on a flat domain it is the usual Laplacian. Its eigenfunctions,
+$-\Delta_{\mathcal M}v_i=\lambda_iv_i$ with $\lambda_1\le\lambda_2\le\dots$, form an orthogonal basis of functions on
+$\mathcal M$, ordered from smooth to oscillatory: the analogue of the Fourier modes for that shape.
+\end{definition}
+
+The familiar case is the heat equation on a rectangle: the eigenfunctions of the Laplacian are sines and cosines, and
+the Fourier transform to these coordinates simplifies the equation. For a complicated geometry, the eigenfunctions of
+its Laplace--Beltrami operator play the same role. This is useful for instance for cardiac flows: the heart has an
+irregular geometry, with all its veins and arteries, and these eigenfunctions give a good basis in which to represent
+and approximate the solution \ts{10}{1}{22:47}\ts{10}{1}{23:07}\ts{10}{1}{23:28}. There is a lot going on under the
+hood that the lecture does not cover, but the $\Delta$-PINN uses this idea to put the geometry into the representation,
+and obtains better results \ts{10}{1}{23:28}\ts{10}{1}{23:49}. Concretely, the network receives
+$\bigl(v_1(\vb x),\dots,v_N(\vb x)\bigr)$ instead of $\vb x$; the eigenfunctions are computed numerically on a mesh
+with finite elements, and so are the space derivatives in the physics loss (paper). Two points close in ambient space
+but far apart along the domain then receive very different inputs (\cref{fig:hairpin}).
+\begin{coursenote}[Where Delta-PINNs appeared]
+The slides read ICLR 2023. The arXiv record (2209.03984) gives Eng. Appl. Artif. Intell. 127 (2024) 107324.
+\end{coursenote}
+
+\Needspace{12\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  \draw[line width=7mm, defcol!18, line cap=round] (0,1.1) -- (4,1.1) arc (90:-90:1.1) -- (0,-1.1);
+  \draw[defcol, thick, dashed] (0.6,1.1) -- (4,1.1) arc (90:-90:1.1) -- (0.6,-1.1);
+  \fill[thmcol] (0.6,1.1) circle (2.5pt) node[above=3mm] {$A$};
+  \fill[thmcol] (0.6,-1.1) circle (2.5pt) node[below=3mm] {$B$};
+  \draw[thmcol, thick, <->] (0.6,0.95) -- node[right] {close in space} (0.6,-0.95);
+  \node[defcol, align=center] at (6.9,0) {far along\\the domain};
+\end{tikzpicture}
+\caption{Why coordinates adapted to the geometry help (our illustration): on a folded domain the Euclidean distance
+says nothing about the intrinsic one.}\label{fig:hairpin}
+\end{nfigure}
+
+\paragraph{The examples.} In a heat-transfer problem, with convection and specified boundary conditions on a
+complicated shape, the ordinary PINN does not agree with the ground truth as well as the $\Delta$-PINN: knowledge of
+the geometry \emph{and} of the equation does better than one of the two alone
+\ts{10}{1}{23:49}\ts{10}{1}{24:10}. On the slide, a two-dimensional heat sink obeys $\Delta u=0$ with $u=1$ on the
+base, $\nabla u\cdot\vb n=0$ on a symmetry side and a convective condition on the rest; only temperatures on the
+boundary are given to the network, and four fields are compared: ground truth, $\Delta$-PINN, $\Delta$-PINN without
+the physics loss, and PINN. According to the paper, the plain PINN mostly satisfies $\Delta u=0$ with a nearly linear
+profile and fails to fit the data.
+\begin{coursenote}[Sign of the convective condition]
+Slide and paper print grad u . n = 0.1 u. With n the outward normal, cooling by convection reads grad u . n = -0.1 u:
+with the plus sign heat would flow in, and a positive temperature with u = 1 on the base could not fall below 1, while
+the colour scale goes down to 0.4 (our check).
+\end{coursenote}
+
+A second example computes \emph{geodesics}, the shortest paths on a manifold, on the surface of a bunny (the Stanford
+bunny). On the sphere of the Earth, ``if you believe that the Earth is in fact a sphere'', the shortest path to
+Switzerland is an arc of great circle. There is a partial differential equation governing geodesics, which can be
+added as a loss, and with the Laplace--Beltrami eigenfunctions of the shape the solutions are obtained very accurately:
+a clever benchmark for the method. There is also a dragon in the paper
+\ts{10}{1}{24:10}\ts{10}{1}{24:31}\ts{10}{1}{24:52}\ts{10}{1}{25:14}\ts{10}{1}{25:35}. The equation is the
+\emph{eikonal equation} $|\nabla_{\mathcal M}d|=1$ for the distance $d$ from a source point (paper; the name comes from
+geometrical optics, Greek \emph{eik\=on}, image).
+\begin{coursenote}[The dragon]
+Appendix C of the paper: the dragon is a pure regression test, without any physics loss, against a Gaussian process,
+which does better there.
+\end{coursenote}
+
+These are two of many powerful extensions: the idea is just to add a loss that measures how much the equation is
+satisfied, so there are many ways of extending it to more complicated systems \ts{10}{1}{25:35}\ts{10}{1}{25:56}.
+
+\begin{exercise}[The simplest Laplace--Beltrami coordinates]\label{ex:circle}
+Find the eigenfunctions of $-\dd^2/\dd s^2$ on a circle of length $L$. What does a network see if its input is
+$\bigl(\cos(2\pi s/L),\sin(2\pi s/L)\bigr)$ instead of $s\in[0,L)$, and which condition that a PINN would otherwise
+impose through a penalty now holds exactly?
+\end{exercise}
+
+% ==================================================================
+\section{When training fails}\label{sec:pinn-failures}
+
+There are caveats: PINNs do not always train well; they can be stiff, and sometimes they overfit. Anyone who has worked
+with them knows that there are ways of massaging them into working, and that sometimes they do not work. That is true
+of every method, there is no silver bullet, but it is good to study the limitations methodically
+\ts{10}{1}{25:56}\ts{10}{1}{26:17}. Brunton likes very much the paper on the failure modes of PINNs from the group of
+Michael Mahoney and collaborators, which comes with open code \ts{10}{1}{26:17}\ts{10}{1}{26:37}.
+
+\subsection{Simple equations, large errors}
+
+The authors train PINNs on simple but relevant problems, convection, reaction and reaction--diffusion, and find that a
+standard PINN often does not train and gives a very large error, except in really simple parameter regimes
+\ts{10}{1}{26:37}\ts{10}{1}{26:58}\ts{10}{1}{27:18}. The first test is one-dimensional convection with periodic
+boundary conditions (paper),
+\begin{equation}\label{eq:convection}
+  u_t+\beta\,u_x=0,\qquad u(x,0)=\sin x,\qquad u(0,t)=u(2\pi,t):
+\end{equation}
+good solutions are obtained only for small $\beta$, and for $\beta>10$ the relative error approaches $100\%$, although
+the exact solution is elementary.
+
+\subsection{Turning the physics loss up and down}
+
+The authors then vary the weight $\lambda$ of the equation term, $\mathcal L_u+\lambda\mathcal L_{\mathcal F}$, the
+hyperparameter saying how important the physics is, and find that changing this soft constraint can make the problem
+harder to optimise \ts{10}{1}{27:18}\ts{10}{1}{27:38}. The slide is more precise: adding or increasing the equation
+term makes the loss landscape more complex and harder to optimise, especially for non-trivial coefficients; reducing
+its weight eases the landscape but gives poor solutions, with large errors, that do not satisfy the equation.
+\begin{coursenote}[Direction of the effect]
+Spoken: "increasing or decreasing" the constraint makes optimisation harder. Slide: increasing it does; decreasing it
+helps the landscape but hurts the accuracy.
+\end{coursenote}
+
+It is a careful paper: it does not merely criticise PINNs but sets up the problem to understand systematically when they
+fail and to fix it \ts{10}{1}{27:38}\ts{10}{1}{27:59}. The same network, trained without the physics loss, does have
+the capacity to represent the solutions, so this is not a lack of expressivity: something in the duel between the data
+loss and the physics loss makes the problem stiff, difficult or prone to overfitting, in some cases, not all
+\ts{10}{1}{27:59}\ts{10}{1}{28:20}.
+
+\subsection{Two remedies}
+
+It is easy to show that something does not work; the paper also proposes two concrete ways of improving the training
+\ts{10}{1}{28:20}\ts{10}{1}{28:40}.
+
+\begin{definition}[New concepts: curriculum learning, sequence-to-sequence]\label{def:curriculum}
+\emph{Curriculum learning} presents the problems to be learned from easy to hard, as a school curriculum does. A
+\emph{sequence-to-sequence} model (a name from machine translation) maps one stretch of a sequence to the next instead
+of producing the whole at once.
+\end{definition}
+
+\begin{enumerate}
+  \item \textbf{Curriculum regularisation}: the physics loss is introduced gradually, from easy to hard, a clever and
+        straightforward idea \ts{10}{1}{28:40}. What grows is the coefficient in the equation (for instance $\beta$ in
+        \cref{eq:convection}): one trains at small $\beta$ and uses the resulting weights as the starting point for the
+        next, larger one. For $\beta=30$ the relative error drops from about $90\%$ to $2\%$ (paper, Table 1).
+\begin{coursenote}[What grows in the curriculum]
+Spoken: the physics loss is slowly increased from zero to a large value. In the slide and the paper it is the PDE
+coefficients inside the loss that are raised to their target values, not the loss weight.
+\end{coursenote}
+  \item \textbf{Sequence-to-sequence}: instead of the whole space--time domain at once, the network learns a time
+        segment; its prediction at the end of the segment is the initial condition of the next one, marching in time
+        \ts{10}{1}{29:02}.
+\end{enumerate}
+
+All the code is available in PyTorch, and much work has gone into understanding when these networks train and
+generalise and how to make them robust. A vanilla PINN designed from scratch may work, but it may also run into the
+problems that others have spent much effort to diagnose \ts{10}{1}{29:02}\ts{10}{1}{29:23}.
+
+\begin{exercise}[Why large $\beta$ is hard]\label{ex:convection}
+Solve \cref{eq:convection}. How many periods in time does the solution have at a fixed $x$ for $t\in[0,1]$ when
+$\beta=1$ and when $\beta=30$? How large are $u_t$ and $u_x$ compared with $u$? Relate this to the difficulty of
+fitting the function and to the size of the two loss terms.
+\end{exercise}
+
+% ==================================================================
+\section{The Pareto front of the two losses}\label{sec:pinn-pareto}
+
+Another paper that Brunton likes did an extensive hyperparameter study. On a relatively simple heat equation, with a
+true field, the field predicted by a PINN and the error between them, the authors changed the balance between data loss
+and physics loss, sweeping the weight, and recorded both losses and the accuracy of the reconstruction, for different
+scenarios \ts{10}{1}{29:23}\ts{10}{1}{29:44}\ts{10}{1}{30:04}\ts{10}{1}{30:25}. At one end of the weight only the data
+matter, at the other only the physics (he does not remember which is which), and in between there is an interesting
+landscape: in some cases the physics is well satisfied and the data error large, in others the reverse, a clear balance
+between the two \ts{10}{1}{30:46}\ts{10}{1}{31:06}.
+\begin{coursenote}[Which end is which]
+The slide defines L = alpha L_u + (1 - alpha) L_F: alpha near 1 keeps only the data loss L_u, alpha near 0 only the
+physics loss L_F.
+\end{coursenote}
+
+One never gets a perfect loss, with the equation exactly satisfied and the data exactly fitted, if the data carry any
+error \ts{10}{1}{31:26}. The paper gives an extensive view of the relative error as the hyperparameters vary and many
+suggestions on how to choose them: a practical guide to read before training a PINN
+\ts{10}{1}{31:26}\ts{10}{1}{31:47}.
+
+\begin{recall}[Pareto front]
+The set of compromises between two objectives in which neither can be improved without worsening the other; here it
+already described the trade-off between error and complexity (\cref{sec:pareto}).
+\end{recall}
+\flushside
+
+\subsection{What the slides show}
+
+The three figures of the slides come from the heat equation $u_t=\kappa u_{xx}$ on a rod of length $M$ with
+$u(x,0)=\sin(\pi x/M)$, zero temperature at the ends, and a time window proportional to $M^2/\kappa$, so that the
+solution has the same shape for every $M$ (paper).
+
+\begin{enumerate}
+  \item With unweighted losses and $M=0.2$, the data loss stalls near $10^{-1}$ and the predicted field is wrong, with
+        a relative error of $35.7\%$.
+  \item Sweeping $\alpha$ from $0.001$ to $0.999$ traces the losses that gradient descent actually reaches, separating a
+        feasible region from an infeasible one; only $\alpha$ close to $1$ makes the data loss really small.
+  \item With $\alpha=0.5$ and the same settings, the errors for system scales $M=0.2,\,1,\,5$ are $35.7\%$,
+        $0.013\%$ and $0.014\%$: the same physical problem, described in different units, trains or fails.
+\end{enumerate}
+
+The paper relates this to the shape of the front that is reached in practice (its \emph{apparent} Pareto front), which
+for $\kappa=1$ is concave at $M=0.2$, mixed at $M=1$ and convex at $M=5$. A weighted sum of two losses finds the points
+where a straight line of slope $-\alpha/(1-\alpha)$ first touches the set of attainable values; on a concave stretch
+these are only its ends (\cref{fig:fronts}, our remark).
+\begin{coursenote}[Authors and versions]
+The slide cites Rohrhofer, Posch, Geiger, IEEE Access 2023. The figures are those of the first arXiv version (2021);
+the published version, "Data vs. physics: the apparent Pareto front of PINNs", has a fourth author, C. Goessnitzer.
+\end{coursenote}
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}
+\begin{axis}[width=6.6cm, height=5.6cm, title={\footnotesize convex front}, xlabel={\footnotesize data loss},
+    ylabel={\footnotesize physics loss}, xmin=0, xmax=1.15, ymin=0, ymax=1.15, ticks=none, axis lines=left]
+  \addplot[defcol, very thick, domain=0:1, samples=200] {(1-sqrt(x))^2};
+  \addplot[thmcol, thick, dashed, domain=0:0.5] {0.5-x};
+  \addplot[only marks, mark=*, thmcol] coordinates {(0.25,0.25)};
+\end{axis}
+\begin{axis}[xshift=7.2cm, width=6.6cm, height=5.6cm, title={\footnotesize concave front}, xlabel={\footnotesize data loss},
+    xmin=0, xmax=1.15, ymin=0, ymax=1.15, ticks=none, axis lines=left]
+  \addplot[defcol, very thick, domain=0:90, samples=100] ({cos(x)},{sin(x)});
+  \addplot[thmcol, thick, dashed, domain=0:1] {1-x};
+  \addplot[only marks, mark=*, thmcol] coordinates {(0.02,0.999) (0.999,0.02)};
+\end{axis}
+\end{tikzpicture}
+\caption{Equal weights: the dashed line of constant total loss touches a convex front in the middle, a concave one only
+at an end, where one of the two losses is ignored (schematic, our drawing).}\label{fig:fronts}
+\end{nfigure}
+
+\begin{exercise}[Units and loss weights]\label{ex:scaling}
+In the heat problem above set $x=Mx'$ and $t=(M^2/\kappa)\,t'$. By which factor does the mean squared residual of
+$u_t-\kappa u_{xx}$ differ from that of the dimensionless equation? Evaluate it for $\kappa=1$ and $M=0.2,1,5$, do the
+same for the data loss, and say which term dominates in each case. What would you do before training?
+\end{exercise}
+
+% ==================================================================
+\section{Summary}\label{sec:pinn-summary}
+
+This was a mile-high overview of a very important and very widely used method
+\ts{10}{1}{31:47}\ts{10}{1}{32:08}. A PINN is a simple and intuitive way of taking a vanilla network that predicts
+physical fields as functions of space and time, using the automatic differentiability of modern frameworks to compute
+partial derivatives, and adding a custom loss that says whether the physics is satisfied; if the divergence of the
+velocity should vanish, one adds the norm of the divergence of the predicted field
+\ts{10}{1}{32:08}\ts{10}{1}{32:28}\ts{10}{1}{32:49}. These terms can be evaluated at arbitrary points, without data,
+so flow and velocity fields can be estimated from relatively sparse training data
+\ts{10}{1}{32:49}\ts{10}{1}{33:09}. It is widely used and highly extended. But being a loss, it adds the
+\emph{suggestion} that the solution is physical; it does not enforce conservation of mass, momentum or energy. It is
+sometimes stiff, sometimes does not generalise, sometimes fails for chaotic systems: no method is perfect
+\ts{10}{1}{33:09}\ts{10}{1}{33:30}. It sits at a sweet spot: machine learning people find it easy, physicists find it
+easy to add neural networks to their workflows, and it is pretty powerful
+\ts{10}{1}{33:50}\ts{10}{1}{34:12}. Check the resources, code it, see where it works and where it does not; other
+methods will follow \ts{10}{1}{34:12}.
+
+% ==================================================================
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item What are the inputs, the outputs and the two losses of a PINN? Which derivatives does it need, and how are they
+        obtained?
+  \item Why can a PINN be trained with little data, and what do the collocation points contribute?
+  \item Why is the physics not exactly satisfied, and what would enforce it?
+  \item How does a PINN compare with 4D-Var and with a Kalman filter?
+  \item What do the fractional PINN and the $\Delta$-PINN change?
+  \item Name two failure modes and two remedies. What exactly grows in curriculum regularisation?
+  \item Why can the same problem in other units train or fail?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{PINN} A network $(x,y,z,t)\mapsto$ fields with data misfit plus equation residual, \cref{eq:pinn-loss,eq:pinn-residual}
+  (\cref{sec:pinn-idea}).
+  \keyconcept{Collocation points} Where the residual is imposed, data or not (\cref{def:autodiff}).
+  \keyconcept{Soft constraint} Physics suggested, not enforced; possible stiffness (\cref{sec:pinn-soft}).
+  \keyconcept{Data assimilation} Flow from sparse or indirect measurements, \cref{eq:hfm}; relatives: Kalman filter and
+  4D-Var (\cref{def:assimilation}).
+  \keyconcept{Extensions} fPINN: discretised fractional terms (\cref{sec:fpinn}); $\Delta$-PINN: Laplace--Beltrami
+  eigenfunctions as inputs (\cref{sec:delta-pinn}).
+  \keyconcept{Failure modes} Large coefficients, stiff landscape; curriculum and time marching
+  (\cref{sec:pinn-failures}).
+  \keyconcept{Loss weights} Apparent Pareto front, scaling of the units (\cref{sec:pinn-pareto}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}

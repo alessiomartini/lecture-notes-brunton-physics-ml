@@ -7,8 +7,11 @@ Same layout as the other lecture notes (see `lecture-notes-brunton-dynamical-sys
 course notes and history as PDF comments, `\ts{chapter}{video}{m:ss}` tags that link to the video at that second.
 
 ## Status
-Chapters 1-9 (videos 1-23: the five stages, autoencoders, SINDy, discrepancy modelling, Hamiltonian and
-Lagrangian networks, neural implicit flow, neural ODEs, ResNets, symbolic regression, operator learning with DeepONet and Fourier neural operators) are written and built. Video 11 has no captions; its section comes from an automatic Whisper transcription checked against the slides. Plan of the last chapter (PINNs): `ROADMAP.md`. Playlist index: `sources/playlist.md`.
+Complete: chapters 1-10 cover all 24 videos (the five stages, autoencoders, SINDy, discrepancy modelling, Hamiltonian
+and Lagrangian networks, neural implicit flow, neural ODEs, ResNets, symbolic regression, operator learning with
+DeepONet and Fourier neural operators, physics informed neural networks) and are built. Video 11 has no captions; its
+section comes from an automatic Whisper transcription checked against the slides. Open points: `ROADMAP.md`. Playlist
+index: `sources/playlist.md`.
 
 ## Layout
 ```

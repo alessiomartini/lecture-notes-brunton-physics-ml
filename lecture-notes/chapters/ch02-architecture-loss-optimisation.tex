@@ -263,7 +263,8 @@ improve generalisation and sample efficiency \ts{2}{2}{0:00}\ts{2}{2}{0:21}\ts{2
 
 \subsection{Physics informed neural networks}
 
-The method is due to Raissi, Perdikaris and Karniadakis (the slide's ``2023'' is not the year it was introduced)
+The method, the subject of \cref{ch:pinns}, is due to Raissi, Perdikaris and Karniadakis (the slide's ``2023'' is not
+the year it was introduced)
 \ts{2}{2}{1:04}. The goal is a fluid flow: velocity components $u,v,w$ and pressure $p$ as functions of $x,y,z,t$.
 The naive model is a deep feed-forward network from $(x,y,z,t)$ to the fields, trained only to match true fields
 on a large training set; it needs a lot of data and a big model \ts{2}{2}{1:45}\ts{2}{2}{2:05}\ts{2}{2}{2:46}. The
@@ -699,8 +700,8 @@ $\omega_t+(\vb u\cdot\nabla)\omega=\frac1{Re}\nabla^2\omega$, projected on three
 
 \subsection{Physics informed neural networks}
 
-One of the most popular methods: how PINNs are designed and trained, when they work and when not, and their many
-variants \ts{2}{5}{1:02}\ts{2}{5}{1:22}\ts{2}{5}{1:43}. The extra loss is easy to add and often lets one train with
+One of the most popular methods (\cref{ch:pinns}): how PINNs are designed and trained, when they work and when not,
+and their many variants \ts{2}{5}{1:02}\ts{2}{5}{1:22}\ts{2}{5}{1:43}. The extra loss is easy to add and often lets one train with
 less data (\cref{eq:pinn-loss}) \ts{2}{5}{11:21}\ts{2}{5}{11:41}. A striking use: in a fusion reactor one can
 measure only at points on the surface (a probe inside would melt or disturb the plasma); knowing the governing
 differential equation, a PINN fills in the velocity and electromagnetic fields away from the measurements
@@ -756,7 +757,7 @@ more will be added \ts{2}{5}{5:30}\ts{2}{5}{5:51}\ts{2}{5}{18:34}.
 
 The next chapters of these notes follow the playlist: autoencoders and coordinates (\cref{ch:autoencoders}), SINDy (\cref{ch:sindy}),
 discrepancy models (\cref{ch:discrepancy}), Hamiltonian and Lagrangian networks (\cref{ch:hamiltonian-lagrangian}), neural implicit flow, neural ODEs and ResNets (\cref{ch:nif-node-resnet}),
-symbolic regression (\cref{ch:symbolic-regression}), operator learning (\cref{ch:operator-learning}) and PINNs (10).
+symbolic regression (\cref{ch:symbolic-regression}), operator learning (\cref{ch:operator-learning}) and PINNs (\cref{ch:pinns}).
 
 \begin{keyconcepts}
 \keyquestions
