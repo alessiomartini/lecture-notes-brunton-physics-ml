@@ -156,8 +156,9 @@ collected in one term,
 \begin{equation}
   \bar U\pdv{x}{\bar U}+\bar V\pdv{y}{\bar U}+\bar W\pdv{z}{\bar U}
   +\underbrace{\pdv{x}{\overline{u'u'}}+\pdv{y}{\overline{u'v'}}+\pdv{z}{\overline{u'w'}}}_{\text{Reynolds stresses}}
-  =-\nabla\bar p+\frac1{Re}\nabla^2\bar U .
+  =-\pdv{x}{\bar p}+\frac1{Re}\nabla^2\bar U
 \end{equation}
+(the slide prints $-\nabla\bar p$; in the equation for $\bar U$ only its $x$ component enters).
 
 \paragraph{Residual networks.} Introduced in 2015 (He, Zhang, Ren, Sun; the block drawn on the slide is convolution, batch normalisation, ReLU,
 convolution, batch normalisation, then the skip connection is added) and cited at least 50\,000 times by the time of the lecture.
@@ -273,8 +274,9 @@ The slide writes the two losses as a data term and a ``virtual'' term, with $\ma
 differential equation and $\hat{\vb u}$ the output of the network,
 \begin{equation}\label{eq:pinn-loss}
   \mathcal L=\underbrace{\sum_{j}\bigl\|\hat{\vb u}(\vb x_j)-\vb u(\vb x_j)\bigr\|_2^2}_{\text{data}}
-  +\underbrace{\sum_{j}\bigl\|\mathcal N\bigl(\vb u(\vb x_j),\vb x_j,t\bigr)\bigr\|_2^2}_{\text{virtual}} ,
+  +\underbrace{\sum_{j}\bigl\|\mathcal N\bigl(\hat{\vb u}(\vb x_j),\vb x_j,t\bigr)\bigr\|_2^2}_{\text{virtual}} ,
 \end{equation}
+(the slide prints $\vb u$ in the virtual term, but the residual must be that of the network output $\hat{\vb u}$, or it would not depend on the weights),
 where the operators needed by $\mathcal N$ (identity, modulus, $\partial_t$, $\partial_x$, $\nabla^2$, \dots) are drawn
 as one more layer after the outputs $u,v,w,p$. In practice the second term carries a weight $\lambda$.
  Models train with far less data and represent the physics much
@@ -339,7 +341,7 @@ custom loss and optimiser \ts{2}{2}{17:33}\ts{2}{2}{17:54}:
 data fit plus complexity, the latter being the measure of how physical the model is
 \ts{2}{2}{17:54}\ts{2}{2}{18:14}. The slides list the losses for $A\vb x\approx\vb b$: least squares
 $\|A\vb x-\vb b\|_2$, ridge (Tikhonov) adds $\alpha\|\vb x\|_2$, LASSO adds $\lambda\|\vb x\|_1$, the elastic net adds
-both; the parsimonious-modelling plot uses $\|\dot{\vb X}-\Theta(\vb X)\Xi\|+\lambda\|\Xi\|_0$, with complexity
+both (in the standard definitions the $\ell_2$ norms are squared); the parsimonious-modelling plot uses $\|\dot{\vb X}-\Theta(\vb X)\Xi\|+\lambda\|\Xi\|_0$, with complexity
 (number of terms, roughly $1/\lambda$) on the horizontal axis. The test system drawn is Lorenz,
 $\dot x=\sigma(y-x)$, $\dot y=x(\rho-z)-y$, $\dot z=xy-\beta z$. With $\lambda$ very large the model is too sparse to have the right dynamics
 (underfit); with $\lambda=0$ it is plain least squares with all 81 terms (massively overfit). Varying $\lambda$
@@ -353,7 +355,7 @@ Penalising complexity is what physics has done for 2\,000 years \ts{2}{2}{19:59}
   \draw[->] (0,0) -- (0,4) node[above] {error};
   \draw[thick, defcol] (0.6,3.6) .. controls (1.2,0.9) and (1.8,0.7) .. (7.4,0.35) node[above] {training};
   \draw[thick, thmcol] (0.6,3.7) .. controls (1.4,0.6) and (3.6,0.6) .. (7.4,2.6) node[above] {test};
-  \draw[dashed] (2.5,0) node[below] {sweet spot} -- (2.5,2.2);
+  \draw[dashed] (3.2,0) node[below] {sweet spot} -- (3.2,1.22);
   \node at (1,-0.9) {large $\lambda$: underfit};
   \node at (6.3,-0.9) {$\lambda\to0$: overfit};
 \end{tikzpicture}

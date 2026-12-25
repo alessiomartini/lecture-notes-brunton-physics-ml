@@ -189,12 +189,12 @@ incompressible flow, hold exactly, to numerical precision, \emph{by construction
 It costs more human effort but enforces the physics much better \ts{1}{1}{33:17}.
 
 The slide shows the idea for a SINDy regression with linear constraints $C\boldsymbol\xi=\mathbf d$ (the figure is a
-fluid flow whose energy must be conserved). The soft version minimises a model error plus a constraint term
-with Lagrange multiplier $\mathbf z$,
+fluid flow whose energy must be conserved). The constrained fit is written as a model error plus a constraint term
+with Lagrange multiplier $\mathbf z$ (not a soft penalty, which would be $\lambda\|C\boldsymbol\xi-\mathbf d\|^2$),
 \begin{equation}\label{eq:constrained-ls}
   \min_{\boldsymbol\xi,\mathbf z}\ \|\Theta(X)\,\Xi-\dot X\|_2^2+\mathbf z^T(C\boldsymbol\xi-\mathbf d),
 \end{equation}
-(model error plus constraints in the slide), and setting the derivatives to zero gives one linear system, the
+(model error plus constraints in the slide; the $\min$ over $\mathbf z$ is the slide's notation: the solution is a saddle, a minimum in $\boldsymbol\xi$ only), and setting the derivatives to zero gives one linear system, the
 Karush--Kuhn--Tucker (KKT) system,
 \begin{equation}
   \begin{bmatrix}2\hat\Theta(X)^T\hat\Theta(X)&C^T\\ C&0\end{bmatrix}

@@ -442,7 +442,7 @@ singular value decomposition (also called principal component analysis or proper
 system, this is the first thing to try \ts{4}{3}{6:14}\ts{4}{3}{6:34}. For the flow past a cylinder the library in
 three variables is small, and SINDy finds a model with the right structure and dynamics
 \ts{4}{3}{6:54}\ts{4}{3}{7:15}. The slide shows the known model (Noack et al., \emph{J.\ Fluid Mech.}\ 2003) in the two
-POD modes of the vortex shedding, amplitudes $x,y$, and a \emph{shift mode} $z$ (unstable state minus mean flow),
+POD modes of the vortex shedding, amplitudes $x,y$, and a \emph{shift mode} $z$ (mean flow minus unstable state, so that $z>0$ on the limit cycle; the slide prints the opposite order),
 \begin{equation}\label{eq:noack}
 \begin{aligned}
   \dot x&=\mu x-\omega y+Axz,\\
@@ -963,7 +963,7 @@ $\vb x$. Which matrix has to be inverted, and why is it better conditioned than 
 \subsection{Constraints: energy conservation}\label{sec:sindy-constraints}
 
 In reduced-order models of fluids one does not search the library blindly: there is prior knowledge. In incompressible
-flows energy is conserved, and one knows how: by a skew symmetry of the quadratic nonlinearity
+flows the nonlinear term conserves energy (for $\nabla\cdot\vb u=0$ and no net flux of kinetic energy through $\partial\Omega$; with inflow and outflow this is an approximation), and one knows how: by a skew symmetry of the quadratic nonlinearity
 \ts{4}{5}{11:20}\ts{4}{5}{11:40}\ts{4}{5}{12:01}. Jean-Christophe Loiseau pointed this out soon after the first SINDy
 paper and built it into the optimisation: some coefficients must be equal, equal and opposite, or multiples of each
 other \ts{4}{5}{12:21}\ts{4}{5}{12:41}. Because thresholded least squares is a sequence of least-squares solves, the
