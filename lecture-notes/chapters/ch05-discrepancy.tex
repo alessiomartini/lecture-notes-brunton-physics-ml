@@ -1,0 +1,453 @@
+% !TEX root = ../main.tex
+\chapter{Discrepancy modelling}\label{ch:discrepancy}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{5}{1}{V5.1 Discrepancy Modeling with Physics Informed Machine Learning} & 19:10 & Imperfect model plus learned correction; known and unknown physics; digital twins; Ptolemy and Kepler, Galileo and Aristotle; falling balls with SINDy and group sparsity.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcript} \file{sources/transcripts/C05-V01.txt} (automatic captions, local only).
+\textbf{Slides} read from video frames.
+\textbf{Paper} de Silva, Higdon, Brunton, Kutz, \emph{Discovery of physics from data: universal laws and
+discrepancies}, arXiv 1906.07906: used only for the details marked ``from the paper''.
+\textbf{Book} not used for this chapter.
+\end{sources}
+
+% ------------------------------------------------------------------
+\section{Model what the physics misses}\label{sec:partial-knowledge}
+
+The topic is a particular way of modelling dynamical systems with machine learning, \emph{discrepancy modelling}
+\ts{5}{1}{0:00}. Demonstrations of a new technique usually learn a system (how it evolves in time, a turbulent
+fluid) \emph{end to end}, as if nothing were known about it \ts{5}{1}{0:21}. That shows what the method can do, but
+in practice one starts with partial knowledge of the physics \ts{5}{1}{0:42}: an idealised Hamiltonian or Lagrangian
+model of a double pendulum or of an autonomous vehicle, constraints that must hold, symmetries, conservation laws,
+while the exact dynamics is unknown \ts{5}{1}{1:03}. It is then often more reasonable to keep the imperfect model and
+to spend the machine learning effort on the part that does not fit the data \ts{5}{1}{1:24}\ts{5}{1}{1:44}. This is
+also a realistic route for autonomous systems and robots that must learn quickly, while running
+\ts{5}{1}{1:44}.
+
+\begin{definition}[New concepts: end-to-end learning, discrepancy model]\label{def:discrepancy}
+Learning is \emph{end to end} when a single model maps data to the wanted output with no physics built in
+beforehand. A \emph{discrepancy model} instead splits the right-hand side into an idealised model $\vb f$, taken from
+first principles, and a correction $\delta\vb g$ learned from data,
+\begin{equation}\label{eq:discrepancy}
+  \frac{d}{dt}\vb x=\underbrace{\vb f(\vb x)}_{\text{imperfect model}}+\underbrace{\delta\vb g(\vb x)}_{\text{discrepancy}} .
+\end{equation}
+The notation $\delta\vb g$ (slide) suggests a small correction. The word comes from the Latin \emph{discrepare}, ``to
+sound out of tune''.
+\end{definition}
+
+In practice the target of the learner is the \emph{residual} $\dot{\vb x}-\vb f(\vb x)$, computed on measured data
+(\cref{fig:hybrid}; this way of writing the training problem is our addition).
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, box/.style={draw=intucol, thick, fill=intucol!10, rounded corners, align=center,
+    minimum width=3.6cm, minimum height=1cm}]
+  \node (x) at (0,0) {$\vb x$};
+  \node[box] (f) at (3.6,0.9) {first principles $\vb f$\\\footnotesize written down};
+  \node[box] (g) at (3.6,-0.9) {machine learning $\delta\vb g$\\\footnotesize trained on data};
+  \node[circle, draw=thmcol, thick, inner sep=1.5pt] (s) at (7.2,0) {$+$};
+  \node (y) at (8.7,0) {$\dot{\vb x}$};
+  \draw[->] (x) |- (f);
+  \draw[->] (x) |- (g);
+  \draw[->] (f) -| (s);
+  \draw[->] (g) -| (s);
+  \draw[->] (s) -- (y);
+  \node[font=\footnotesize] at (3.6,-2) {training target for $\delta\vb g$: \ $\dot{\vb x}_{\text{data}}-\vb f(\vb x_{\text{data}})$};
+\end{tikzpicture}
+\caption{A hybrid model: the known part is written down, only the residual is learned.}\label{fig:hybrid}
+\end{nfigure}
+
+The lecture also asks a question of principle: when should the learned model capture the discrepancy, and when should
+it leave it out? The answer has a history, down to the universal law of gravity \ts{5}{1}{2:04}.
+
+\subsection{The inverted double pendulum}\label{sec:double-pendulum-disc}
+
+Kadierdan Kaheman, a PhD student with Nathan Kutz and Brunton, works with a double pendulum on a cart in the
+mechanical engineering laboratory of the University of Washington \ts{5}{1}{2:24}. The task is to swing it up and
+stabilise it upside down. On paper this is a simple mechanical system: one writes the Lagrangian or the Hamiltonian
+and derives the equations of motion \ts{5}{1}{2:44}. A controller designed on that idealised model, however, has a
+hard time doing the swing-up accurately and efficiently \ts{5}{1}{3:05}. What is missing are effects that are not
+usually written in first-principles models, or are difficult to write, such as nonlinear bearing chatter in the
+joints and wind resistance \ts{5}{1}{3:05}\ts{5}{1}{3:26}. Once a machine-learned model of the difference between
+the idealised model and the experimental data is added, these subtle effects are captured and the swing-up and
+stabilisation work \ts{5}{1}{3:26}\ts{5}{1}{3:46}. The slide shows the two videos side by side, ``Idealized model''
+and ``W/ discrepancy model'' (Kaheman et al., \emph{CDC} 2019, arXiv 1909.08574). The rig in the film is the original
+one, begun by Ben Strom; a new triple-pendulum rig is running since \ts{5}{1}{3:46}\ts{5}{1}{4:07}.
+
+% ------------------------------------------------------------------
+\section{Two kinds of difficulty}\label{sec:two-axes}
+
+The approaches can be placed on two axes, each running from easy to hard \ts{5}{1}{4:28}:
+
+\begin{enumerate}
+  \item how difficult it is to model disturbances and \textbf{unknown} physics: bearing chatter and wind resistance
+        are very hard to obtain with pencil-and-paper physics \ts{5}{1}{4:28}\ts{5}{1}{4:49};
+  \item how difficult it is to incorporate \textbf{known} physics: constraints, conservation laws, symmetries
+        \ts{5}{1}{4:49}.
+\end{enumerate}
+
+The double pendulum is described naturally by the angles $\theta_1,\theta_2$. It could be written in Cartesian
+coordinates, but then the constraints imposed by the bearings must be known, and a learner fed with data finds them
+hard to discover: that the state lives on a circle or a torus, or that the energy is conserved
+\ts{5}{1}{5:09}\ts{5}{1}{5:30}. Conversely, chatter and wind resistance are easy for machine learning, which only
+has to collect data \ts{5}{1}{5:50}; first-principles models get the conservation of energy and the torus at once
+\ts{5}{1}{5:50}. Neither should do everything: the aim is a sweet spot in between
+\ts{5}{1}{5:50}\ts{5}{1}{6:10}.
+
+One hopes that the achievable compromises form a Pareto-optimal curve with an elbow, and that discrepancy models sit
+there (\cref{fig:axes}): as much prior knowledge as possible is baked in with first principles, and what that cannot
+capture is learned \ts{5}{1}{6:10}\ts{5}{1}{6:30}. Both axes are difficulties, so this is not the curve of error
+against number of terms of \cref{fig:pareto}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[->] (0,0) -- (9,0);
+  \draw[->] (0,0) -- (0,4.4);
+  \node[below right] at (-0.2,-0.05) {\footnotesize easy};
+  \node[below] at (8.6,-0.05) {\footnotesize hard};
+  \node[left] at (0,4.1) {\footnotesize hard};
+  \node[below] at (4.5,-0.5) {\footnotesize modelling disturbances and \textbf{unknown} physics};
+  \node[rotate=90] at (-1.4,2) {\footnotesize incorporating \textbf{known} physics};
+  \draw[dashed, srccol] (0.9,3.8) .. controls (1,1.3) and (2,0.7) .. (8.2,0.7);
+  \fill[defcol] (0.9,3.8) circle (2.5pt) node[right=3pt] {\footnotesize machine learning};
+  \fill[defcol] (8.2,0.7) circle (2.5pt) node[above=3pt] {\footnotesize first principles};
+  \fill[thmcol] (2,1.33) circle (2.5pt) node[above right] {\footnotesize discrepancy models};
+  \node[srccol] at (1.75,2.55) {\footnotesize Pareto};
+\end{tikzpicture}
+\caption{Where hybrid models aim to be (redrawn from the slide, schematic).}\label{fig:axes}
+\end{nfigure}
+
+The learned part need not be a deep network. It can be any data-informed model: a deep neural network, dynamic mode
+decomposition (\cref{def:pidmd}), SINDy (\cref{ch:sindy}), a Gaussian process \ts{5}{1}{6:30}\ts{5}{1}{6:52}.
+
+\subsection{Robots that age: digital twins}
+The same recipe applies to many systems, for instance a robotic arm in the Boeing Advanced Research Center (BARC);
+the slide puts a simulation built from CAD next to the collected data \ts{5}{1}{6:52}\ts{5}{1}{7:12}.
+
+\begin{recall}[Digital twins and ageing]
+A digital twin follows one physical asset over its life (\cref{sec:stage1}). As the arm ages, the way its joints move
+and its motors behave changes, and environments differ: discrepancy models can keep the twin up to date
+\ts{5}{1}{7:12}\ts{5}{1}{7:33}.
+\end{recall}
+\flushside
+
+In short: first principles where they are good, here to enforce constraints, conservation laws and symmetries;
+machine learning where it is good, on the hairy, hard-to-quantify parts; together, one hopes, a model that is easy to
+train and respects the rudimentary physics \ts{5}{1}{7:33}\ts{5}{1}{7:53}.
+
+\begin{exercise}[Who learns what]\label{ex:split}
+The true system is $\dot x=-b\,x-c\,x^3$ and the imperfect model is $f(x)=-a\,x$. (a) You regress
+$\dot x-f(x)$ on the library $\{x,x^2,x^3\}$: what should the coefficients be? (b) If $\delta g$ may be any function,
+is the split of the right-hand side into $f+\delta g$ unique? What has to be restricted for $f$ to keep a physical
+meaning?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{When the right physics fits worse}\label{sec:ptolemy}
+
+The lecture now steps back, to how this problem has appeared historically and what can go wrong when machine learning
+models dynamical systems \ts{5}{1}{7:53}\ts{5}{1}{8:13}.
+
+\begin{recall}[Two views of the solar system]
+The animation by Malin Christersson compares the Earth-centred and the Sun-centred descriptions: with the Earth at the
+centre the motions are very complicated; a simple idealised model needs the right coordinates (\cref{sec:stage2})
+\ts{5}{1}{8:34}\ts{5}{1}{8:54}.
+\end{recall}
+\flushside
+
+The new point concerns accuracy. It took a long time to go from Ptolemy's circles on circles to Kepler's laws
+\ts{5}{1}{8:54}\ts{5}{1}{9:15}. Ptolemy's system used the wrong coordinates and the wrong physics, and yet, says
+Brunton, for a long time it was \emph{more accurate} than Kepler's model with the Sun at the centre
+\ts{5}{1}{9:35}: there were discrepancies (planets not yet discovered, forces that could not be predicted) that made
+the correct idealised model fit worse \ts{5}{1}{9:35}\ts{5}{1}{9:55}.
+
+\begin{coursenote}[Erratum: Ptolemy and Kepler]
+The comparison holds for Copernicus's Sun-centred model (1543), which still used circles and was no more accurate than
+Ptolemy's. Kepler's ellipses, and the Rudolphine Tables built on them (1627), were far more accurate than the
+Ptolemaic tables. (Our remark, not in the video.)
+\end{coursenote}
+
+For a machine learning engineer the lesson is that it is easy to overfit: Ptolemy's model is essentially a Fourier
+series of the planetary data, extremely accurate, more than the ``right'' model could be while part of the system was
+unmeasured. One has to decide which core part one is trying to model
+\ts{5}{1}{9:55}\ts{5}{1}{10:16}.
+
+% ------------------------------------------------------------------
+\section{Galileo and Aristotle}\label{sec:galileo}
+
+The second example is Galileo's ball drop: two balls of different density, dropped together, hit the ground at the
+same time, a well crafted experiment meant to show that gravity is universal and that all bodies fall at the same
+rate, whatever their density \ts{5}{1}{10:37}\ts{5}{1}{10:57}\ts{5}{1}{11:17}. The story comes with retellings and
+small fictions \ts{5}{1}{10:57}, and the statement is not entirely true.
+
+\begin{recall}[Beach ball and bowling ball]
+They do fall at different rates: besides gravity there are fluid forces, which the constant-gravity model leaves out
+(\cref{sec:tiny-signals}) \ts{5}{1}{11:17}\ts{5}{1}{11:37}.
+\end{recall}
+\flushside
+
+\subsection{The drag regimes}
+
+The forces are viscous and turbulent drag, and they are not a single formula: as the speed of a falling object grows,
+the flow around it goes through different regimes, changing and bifurcating according to very complicated physics
+\ts{5}{1}{11:37}.
+
+\begin{definition}[New concepts: drag coefficient, Reynolds number]\label{def:drag}
+For a body of frontal area $A$ moving at speed $v$ through a fluid of density $\rho$ and dynamic viscosity $\mu$, the
+drag force is written $F_D=\tfrac12\rho\,v^2 A\,C_D$. The dimensionless \emph{drag coefficient} $C_D$ depends on the
+shape, on the roughness and on the \emph{Reynolds number} $Re=\rho vD/\mu$ ($D$ the diameter), the ratio of inertial
+to viscous effects, named after Osborne Reynolds. $C_D\propto1/Re$ gives a force linear in $v$; a constant $C_D$, a
+force quadratic in $v$. (Definition added by us; the video shows the curve.)
+\end{definition}
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, yscale=1.3]
+  \draw[->] (0,0) -- (9.4,0) node[below left] {\footnotesize increasing velocity};
+  \draw[->] (0,0) -- (0,3.3) node[right] {\footnotesize $C_D$};
+  \foreach \y in {1,2} \draw (0.08,\y) -- (-0.08,\y) node[left] {\footnotesize \y};
+  \draw[thick, defcol] (1.25,3) .. controls (1.55,2.1) and (2.1,1.6) .. (2.9,1.35)
+     .. controls (3.7,1.05) and (4.0,0.92) .. (4.5,0.92)
+     .. controls (5.1,0.92) and (5.5,1.2) .. (6.1,1.2) -- (6.9,1.2)
+     .. controls (7.3,1.2) and (7.2,0.32) .. (7.7,0.32)
+     .. controls (8.1,0.32) and (8.6,0.7) .. (9.1,0.72);
+  \foreach \x in {1.8,2.9,6.9} \draw[dashed, srccol] (\x,0) -- (\x,2.4);
+  \node[align=center, font=\scriptsize] at (0.9,0.55) {steady\\$\partial_t\vb v=0$};
+  \node[align=center, font=\scriptsize] at (2.35,0.55) {periodic\\(laminar)};
+  \node[align=center, font=\scriptsize] at (4.9,0.55) {periodic\\(turbulent)};
+  \node[align=center, font=\scriptsize] at (8.2,1.55) {turbulent\\boundary layer};
+\end{tikzpicture}
+\caption{Drag coefficient against speed, schematic redrawing of the slide. The slide adds sketches of the flow at
+$Re\approx10^{-2}$ (creeping flow), $20$ (two steady eddies behind the body), $100$ (a vortex street), $10^4$
+(turbulent wake) and $10^6$ (narrower wake).}\label{fig:drag}
+\end{nfigure}
+
+\begin{coursenote}[Cylinder, not sphere]
+The sketches and the curve on the slide look like the classic ones for the flow past a circular cylinder (compare the
+Feynman Lectures, vol. II, ch. 41). For a sphere the curve has a similar shape, but its plateau is lower, about 0.5
+(value from the paper). (Our remark, not in the video.)
+\end{coursenote}
+
+\subsection{Controlling the discrepancy}
+
+Galileo's claim of one constant acceleration neglects all this discrepancy physics, and one has to ignore it to
+uncover the constant \ts{5}{1}{11:59}\ts{5}{1}{12:20}. Indeed he did not just drop balls from the tower of Pisa: he
+did very careful experiments \ts{5}{1}{12:20}. Whoever collected data by dropping beach balls, basketballs, wiffle
+balls and golf balls, instead of dense ones, would very likely not find a constant acceleration, but Aristotle's
+model, in which the rate at which a body falls through the air is related to its mass or density
+\ts{5}{1}{12:40}\ts{5}{1}{13:01}. It looks consistent: a thrown baseball goes much farther than a beach ball
+\ts{5}{1}{13:01}. It was the leading model for over a thousand years because it fitted the data better
+\ts{5}{1}{13:01}\ts{5}{1}{13:21}.
+
+\begin{remark}
+The drag force $F_D$ depends on size, shape and speed, not on the mass of the body. The mass, hence the density of the
+ball, enters through the deceleration $F_D/m$ that the drag produces. (Our clarification.)
+\end{remark}
+
+To uncover the universal idealised model one has to separate the different forces at play. Galileo also studied how
+pendulums oscillate in very still, controlled environments and how balls roll down ramps of different inclinations,
+which let him keep drag and the other additional effects under control
+\ts{5}{1}{13:21}\ts{5}{1}{13:42}.
+
+This is a cautionary tale for machine learning. Given a new system, such as balls falling through the air, a learner
+is much more likely to return Aristotle's model than the underlying physics, because the discrepancy terms, the
+complexity of the real world and of fluid drag, make it fit better \ts{5}{1}{14:03}\ts{5}{1}{14:23}. So one has to
+ask which model one wants: ``all balls fall with the same constant acceleration in a perfect world'', or the full,
+hairy, turbulent drag physics, more accurate for real balls? Both are fair; different circumstances call for
+different models \ts{5}{1}{14:23}\ts{5}{1}{14:44}.
+
+% ------------------------------------------------------------------
+\section{Falling balls and group sparsity}\label{sec:falling-balls}
+
+\subsection{The experiment}
+Brian de Silva, then a PhD student with Kutz and Brunton, carried out the experiment with collaborators: balls of
+very different densities and drag profiles (golf, tennis, baseball, wiffle balls, basketballs) were dropped from the
+roof of what Brunton remembers as a five-storey parking garage, some 40\,m, and their fall was tracked
+\ts{5}{1}{15:04}\ts{5}{1}{15:24}\ts{5}{1}{15:44}{} (de Silva et al., \emph{Frontiers in AI} 2020). The paper speaks of a
+bridge. \Cref{tab:balls} is the table on the slide.
+
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}\footnotesize
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+& \textbf{Ball} & \textbf{Radius (m)} & \textbf{Mass (kg)} & \textbf{Density} & $v_{\max}$ (m/s) & \textbf{Max }$Re$\\
+\midrule
+1 & Golf & 0.0220 & 0.045 & 1022 & 26.63 & $1.75\times10^5$\\
+2 & Baseball & 0.0354 & 0.142 & 762 & 26.61 & $2.83\times10^5$\\
+3 & Tennis & 0.0330 & 0.057 & 376 & 21.95 & $2.18\times10^5$\\
+4 & Volleyball & 0.105* & -- & -- & 22.09 & $6.96\times10^5$\\
+5 & Blue basketball & 0.1194 & 0.510 & 71.6 & 24.80 & $8.88\times10^5$\\
+6 & Green basketball & 0.1166 & 0.454 & 68.3 & 25.06 & $8.77\times10^5$\\
+7 & Whiffle 1 & 0.0363 & 0.028 & 142 & 16.91 & $1.84\times10^5$\\
+8 & Whiffle 2 & 0.0363 & 0.028 & 142 & 16.35 & $1.78\times10^5$\\
+9 & Yellow whiffle & 0.0462 & 0.043 & 103 & 15.30 & $2.12\times10^5$\\
+10 & Orange whiffle & 0.0462 & 0.043 & 103 & 15.77 & $2.18\times10^5$\\
+\bottomrule
+\end{tabular}
+\caption{The dropped balls (rounded from the slide), with the largest speed and Reynolds number over two drops.
+Density in kg/m$^3$. *Estimated radius; the volleyball was not measured.}\label{tab:balls}
+\end{center}
+
+\begin{coursenote}[Two slips in the table]
+The slide gives the density in kg/m; the numbers are mass over volume of the sphere, so kg/m^3. The last column is
+about 2.25 times too large: Re = vD/(air kinematic viscosity, 1.5e-5 m^2/s) gives 7.8e4 for the golf ball, not
+1.75e5, and the formula in the paper, Re = 0.667 Dv x 1e5, gives the same 7.8e4. (Our check.)
+\end{coursenote}
+
+The measured heights, sampled like a stroboscopic photograph, show that all balls fall at different rates: the raw
+data look Aristotelian \ts{5}{1}{15:44}. Plotted against time the trajectories all differ; the dashed lines are
+models, gravity without friction and two with a drag proportional to velocity,
+$\ddot x=-9.8$, $\ddot x=-9.8-0.08\,v$, $\ddot x=-9.8-0.8\,v$, with $x$ the height and $v=\dot x$
+\ts{5}{1}{16:05}. A second panel plots the same data as a ``shifted log-log displacement'' (curves displaced
+vertically to separate them). No single one of these models is supported by all the data
+\ts{5}{1}{16:05}\ts{5}{1}{16:25}.
+
+\begin{exercise}[Linear drag]\label{ex:linear-drag}
+A ball released from rest obeys $\ddot x=-g-c\,\dot x$. (a) Solve for $\dot x(t)$ and $x(t)$, and find the terminal
+speed. (b) What is the slope of fallen distance against time on log-log axes at short times, and how does it change at
+long times? (c) For $c=0.08\,\mathrm{s^{-1}}$ and $c=0.8\,\mathrm{s^{-1}}$: is a 40\,m fall long enough to tell the
+two apart? To see the terminal speed?
+\end{exercise}
+
+\subsection{SINDy, one ball at a time}
+To the acceleration of each ball one applies SINDy (\cref{def:sindy}): a library of candidate terms,
+$1,x,v,xv,x^2,v^2,\dots,v^3$, and a sparse regression \ts{5}{1}{16:25}\ts{5}{1}{16:47}. Fitted separately, the balls
+over the two drops get different terms, which appear and disappear, including spurious ones such as $x$ or $v^2$:
+according to Galileo, wrong physics \ts{5}{1}{16:47}\ts{5}{1}{17:08}{} (\cref{fig:balls-terms}, top).
+
+\subsection{The same terms for every ball}
+
+\begin{definition}[New concepts: group sparsity]\label{def:group-sparsity}
+Fit $K$ data sets (here the balls) with the same library, one coefficient vector $\boldsymbol\xi_j$ each, collected as
+columns of $\Xi$. \emph{Group sparsity} treats a whole row of $\Xi$, one candidate term across all data sets, as a
+group that is kept or removed together. The models then share their \emph{terms}; the coefficients remain free to
+differ.
+\end{definition}
+
+Adding a group sparsity penalty states that the same physics must hold for all balls and drops. The spurious terms are
+then ruled out \ts{5}{1}{17:08}.
+
+The video does not say how. From the paper: it is a variant of sequential thresholded least squares
+(\cref{def:stlsq}), repeated until nothing changes:
+
+\begin{enumerate}
+  \item fit every ball by least squares on the current library;
+  \item delete the library functions whose row of $\Xi$ has $\|\Xi_{i,:}\|_1<\delta$ (here $\delta=1.5$), for all balls
+        at once.
+\end{enumerate}
+
+The paper takes its inspiration from the \emph{group LASSO}, which penalises the two-norm of each group,
+\begin{equation}\label{eq:group-lasso}
+  \min_{\Xi}\ \tfrac12\sum_{j=1}^{K}\bigl\|\ddot{\vb x}_j-\Theta_j\,\boldsymbol\xi_j\bigr\|_2^2
+  +\lambda\sum_{i=1}^{p}\bigl\|\Xi_{i,:}\bigr\|_2 ,
+\end{equation}
+and reduces to LASSO (\cref{eq:sparse-regression}) for groups of one element.
+
+\begin{nfigure}
+\begin{tikzpicture}[x=0.5cm, y=0.36cm, font=\scriptsize]
+  % rows: 1, x, v, xv, x^2, v^2, ... (top to bottom); columns: the balls of the table
+  \foreach \panel/\yy in {unregularised/0, group sparsity/-14} {
+    \begin{scope}[yshift=\yy*0.36cm]
+      \foreach \lab [count=\r] in {$1$,$x$,$v$,$xv$,$x^2$,$v^2$,$x^2v$,$xv^2$,$x^3$,$v^3$}
+        \node[left] at (0,-\r+0.5) {\lab};
+      \node[rotate=90] at (-2.2,-5) {\panel};
+      \foreach \off/\d in {0/1, 11/2} {
+        \draw[srccol!40, xshift=\off*0.5cm] (0,-10) grid (10,0);
+        \node at (\off+5,0.8) {drop \d};
+        \foreach \c in {1,...,10} \node at (\off+\c-0.5,-10.8) {\c};
+      }
+    \end{scope}
+  }
+  % unregularised: column/row of every active term
+  \foreach \c in {1,...,10} { \fill[defcol] (\c-0.9,-0.9) rectangle (\c-0.1,-0.1);
+                              \fill[defcol] (\c+10.1,-0.9) rectangle (\c+10.9,-0.1); }
+  \foreach \c in {2,3,5,7,9,10} \fill[defcol] (\c-0.9,-1.9) rectangle (\c-0.1,-1.1);
+  \foreach \c in {2,3,5,6,7,9,10} \fill[defcol] (\c+10.1,-1.9) rectangle (\c+10.9,-1.1);
+  \foreach \c in {1,2,3,5,6,7,8,9,10} \fill[defcol] (\c-0.9,-2.9) rectangle (\c-0.1,-2.1);
+  \foreach \c in {2,...,10} \fill[defcol] (\c+10.1,-2.9) rectangle (\c+10.9,-2.1);
+  \fill[thmcol] (8.1,-3.9) rectangle (8.9,-3.1);
+  \fill[thmcol] (20.1,-3.9) rectangle (20.9,-3.1);
+  \fill[thmcol] (8.1,-5.9) rectangle (8.9,-5.1);
+  % group sparsity: only 1 and v, for every ball
+  \begin{scope}[yshift=-5.04cm]
+    \foreach \c in {1,...,10} {
+      \foreach \r in {0,2} {
+        \fill[defcol] (\c-0.9,-\r-0.9) rectangle (\c-0.1,-\r-0.1);
+        \fill[defcol] (\c+10.1,-\r-0.9) rectangle (\c+10.9,-\r-0.1);
+      }
+    }
+  \end{scope}
+\end{tikzpicture}
+\caption{Active terms (coloured) for the ten balls of \cref{tab:balls} in the two drops; red marks the isolated
+higher-order terms. Redrawn from the slide: only which terms are present, not their size.}\label{fig:balls-terms}
+\end{nfigure}
+
+With the penalty, only two terms survive for every ball: a constant and a term proportional to the velocity. One
+recovers the form $\ddot x=-g-c\,v$, constant gravity of magnitude $9.8$ and a simple velocity-dependent drag
+\ts{5}{1}{17:08}\ts{5}{1}{17:29}.
+
+\begin{coursenote}[What the fitted numbers are]
+From the paper, not in the video: the drops are fitted separately, and in the group-sparsity models the constant
+ranges from -6.7 to -9.8 across balls and drops, and the coefficient of v from -0.56 to +0.15 (positive, so
+unphysical, for golf ball, baseball and basketballs). What is recovered is the structure "constant plus v", not an
+accurate value of g.
+\end{coursenote}
+
+\begin{coursenote}[Linear or quadratic drag?]
+At these Reynolds numbers textbook drag is quadratic in v, and the paper notes that most data points are in that
+regime. The linear term is what the regression selects with this library and these noisy data; the authors suggest
+that the decrease of the drag coefficient with speed may contribute. (From the paper.)
+\end{coursenote}
+
+Great care is therefore needed in constraining the learner: the data alone do not support this law. A wiffle ball by
+itself suggests density-dependent terms and other physics as the better description
+\ts{5}{1}{17:29}\ts{5}{1}{17:50}.
+
+\begin{exercise}[Group penalty against $\ell_1$]\label{ex:group}
+One library term, $K=10$ balls. Compare $\sum_j|\Xi_{ij}|$ with $\|\Xi_{i,:}\|_2$ when (a) all ten coefficients equal
+$a$, (b) one coefficient equals $\sqrt{10}\,a$ and the others vanish (same $\|\Xi_{i,:}\|_2$). Which penalty prefers a
+term shared by all balls to a term used by one?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\section{Galileo or Aristotle: which model do you want?}\label{sec:which-model}
+
+The experiment raises the question \ts{5}{1}{17:50}\ts{5}{1}{18:10}: does one want a model that captures all the
+variation between the balls, with a density term and the turbulent wake of each, or something like Galileo's simple
+idealised physics \ts{5}{1}{18:10}\ts{5}{1}{18:31}? It is the same question as in discrepancy modelling: how one sets
+up and constrains the learning process. An idealised model can be analysed, teaches something and generalises; a
+brute-force one fits the data more accurately. ``Do you want Galileo or do you want Aristotle?''
+\ts{5}{1}{18:31}\ts{5}{1}{18:51}
+
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item Write a discrepancy model. What is learned, and from which data?
+  \item Which things are easy for first principles and hard for machine learning, and conversely?
+  \item Why can an idealised model with the right physics fit worse than a wrong one? Give two historical examples.
+  \item How does the drag on a falling body change with speed, and why does this hide the constant acceleration?
+  \item What does group sparsity impose, and what does it leave free?
+  \item When would you want Aristotle's model rather than Galileo's?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{Discrepancy model} $\dot{\vb x}=\vb f(\vb x)+\delta\vb g(\vb x)$: known physics plus learned residual
+  (\cref{def:discrepancy}, \cref{eq:discrepancy}).
+  \keyconcept{Two axes} Unknown physics is hard on paper, known physics is hard to learn from data
+  (\cref{sec:two-axes}).
+  \keyconcept{Fit is not truth} Unmeasured effects can make the wrong model fit better (\cref{sec:ptolemy},
+  \cref{sec:galileo}).
+  \keyconcept{Drag} $F_D=\tfrac12\rho v^2AC_D(Re)$ (\cref{def:drag}).
+  \keyconcept{Group sparsity} Same terms for all data sets, free coefficients (\cref{def:group-sparsity}).
+  \keyconcept{Choice of model} Idealised and generalisable, or accurate on these data (\cref{sec:which-model}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}
