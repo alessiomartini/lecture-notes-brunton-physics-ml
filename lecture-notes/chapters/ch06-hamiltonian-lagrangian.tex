@@ -272,10 +272,9 @@ architecture and loss, to promote a structure that is essential for many mechani
 \ts{6}{1}{18:41}\ts{6}{1}{19:02}. A closely related network that uses the Euler--Lagrange equations instead of Hamilton's,
 with some key benefits, is the subject of the next video \ts{6}{1}{19:02}\ts{6}{1}{19:22}.
 
-\begin{exercise}[Brunton's challenge]\label{ex:hnn-double}
-Train a baseline and a Hamiltonian network on simulated double pendulum trajectories (which momenta do you need? see
-\cref{sec:canonical}) and plot the true energy along long rollouts. Which integrator do you use for the rollout, and why
-does it matter?
+\begin{exercise}[Rolling out a learned Hamiltonian]\label{ex:hnn-rollout}
+Which integrator do you use to roll out a trained Hamiltonian network over a long time, and why does it matter? (The
+full challenge, training and comparing on the double pendulum, is \cref{ex:hnn-double}.)
 \end{exercise}
 
 % ==================================================================
