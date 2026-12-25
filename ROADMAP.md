@@ -11,7 +11,9 @@
 - [x] Cap. 4, video 11 (V4.2, sezione 4.2): spiegazioni a voce integrate dalla trascrizione Whisper "small", controllata con le slide
 - [x] Cap. 1-2: 7 tag `\ts` mangiavano lo spazio seguente (aggiunto `{}` dopo il tag)
 - [x] Cap. 5: discrepancy modeling (video 15), con fotogrammi delle slide
-- [ ] Cap. 1: due coppie di commenti PDF sovrapposti (stessa posizione: "Digital twin" e "Erratum: transit of Mercury" coprono o sono coperti dalla nota History): spostare una delle due note
+- [x] Cap. 1: due coppie di commenti PDF sovrapposti: "Digital twin" è ora una sottosezione del testo (1.4.3), l'errata su Mercurio è staccata dalla nota History
+- [x] Cap. 1: copertura ricontrollata sulle trascrizioni (video 1-3)
+- [ ] Cap. 1: controllare sulle slide il nome Quanser (video 3 @ 10:04) e il paper di Vinuesa (video 2 @ 35:41): YouTube ha rifiutato lo scaricamento (errore 429)
 - [x] Cap. 6: Hamiltonian e Lagrangian NN (video 16-17), con fotogrammi delle slide
 - [x] Cap. 7: NIF, Neural ODE, ResNet (video 18, 19, 21), con fotogrammi delle slide
 - [x] Cap. 8: symbolic regression PySR (video 20), con fotogrammi delle slide
@@ -38,6 +40,7 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-26: cap. 1 ricontrollato sulle trascrizioni: aggiunto ciò che mancava (soprattutto benchmark e paper di meccanica dei fluidi nel video 2, apprendimento biologico, pregiudizi della simulazione e dati statici nel video 3, anteprima della serie nel video 1), corretti 3 timestamp non validi e quello di Picasso. Aggiunte nostre, non dei video: identificazione del paper "con Ricardo" come arXiv 2110.02085 e riferimento alla review di Brunton, Noack, Koumoutsakos (Annu. Rev. Fluid Mech. 52, 2020); "Quanser" è l'interpretazione del sottotitolo "quaner".
 - 2026-12-26: i due esercizi lunghi (cap. 6 e 10) spostati in appendice, con una domanda breve nel testo (scritta da noi).
 - 2026-12-26: controllo dei contenuti del cap. 9: formule, teorema e tabelle corretti; corretti l'anno del paper sui neural operator (JMLR 24, 2023) e "stacked/unstacked" (due versioni della rete, non del paper); precisati l'errore 8^T del pendolo e il conteggio dei modi nell'esercizio.
 - 2026-12-26: cap. 10 scritto (video 24), libro completo (10 capitoli, 24 video). Aggiunte nostre, non del video: definizioni (differenziazione automatica e punti di collocazione, rigidità, assimilazione dati con Kalman e 4D-Var, derivata frazionaria, operatore di Laplace-Beltrami, curriculum e sequence-to-sequence), residui scritti, figure ridisegnate o schematiche, 6 esercizi (quello sull'oscillatore con specifica nostra, senza codice). Dai paper (arXiv 1711.10561, 1808.04327, 1811.08967, 2209.03984, 2109.01050, 2105.00862v1): forma originale della loss, esempio dell'aneurisma, formula di Grünwald-Letnikov, dettagli dei Delta-PINN, problema di convezione, sistema del fronte di Pareto. Note a margine (controlli nostri): aneurisma e non trombosi; 620 e 12450 sono i contatori dei fotogrammi; segno della condizione convettiva sulla slide; il drago è una regressione senza fisica; sede dei Delta-PINN (Eng. Appl. Artif. Intell. 2024, slide: ICLR 2023); nel curriculum crescono i coefficienti della PDE e non il peso; direzione dell'effetto del peso; quale estremo di alpha è il dato; quarto autore del paper sul fronte di Pareto.
