@@ -8,7 +8,7 @@
 \textbf{Video} & \textbf{Length} & \textbf{Content}\\
 \midrule
 \seg{4}{1}{V4.1 SINDy: Sparse Machine Learning Models 5 Years Later!} & 24:06 & The algorithm, why sparsity, the Lorenz system, PDEs, the four challenges.\\
-\seg{4}{2}{V4.2 SINDy, Part 2: Training Data \& Disambiguating Models} & 17:32 & The data. \textbf{No captions:} only what is on the slides (\cref{sec:sindy-data}).\\
+\seg{4}{2}{V4.2 SINDy, Part 2: Training Data \& Disambiguating Models} & 17:32 & The data: sampling, noise, weak forms, disambiguating models.\\
 \seg{4}{3}{V4.3 SINDy, Part 3: Effective Coordinates for Parsimonious Models} & 19:40 & SVD, SINDy autoencoder, lift and drag, time delays.\\
 \seg{4}{4}{V4.4 SINDy, Part 4: The Library of Candidate Nonlinearities} & 27:17 & Control, parameters, rational and implicit models, curse of dimensionality, symmetry.\\
 \seg{4}{5}{V4.5 SINDy, Part 5: The Optimization Algorithms} & 18:28 & Thresholded least squares, Pareto front, SR3, constraints, stability, abrupt changes.\\
@@ -16,8 +16,9 @@
 \end{tabularx}
 
 \smallskip
-\textbf{Transcripts} \file{sources/transcripts/C04-V01.txt}, \file{C04-V03.txt} to \file{C04-V05.txt} (automatic
-captions, local only); none for V4.2.
+\textbf{Transcripts} \file{sources/transcripts/C04-V01.txt} to \file{C04-V05.txt} (local only): automatic captions,
+except V4.2, which has none and was transcribed automatically with Whisper (model \emph{small}; names and terms checked
+against the slides).
 \textbf{Slides} read from video frames.
 \textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}: Sec.~7.3 (SINDy); not re-read for this
 chapter.
@@ -239,27 +240,56 @@ is measured in units twice as small?
 \end{exercise}
 
 % ------------------------------------------------------------------
-\section{Challenge 0: the data (from the slides only)}\label{sec:sindy-data}
+\section{Challenge 0: the data}\label{sec:sindy-data}
 
-\begin{remark}
-\seg{4}{2}{Video V4.2, ``Training Data \& Disambiguating Models''}, has no captions. This section reports
-\emph{only what is visible on its slides}; nothing of what is said is reconstructed, and the time tags here give the
-moment a slide is on screen, not a spoken sentence. The explanations are still missing
-\textbf{[da completare dal libro]}. What the captioned videos say about the data is in \cref{sec:challenges}
-(quality, rate, quantity) and \cref{sec:library-conditioning} (transients and many initial conditions).
-\end{remark}
+\begin{recall}[The algorithm so far]
+SINDy turns time series, of the Lorenz system or of the flow past a cylinder, into ordinary or partial differential
+equations that are as simple as the data allow; the algorithm, its pieces and its challenges have been outlined
+(\cref{sec:sindy}, \cref{sec:challenges}) \ts{4}{2}{0:00}\ts{4}{2}{0:23}.
+\end{recall}
+\flushside
 
-The slide of the four challenges highlights \emph{Challenge 0: the data, how much and what quality is needed?}
-\ts{4}{2}{1:10}, followed by the SINDy schematic of \cref{fig:sindy} \ts{4}{2}{2:30}.
+The slides highlight \emph{Challenge 0: the data, how much and what quality is needed?} Assume that the right
+coordinates are measured, that the library represents the dynamics sparsely and that the optimiser can select the
+model: what quality and quantity of data does a good SINDy model then require \ts{4}{2}{0:45}\ts{4}{2}{1:06}? Users
+from all over the world write to Brunton, and a very common question is: I have this kind of data, I am trying to
+identify this kind of model, it does not work, why? Most of the time it boils down to the data \ts{4}{2}{1:28}.
+Generally speaking, SINDy needs relatively clean data, sampled relatively fast, and rich enough to tell which
+dynamical system one is working with. Important advances relax some of these restrictions, and the aim is to say what
+data are needed and what to expect from the model \ts{4}{2}{1:53}\ts{4}{2}{2:16}.
+
+The schematic of \cref{fig:sindy} shows where the difficulty enters: data measured in good coordinates $x,y,z$, a
+library of candidate terms, and an optimiser that selects the sparsest combination of them that best fits
+$\dot x,\dot y,\dot z$ \ts{4}{2}{2:16}\ts{4}{2}{2:36}. These derivatives have to be approximated from the data, which
+is notoriously hard with noisy measurements and calls for some regularised derivative
+\ts{4}{2}{2:36}\ts{4}{2}{2:58}. The video walks through advances, by Brunton's group, collaborators and others, that
+improve or characterise what happens with data of different quality \ts{4}{2}{3:20}.
 
 \subsection{Sampling rate and duration}
 
-A slide titled \emph{Sampling Requirements} (Champion, Brunton, Kutz, \emph{SIADS} 2019) \ts{4}{2}{3:30}{} shows a Lorenz
-trajectory with a short arc around one lobe highlighted, a histogram of the \emph{time around lobe} (from about $0.6$
-to $1.8$), and a plane spanned by the sampling rate (samples per period) and the sampling duration (periods), split
-into the regions \emph{correct model identified} and \emph{correct model not identified} \ts{4}{2}{4:30}. For Lorenz
+Kathleen Champion, then a PhD student with Nathan Kutz and Brunton, showed that very clean data sampled fast enough
+identify these systems from very short records (slide \emph{Sampling Requirements}; Champion, Brunton, Kutz,
+\emph{SIADS} 2019) \ts{4}{2}{3:20}\ts{4}{2}{3:43}. Four systems are tested: Lorenz and R\"ossler, which are chaotic,
+and the Duffing and Van der Pol nonlinear oscillators \ts{4}{2}{3:43}. The two variables are the sampling rate (how
+many time steps fit in one period) and the number of periods sampled before the correct model is found
+\ts{4}{2}{4:04}. Sampling at about $2^8$ points per period, one can do with less than one full period
+\ts{4}{2}{4:24}, a result that surprised Kutz and Brunton.
+\begin{coursenote}[Rössler at 2^8 samples]
+The lecture (V4.2, 4:24) quotes about 2^8 samples per period for these systems. On the second panel of the slide the
+Rössler curve is still above 1.5 periods there and drops below one only near 2^9 (our reading of a 480p frame).
+\end{coursenote}
+
+For Lorenz this means that the full model is identified from a fraction of one lobe, without ever having seen the
+other \ts{4}{2}{4:46}. So with clean data and a fast enough sampling rate, a lot of dynamics can be identified from a
+time series that is short in absolute terms \ts{4}{2}{5:09}. All bets are off if the sampling rate is low or the
+measurements are very noisy: both cause much trouble in real applications, and many of the real problems come from
+there \ts{4}{2}{5:09}\ts{4}{2}{5:30}.
+
+The slide shows a Lorenz trajectory with a short arc around one lobe highlighted, a histogram of the \emph{time around
+lobe} (from about $0.6$ to $1.8$), and the plane of sampling rate (samples per period) and sampling duration
+(periods), split into the regions \emph{correct model identified} and \emph{correct model not identified}. For Lorenz
 the boundary falls from above two periods at $2^5$ samples per period to a plateau just below one period from about
-$2^8$ on. A second panel compares other systems \ts{4}{2}{5:30}; read from the plot, the curves level off roughly at
+$2^8$ on. A second panel compares the four systems; read from the plot, the curves level off roughly at
 
 \begin{center}
 \begin{tabular}{@{}ll@{}}
@@ -267,7 +297,7 @@ $2^8$ on. A second panel compares other systems \ts{4}{2}{5:30}; read from the p
 \textbf{System} & \textbf{Duration needed at high sampling rate (periods)}\\
 \midrule
 Lorenz & about $0.8$\\
-R\"ossler & about $0.6$\\
+R\"ossler & about $0.6$ (rises steeply below $2^9$ samples per period)\\
 Van der Pol & about $0.25$ (rises steeply below $2^9$ samples per period)\\
 Duffing & about $0.25$, flat over the whole range\\
 \bottomrule
@@ -276,13 +306,32 @@ Duffing & about $0.25$, flat over the whole range\\
 
 \subsection{Noisy measurements and derivatives}
 
-The next slide cites Rudin, Osher, Fatemi (\emph{Physica D}, 1992): noisy measurements of $x,y,z$ are differentiated
-with \emph{TVdiff}, and the computed $\dot x,\dot y,\dot z$ enter SINDy \ts{4}{2}{5:50}\ts{4}{2}{6:30}. The identified
-coefficients on the slide are still those of Lorenz, a little less accurate than the noise-free ones of
-\cref{sec:sindy}: $-9.9614$ and $9.9796$; $27.5343$, $-0.8038$ and $-0.9900$; $-2.6647$ and $1.0003$.
+In practice one often has no clean measurements of $x,y,z$, and one almost never measures $\dot x,\dot y,\dot z$:
+what is available are noisy time series \ts{4}{2}{5:30}. The original SINDy paper of 2016 showed that the derivatives
+can then be approximated by a \emph{total-variation regularised derivative}, based on total-variation optimisation
+from decades earlier (the slide cites Rudin, Osher, Fatemi, \emph{Physica D}, 1992, and calls the step \emph{TVdiff})
+\ts{4}{2}{5:52}. Even from noisy series the derivatives are relatively good, and SINDy then finds the right structure
+with parameters that are pretty close to accurate \ts{4}{2}{6:13}. The coefficients on the slide are $-9.9614$ and
+$9.9796$; $27.5343$, $-0.8038$ and $-0.9900$; $-2.6647$ and $1.0003$: a little worse than the noise-free ones of
+\cref{sec:sindy}, the weakest being $-0.80$ where the true value is $-1$. So with relatively noisy data, provided
+there are enough of them, sampled fast enough and over a long enough time, a denoising technique often suffices to
+approximate the derivatives \ts{4}{2}{6:13}\ts{4}{2}{6:34}. Sam Rudy, in PDE-FIND, his version of SINDy for PDEs
+(\cref{sec:pde-sindy}), fits a polynomial through the noisy data and differentiates the polynomial, also a nice
+strategy \ts{4}{2}{6:34}. Often, though, there is more noise than this can handle, or less data, and that is a real
+problem \ts{4}{2}{6:56}.
 
-The following slides avoid differentiating the data altogether. The definition below is added for context; it is not
-taken from the video.
+\subsection{Integral and weak formulations}\label{sec:weak}
+
+One of the major early innovations, which opened the door to real applications with very noisy experimental data, is
+due to Hayden Schaeffer and Scott McCalla (\emph{Sparse model selection via integral terms}, \emph{Phys.\ Rev.}\ E 96,
+023302, 2017); Schaeffer has made several key extensions of SINDy, to PDEs and to noisy systems
+\ts{4}{2}{6:56}\ts{4}{2}{7:17}. A lot of sensor noise is handled by a \emph{weak formulation}, or control-volume
+version, of SINDy \ts{4}{2}{7:41}: instead of fitting $\dot x$ pointwise by a sparse combination of the terms in
+$\Theta$, one integrates both sides of the regression, so that the noise is averaged out over many samples
+\ts{4}{2}{8:05}. The slide draws integral signs on both sides of $\dot{\vb X}=\Theta(\vb X)\,\Xi$. The picture is
+deliberately cartoonish, but the idea at once allowed much larger amounts of noise, and many later papers use it to
+model noisy data by PDEs and to discover new ones \ts{4}{2}{8:25}\ts{4}{2}{8:49}. The lecture names the total-variation
+derivative and the weak formulation; the formulas in the next box are added here, not taken from the video.
 
 \begin{definition}[New concepts: total variation derivative, integral and weak form]\label{def:weak}
 Differentiating noisy data amplifies the noise. \emph{Total-variation regularisation} computes the derivative $g$ of
@@ -295,14 +344,14 @@ $-\int_\Omega u\,\partial_t w=\sum_kc_k\int_\Omega w\,F_k$, and likewise for the
 solution. Each domain and test function gives one row of the regression.
 \end{definition}
 
-A slide shows the paper of Schaeffer and McCalla, \emph{Sparse model selection via integral terms} (\emph{Phys.\ Rev.}
-E 96, 023302, 2017): integral signs are placed on both sides of $\dot{\vb X}=\Theta(\vb X)\,\Xi$
-\ts{4}{2}{7:10}\ts{4}{2}{8:10}.
-
-The next one lists, besides that paper, Reinbold, Gurevich, Grigoriev (\emph{PRE} 2020), Alves and Fiuza
-(arXiv 2011.01927), Gurevich, Reinbold, Grigoriev (arXiv 2105.00048) and Reinbold, Kageorge, Schatz, Grigoriev
-(\emph{Nat.\ Commun.}\ 2021), highlighting them one at a time \ts{4}{2}{8:50}. For the last one the figure has three
-panels \ts{4}{2}{9:30}: (a) \emph{sampling} of space-time subdomains $\Omega_i$ of a flow; (b) \emph{weighting} the
+The next slide lists five papers that made a big impact on Brunton: that of Schaeffer and McCalla; Reinbold, Gurevich,
+Grigoriev (\emph{PRE} 2020); Alves and Fiuza (arXiv 2011.01927); Gurevich, Reinbold, Grigoriev (arXiv 2105.00048); and
+Reinbold, Kageorge, Schatz, Grigoriev (\emph{Nat.\ Commun.}\ 2021) \ts{4}{2}{8:49}. Much of this work comes from the
+group of Roman Grigoriev at Georgia Tech. The data are spatio-temporal, from a simulation or an experiment: a fluid
+flow, a plasma, an electroconvective system or other rich multiscale physics. The noisy data are integrated over small
+control volumes, and PDE-FIND works on this integrated representation; this tolerates much higher noise, of the level
+met in experiments, and still identifies accurate PDE models \ts{4}{2}{9:11}\ts{4}{2}{9:32}. For the paper of 2021 the
+figure has three panels: (a) \emph{sampling} of space-time subdomains $\Omega_i$ of a flow; (b) \emph{weighting} the
 velocity components $u_x,u_y$ with test functions and integrating over $\Omega_i$; (c) \emph{regression}
 $Q\vb c=\vb q_0$, with library columns $(\vb u\cdot\nabla)\vb u$, $\nabla^2\vb u$, $\vb u$, $\omega^2\vb u$, \dots\
 and right-hand side $\partial_t\vb u$. Columns are removed one by one until
@@ -310,18 +359,26 @@ and right-hand side $\partial_t\vb u$. Columns are removed one by one until
   c_1(\vb u\cdot\nabla)\vb u+c_2\nabla^2\vb u+c_3\vb u=\partial_t\vb u .
 \end{equation*}
 
-For Gurevich et al.\ the slide plots the residual $\|Q\vb c\|$ against the number $N$ of terms, with a snapshot of a
-turbulent field and a small box marked in it \ts{4}{2}{10:30}. The residual drops and then saturates; in one panel
-the labels mark \emph{Navier--Stokes} at $N=4$ and \emph{augmented NS} at $N=5$, in the other \emph{Euler} at $N=3$
-and \emph{Navier--Stokes} at $N=4$.
+The same group has shown that by tuning the sparsity, how many terms are kept and how many thrown away, one obtains a
+whole family of models: from Navier--Stokes to models with more terms than Navier--Stokes and better accuracy, or,
+toning the accuracy down, to something simpler like the Euler equations \ts{4}{2}{9:55}\ts{4}{2}{10:17}. The slide
+(Gurevich et al.) plots the residual $\|Q\vb c\|$ against the number $N$ of terms, with a snapshot of a turbulent field
+and a small box marked in it. The residual drops and then saturates; in one panel the labels mark
+\emph{Navier--Stokes} at $N=4$ and \emph{augmented NS} at $N=5$, in the other \emph{Euler} at $N=3$ and
+\emph{Navier--Stokes} at $N=4$. This is the philosophy of SINDy modelling: for a new system, say in plasma or fusion
+physics, one wants a hierarchy of models, simpler and less accurate or more complicated and more accurate, including
+one in the ``Goldilocks zone'', and to choose among them flexibly: a Pareto family of candidate models
+(\cref{sec:pareto}) \ts{4}{2}{10:17}\ts{4}{2}{10:39}.
 
-For Alves and Fiuza \ts{4}{2}{11:10}{} the method samples random volumes $\Omega_i$ of the data, integrates the
-candidate terms over each volume and solves
+Alves and Fiuza started from data of kinetic plasma models and used the weak formulation to discover coarse-grained
+PDE models of the plasma, for several kinds of dynamics, among them instabilities and magnetised shocks
+\ts{4}{2}{10:39}\ts{4}{2}{11:03}\ts{4}{2}{11:26}. On the slide, random volumes $\Omega_i$ of the data are sampled, the
+candidate terms are integrated over each volume, and one solves
 $\argmin_{\boldsymbol\xi}\|\langle\partial_tf\rangle_\Omega-\langle\Theta\rangle_\Omega\boldsymbol\xi\|_2^2
 +\lambda\|\boldsymbol\xi\|_0$. The example is the Vlasov equation
 $\partial_tf=-v\,\partial_xf+\frac{e}{m_e}E\,\partial_vf$ of a plasma, for which the slide gives the inferred
 $\partial_tf=-1.031\,v\,\partial_xf+0.9873\,E\,\partial_vf$. A table then compares the differential and the integral
-formulation on two plasma problems \ts{4}{2}{11:30}\ts{4}{2}{11:50}:
+formulation on two plasma problems (the instability is the Weibel instability):
 
 \begin{center}
 \footnotesize
@@ -341,6 +398,11 @@ energy & not identified & identified, $\approx4\%$\\
 \end{tabularx}
 \end{center}
 
+When SINDy came out, five years earlier, the group had no idea that one would be able to identify new PDEs, never
+written down before, from noisy experimental or numerical data. These innovations have opened the door to scientific
+discovery in very complex systems where the answer is not known, an active area of research
+\ts{4}{2}{11:26}\ts{4}{2}{11:46}.
+
 \begin{exercise}[Where did the derivatives go?]\label{ex:weak}
 For Burgers' equation $u_t+uu_x=\nu u_{xx}$ write the weak form with a test function $w(x,t)$ that vanishes, with
 its first derivatives, on the boundary of $\Omega$, so that no derivative acts on $u$. Which three integrals form one
@@ -349,17 +411,41 @@ row of the regression?
 
 \subsection{Disambiguating models}
 
-After the schematic of \cref{fig:sindy} once more \ts{4}{2}{12:10}, a slide titled \emph{Disambiguating Multiple
-Consistent Models} \ts{4}{2}{14:10}{} shows the same circular orbit twice,
-once for a linear oscillator and once for a system with a nonlinear term (\cref{fig:disambiguate}):
+Recall the regression: the outputs $\dot{\vb X}$ are fitted by a combination of the features in $\Theta$ with columns
+of $\Xi$ as sparse as possible; the non-zero entries of a column say which columns of $\Theta$ are needed for that
+component of the dynamics \ts{4}{2}{12:10}\ts{4}{2}{12:31}. Every row is one measurement in time, and nothing forbids
+stacking trajectories from different initial conditions, for instance 20 short runs one below the other
+\ts{4}{2}{12:31}\ts{4}{2}{12:53}. But to get the right sparse coefficients, $\Theta$ must be well conditioned, with a
+good condition number (\cref{def:erc}). The way to get there is to add data that excite more transients of the system,
+giving examples that can disambiguate which terms are active \ts{4}{2}{12:53}\ts{4}{2}{13:14}. An example makes this
+concrete \ts{4}{2}{13:14}\ts{4}{2}{13:36}; its vocabulary is collected first, in a box added here.
+
+\begin{definition}[New concepts: attractor, transient, limit cycle, Hopf normal form]\label{def:attractor}
+An \emph{attractor} is the set to which trajectories from a whole neighbourhood tend; a \emph{transient} is the part
+of a trajectory before it has settled there (from Latin \emph{transire}, to pass). A \emph{limit cycle} is an isolated
+periodic orbit towards which, or away from which, neighbouring trajectories spiral. A \emph{normal form} is the
+simplest polynomial system showing a given qualitative change of behaviour; the cubic \emph{Hopf} normal form (after
+Eberhard Hopf) describes the birth of a limit cycle from a rest point.
+\end{definition}
+
+Imagine data on an attractor that is a circle: something oscillates back and forth \ts{4}{2}{13:36}. The simplest
+sparse model is a linear oscillator, with two terms, which describes the data perfectly; but the cubic Hopf normal
+form also produces this limit cycle and is just as valid
+\ts{4}{2}{13:58}. The slide, \emph{Disambiguating Multiple Consistent Models}, draws the same circle twice, once for
+each system (\cref{fig:disambiguate}):
 \begin{equation}\label{eq:two-models}
 \begin{aligned}
   \dot x&=\omega y, &\qquad \dot x&=\mu x+\omega y-Ax\,(x^2+y^2),\\
   \dot y&=-\omega x, &\qquad \dot y&=-\omega x+\mu y-Ay\,(x^2+y^2).
 \end{aligned}
 \end{equation}
-Trajectories started off the circle are then added \ts{4}{2}{14:30}\ts{4}{2}{15:30}: for the linear model they are
-other circles, for the nonlinear one they spiral towards the first circle.
+The only way to tell which is true is to collect initial conditions off the attractor. If the new trajectories still
+go around in perfect circles, it is a linear oscillator; if they all shrink-wrap onto the first circle, it is
+something like the cubic Hopf normal form \ts{4}{2}{14:21}\ts{4}{2}{14:44}. These additional experiments, with their
+transients, are needed before $\Theta$ is conditioned well enough to solve accurately for the underlying dynamics
+\ts{4}{2}{14:44}\ts{4}{2}{15:04}. On the circle itself the cubic terms and the linear terms are basically completely
+parallel: the condition number is terrible and the terms cannot be told apart, so one really has to excite more
+transients \ts{4}{2}{15:04}\ts{4}{2}{15:27}.
 
 \begin{nfigure}
 \begin{tikzpicture}[>=Stealth]
@@ -378,23 +464,33 @@ other circles, for the nonlinear one they spiral towards the first circle.
 slide of V4.2).}\label{fig:disambiguate}
 \end{nfigure}
 
-The second example is for PDEs (Rudy, Brunton, Proctor, Kutz, \emph{Sci.\ Adv.}\ 2017) \ts{4}{2}{15:50}: a single
-travelling pulse is compatible with $u_t=cu_x$ and with the Korteweg--de Vries equation $u_t=6uu_x+u_{xxx}$; two
-pulses of different heights, which travel at different speeds, are a feature of the second only
-\ts{4}{2}{16:30}.
-
+The same happens with PDEs (\cref{sec:pde-sindy}), in an example from the paper of Sam Rudy (Rudy, Brunton, Proctor,
+Kutz, \emph{Sci.\ Adv.}\ 2017): a single soliton travelling from left to right. Several PDEs produce travelling waves,
+the simple one-dimensional linear wave equation $u_t=cu_x$, or a nonlinear one with a nonlinear velocity and a third
+derivative, the Korteweg--de Vries equation $u_t=6uu_x+u_{xxx}$ \ts{4}{2}{15:27}\ts{4}{2}{15:53}.
 \begin{coursenote}[Sign convention on the slide]
-The slide writes u_t = c u_x and u_t = 6 u u_x + u_xxx with arrows pointing to increasing x. With c > 0 both
-equations, as written, move positive pulses towards decreasing x. The table of V4.1 has the usual form
-u_t + 6 u u_x + u_xxx = 0, whose solitons move towards increasing x.
+The lecture says the wave travels from left to right, and the slide draws the arrows towards increasing x. With c > 0
+both u_t = c u_x and u_t = 6 u u_x + u_xxx, as written, move positive pulses towards decreasing x. The table of V4.1
+has the usual form u_t + 6 u u_x + u_xxx = 0, whose solitons move towards increasing x.
 \end{coursenote}
 
-The last slide returns to the list of challenges \ts{4}{2}{16:50}.
+The only way to tell the two apart is to measure two waves of different amplitudes and to observe that they travel at
+different speeds. With all these terms in the library and a single wave at constant velocity, one cannot decide between
+the simple equation and the more complicated one: additional initial conditions, with other amplitudes, must excite the
+nonlinear terms \ts{4}{2}{15:53}\ts{4}{2}{16:14}. In experiments one often gets to design them so as to excite
+different regions of parameter space or phase space, which is critical when building SINDy models
+\ts{4}{2}{16:35}.
+
+This closes the question of the data: how much, of what quality, at what sampling rate, with a trail of papers for the
+details. Next come the variables to measure (and how to know whether one is measuring the right thing at all), the
+library and the optimisation algorithms \ts{4}{2}{16:56}\ts{4}{2}{17:18}. Conditioning returns with the library
+(\cref{sec:library-conditioning}).
 
 \begin{exercise}[One orbit, two models]\label{ex:two-models}
 (a) Write the second system of \cref{eq:two-models} in polar coordinates. For which radius does it have exactly the
-trajectory of the first? (b) With data on that orbit only, which columns of a cubic library in $(x,y)$ are linearly
-dependent, and what does this mean for $\Xi$?
+trajectory of the first? (b) The lecture says that on this orbit the cubic and the linear terms are parallel. Make this
+precise for a cubic library in $(x,y)$: is every cubic column parallel to a linear one? Which linear dependences are
+there, and what do they mean for $\Xi$?
 \end{exercise}
 
 % ------------------------------------------------------------------

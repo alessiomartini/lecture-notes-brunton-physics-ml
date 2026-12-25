@@ -8,8 +8,7 @@ course notes and history as PDF comments, `\ts{chapter}{video}{m:ss}` tags that 
 
 ## Status
 Chapters 1-6 (videos 1-17: the five stages, autoencoders, SINDy, discrepancy modelling, Hamiltonian and
-Lagrangian networks) are written and built. Video 11
-has no captions, so its section reports only the slides. Plan of the other chapters: `ROADMAP.md`. Playlist index: `sources/playlist.md`.
+Lagrangian networks) are written and built. Video 11 has no captions; its section comes from an automatic Whisper transcription checked against the slides. Plan of the other chapters: `ROADMAP.md`. Playlist index: `sources/playlist.md`.
 
 ## Layout
 ```
