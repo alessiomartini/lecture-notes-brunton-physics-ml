@@ -383,8 +383,8 @@ Karniadakis, which broadens the method to a much larger class of equations
   \Bigl(\frac{\partial}{\partial t}\Bigr)^{\!\gamma},(-\Delta)^{\alpha/2},\dots\Bigr)u=0 .
 \end{equation}
 Automatic differentiation cannot be used for the fractional terms because the ordinary chain rule does not hold in
-fractional calculus; the authors discretise them with the Gr\"unwald--Letnikov formula, evaluating the network at
-neighbouring points (paper).
+fractional calculus; the authors discretise them with the Gr\"unwald--Letnikov formula, evaluating the network at auxiliary
+points that reach back to the initial time or to the boundary (paper).
 
 \begin{exercise}[A fractional Laplacian]\label{ex:fractional}
 Compute $(-\Delta)^{\alpha/2}\sin(kx)$ on the whole line from the Fourier definition and check $\alpha=2$. Then explain
@@ -518,8 +518,8 @@ It is easy to show that something does not work; the paper also proposes two con
 
 \begin{definition}[New concepts: curriculum learning, sequence-to-sequence]\label{def:curriculum}
 \emph{Curriculum learning} presents the problems to be learned from easy to hard, as a school curriculum does. A
-\emph{sequence-to-sequence} model (a name from machine translation) maps one stretch of a sequence to the next instead
-of producing the whole at once.
+\emph{sequence-to-sequence} model (a name from machine translation) maps an input sequence to an output sequence; the
+paper uses the idea to march from one time segment to the next instead of predicting the whole time window at once.
 \end{definition}
 
 \begin{enumerate}
@@ -579,7 +579,7 @@ $u(x,0)=\sin(\pi x/M)$, zero temperature at the ends, and a time window proporti
 solution has the same shape for every $M$ (paper).
 
 \begin{enumerate}
-  \item With unweighted losses and $M=0.2$, the data loss stalls near $10^{-1}$ and the predicted field is wrong, with
+  \item With unweighted losses and $M=0.2$, the data loss stalls around $5\times10^{-2}$ and the predicted field is wrong, with
         a relative error of $35.7\%$.
   \item Sweeping $\alpha$ from $0.001$ to $0.999$ traces the losses that gradient descent actually reaches, separating a
         feasible region from an infeasible one; only $\alpha$ close to $1$ makes the data loss really small.
@@ -587,7 +587,8 @@ solution has the same shape for every $M$ (paper).
         $0.013\%$ and $0.014\%$: the same physical problem, described in different units, trains or fails.
 \end{enumerate}
 
-The paper relates this to the shape of the front that is reached in practice (its \emph{apparent} Pareto front), which
+The paper relates this to the shape of the front that is reached in practice (the published version calls it the
+\emph{apparent} Pareto front), which
 for $\kappa=1$ is concave at $M=0.2$, mixed at $M=1$ and convex at $M=5$. A weighted sum of two losses finds the points
 where a straight line of slope $-\alpha/(1-\alpha)$ first touches the set of attainable values; on a concave stretch
 these are only its ends (\cref{fig:fronts}, our remark).
