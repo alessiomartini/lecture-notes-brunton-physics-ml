@@ -1,0 +1,567 @@
+% !TEX root = ../main.tex
+\chapter{Symbolic regression with PySR}\label{ch:symbolic-regression}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{8}{1}{V8.1 Python Symbolic Regression (PySR)} & 16:11 & Interpretable models, expression trees, genetic programming, PySR's search, symbolic model discovery and control, features and benchmark, Pareto front.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcript} \file{sources/transcripts/C08-V01.txt} (automatic captions, local only).
+\textbf{Slides} read from video frames. The video shows diagrams, tables and an animation, but no Python code.
+\textbf{Paper} M.~Cranmer, \emph{Interpretable machine learning for science with PySR and SymbolicRegression.jl}
+(arXiv 2305.01582): used for the details marked ``paper''.
+\textbf{Book} Brunton \& Kutz (1st ed., 2019) predates the public release of PySR (2020, paper). It has the history
+(Sec.~7.3, p.~251) and genetic-programming control (Sec.~10.2, p.~353 onwards).
+\end{sources}
+
+% ==================================================================
+\section{Formulas instead of networks}\label{sec:why-symbolic}
+
+The course has so far shown how neural networks and other models can learn physical quantities. A physical model
+should also be \emph{interpretable}: an expression simple enough for a person to read and explain, like a Hamiltonian
+or a Lagrangian, and unlike a large network whose inner working is notoriously hard to understand
+\ts{8}{1}{0:00}\ts{8}{1}{0:21}. The tool of this lecture is \emph{PySR} (Python symbolic regression), developed by
+Miles Cranmer, professor at the University of Cambridge, to build interpretable models of the real world
+\ts{8}{1}{0:42}\ts{8}{1}{1:03}. The same project ships the Julia library \file{SymbolicRegression.jl}; the animation
+on the slide comes from its GitHub page. It is one of the best maintained packages for scientific discovery with
+interpretable machine learning, largely Cranmer's work with help from many others, open source, and used to find
+equations that nobody had been able to write down \ts{8}{1}{1:03}\ts{8}{1}{1:24}\ts{8}{1}{1:45}\ts{8}{1}{2:05}.
+
+\begin{recall}[Interpretable, generalisable, parsimonious]
+The properties wanted of a physical model (\cref{sec:parsimony}). Symbolic regression already appeared as an example
+of an optimiser that is neither least squares nor gradient descent (\cref{sec:symreg-optimiser}).
+\end{recall}
+\flushside
+
+% ==================================================================
+\section{Functions as trees}\label{sec:trees}
+
+\emph{Symbolic regression} is regression, a machine learning procedure, whose output is a formula: something a human
+can read, made of sines, cosines, powers and the like \ts{8}{1}{2:05}\ts{8}{1}{2:25}.
+
+\begin{definition}[New concepts: symbolic regression, expression tree, complexity]\label{def:symreg}
+\emph{Symbolic regression} searches a space of analytic expressions for one that fits the data. An \emph{expression
+tree} (function tree) represents an expression by its composition: every leaf is a variable or a constant, every other
+node an operator or a function applied to its children. The \emph{complexity} of an expression is a measure of its
+size; in PySR, by default, the number of nodes of its tree (paper; the user can redefine it).
+\end{definition}
+
+The animation shows the algorithm searching over such trees: it adds nodes, optimises the constants and gets closer and
+closer to the observed function \ts{8}{1}{2:25}\ts{8}{1}{2:45}. Its frames start from $x\cdot x-y$, then wrap it in an
+absolute value with a prefactor (``add node''), attach a second branch with $\cos y$, extend it, and adjust the
+constants (``constant optimization'') until prediction and data curve overlap; \cref{fig:tree} is one of the last
+stages. The goal is the simplest model that fits the data, and no simpler: symbolic regression is a natural way to
+build the principle of parsimony into a learning algorithm \ts{8}{1}{2:45}\ts{8}{1}{3:06}.
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[op/.style={circle, draw=defcol, thick, inner sep=1pt, minimum size=7mm, font=\footnotesize},
+    leaf/.style={circle, draw=srccol, thick, inner sep=1pt, minimum size=7mm, font=\footnotesize}]
+  \node[op] (r) at (0,0) {$+$};
+  \node[op] (l) at (-2.4,-1) {$\times$};
+  \node[op] (s) at (2.4,-1) {$\times$};
+  \node[leaf] (a) at (-3.2,-2) {$1.20$};
+  \node[op] (ab) at (-1.6,-2) {$|\cdot|$};
+  \node[op] (mi) at (-1.6,-3) {$-$};
+  \node[op] (xx) at (-2.3,-4) {$\times$};
+  \node[leaf] (y1) at (-0.9,-4) {$y$};
+  \node[leaf] (x1) at (-2.8,-5) {$x$};
+  \node[leaf] (x2) at (-1.8,-5) {$x$};
+  \node[leaf] (c) at (1.6,-2) {$0.50$};
+  \node[op] (m2) at (3.2,-2) {$\times$};
+  \node[op] (cos) at (2.4,-3) {$\cos$};
+  \node[op] (sin) at (4,-3) {$\sin$};
+  \node[leaf] (y2) at (2.4,-4) {$y$};
+  \node[op] (zz) at (4,-4) {$\times$};
+  \node[leaf] (z1) at (3.5,-5) {$z$};
+  \node[leaf] (z2) at (4.5,-5) {$z$};
+  \draw (r)--(l)--(a) (l)--(ab)--(mi)--(xx)--(x1) (xx)--(x2) (mi)--(y1);
+  \draw (r)--(s)--(c) (s)--(m2)--(cos)--(y2) (m2)--(sin)--(zz)--(z1) (zz)--(z2);
+\end{tikzpicture}
+\caption{The expression tree of $1.20\,|x\cdot x-y|+0.50\,(\cos y\,\sin(z\cdot z))$, redrawn from a frame of the
+animation.}\label{fig:tree}
+\end{nfigure}
+
+\begin{exercise}[Counting nodes]\label{ex:tree}
+(a) Draw the expression trees of $1.15\,y+0.86$ and of $x^x$ and give their complexities. (b) What is the complexity
+of the tree in \cref{fig:tree}? Replace $x\cdot x$ by $x^2$ with a unary ``square'' node: how does it change, and what
+does this say about comparing complexities between two choices of operators?
+\end{exercise}
+
+% ==================================================================
+\section{Genetic programming}\label{sec:gp}
+
+This part is a high-level overview of what happens under the hood; for details, read the paper and the examples
+\ts{8}{1}{3:06}. Symbolic regression is not new. In the field it is often called \emph{genetic programming}, an earlier
+form of it based on function trees, which descends from genetic algorithms. These have been around since the 1960s to
+1980s, and genetic programming took essentially its present form in the 1980s
+\ts{8}{1}{3:06}\ts{8}{1}{3:27}\ts{8}{1}{3:48}. PySR is a modern, very well designed take on it, far more flexible and
+powerful, used by Cranmer and colleagues for actual scientific discovery \ts{8}{1}{3:48}.
+
+The task is that of any machine learning model, an input--output function that describes the data, with the extra
+demand that it be a readable expression \ts{8}{1}{4:09}.
+
+\begin{definition}[New concepts: genetic programming, population, mutation, crossover]\label{def:gp}
+\emph{Genetic programming} evolves a \emph{population} of expression trees: those that fit better are used to produce
+new ones. A \emph{mutation} changes one piece of a tree. A \emph{crossover} takes two trees and swaps a subtree of one
+with a subtree of the other. The names come from biology: an offspring mixes the DNA of its two parents, and a change
+such as the one caused by ultraviolet light may, occasionally, be beneficial.
+\end{definition}
+
+The operations, as listed in the lecture \ts{8}{1}{4:09}\ts{8}{1}{4:30}:
+\begin{enumerate}
+  \item \textbf{Mutation}: change one term of the equation \ts{8}{1}{4:30}.
+  \item \textbf{Crossover}: given two equations that predict the data well, but not perfectly, swap terms and see
+        whether the result does better; the offspring may inherit stronger characteristics
+        \ts{8}{1}{4:30}\ts{8}{1}{4:50}.
+  \item \textbf{Simplification}: factor or reduce the expression and remove redundancies \ts{8}{1}{4:50}.
+  \item \textbf{Optimisation of constants}: tuning the numbers in front of the terms can make a huge difference
+        \ts{8}{1}{4:50}\ts{8}{1}{5:11}.
+\end{enumerate}
+Typically one starts from a population of functions and evolves it forward with these operations
+\ts{8}{1}{5:11}\ts{8}{1}{5:31}.
+
+In the tree of $1.15\,y+0.86$ the root is a plus node; one child is the constant $0.86$, the other the subtree
+$1.15\times y$ \ts{8}{1}{5:31}\ts{8}{1}{5:52}. Given two trees that model the data reasonably, one swaps a branch of one
+with a branch of the other and tests whether the children do better \ts{8}{1}{5:52}\ts{8}{1}{6:13}. Often one gets
+regression to the mean and no improvement, but occasionally there is one, and after enough attempts some offspring
+perform better and advance to the next generation \ts{8}{1}{6:13}\ts{8}{1}{6:33}. A mutation picks a node at random and
+replaces it, for instance a plus by a minus \ts{8}{1}{6:33}\ts{8}{1}{6:54}. Both pictures on the slide are taken from
+Cranmer's paper \ts{8}{1}{6:54}\ts{8}{1}{7:14} (\cref{fig:crossover}).
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, n/.style={circle, draw=fincol, thick, fill=fincol!12, inner sep=0.5pt,
+    minimum size=6mm, font=\scriptsize},
+    m/.style={circle, draw=intcol, thick, fill=intcol!12, inner sep=0.5pt, minimum size=6mm, font=\scriptsize}]
+  % parent 1
+  \node[n] (a) at (0,0) {$+$}; \node[n] (b) at (-0.6,-0.8) {$\times$}; \node[n] (c) at (0.6,-0.8) {$0.86$};
+  \node[n] (d) at (-1.1,-1.6) {$1.15$}; \node[n] (e) at (-0.1,-1.6) {$y$};
+  \draw (a)--(b)--(d) (b)--(e) (a)--(c);
+  \draw[dashed, thmcol, rounded corners] (-1.5,-1.95) rectangle (0.25,-0.45);
+  % parent 2
+  \node[m] (f) at (3,0) {$\hat{}$}; \node[m] (g) at (2.45,-0.8) {$x$}; \node[m] (h) at (3.55,-0.8) {$x$};
+  \draw (g)--(f)--(h);
+  \draw[dashed, thmcol] (g) circle (4.2mm);
+  \node[font=\footnotesize] at (0,0.6) {$1.15\,y+0.86$}; \node[font=\footnotesize] at (3,0.6) {$x^x$};
+  \draw[->] (1,-2.15) -- (2,-2.75); \draw[->] (2,-2.15) -- (1,-2.75);
+  % child 1
+  \node[n] (i) at (0,-3.2) {$+$}; \node[m] (j) at (-0.6,-4) {$x$}; \node[n] (k) at (0.6,-4) {$0.86$};
+  \draw (j)--(i)--(k);
+  \node[font=\footnotesize] at (0,-5.4) {$x+0.86$};
+  % child 2
+  \node[m] (l) at (3,-3.2) {$\hat{}$}; \node[n] (p) at (2.45,-4) {$\times$}; \node[m] (q) at (3.55,-4) {$x$};
+  \node[n] (r) at (1.95,-4.8) {$1.15$}; \node[n] (s) at (2.95,-4.8) {$y$};
+  \draw (r)--(p)--(s) (p)--(l)--(q);
+  \node[font=\footnotesize] at (3,-5.4) {$(1.15\,y)^x$};
+  \node[font=\footnotesize\bfseries] at (1.5,-6) {crossover};
+  % mutation
+  \begin{scope}[xshift=7cm]
+    \node[n, draw=thmcol, very thick] (t) at (0,0) {$+$}; \node[n] (u) at (-0.55,-0.8) {$\times$};
+    \node[n] (v) at (0.55,-0.8) {$0.86$}; \node[n] (w) at (-1,-1.6) {$1.15$}; \node[n] (z) at (-0.1,-1.6) {$y$};
+    \draw (w)--(u)--(z) (u)--(t)--(v);
+    \node[n, draw=thmcol, very thick] (t2) at (3,0) {$-$}; \node[n] (u2) at (2.45,-0.8) {$\times$};
+    \node[n] (v2) at (3.55,-0.8) {$0.86$}; \node[n] (w2) at (2,-1.6) {$1.15$}; \node[n] (z2) at (2.9,-1.6) {$y$};
+    \draw (w2)--(u2)--(z2) (u2)--(t2)--(v2);
+    \draw[->] (0.45,0) -- (2.55,0);
+    \node[font=\footnotesize] at (0,-2.2) {$1.15\,y+0.86$}; \node[font=\footnotesize] at (3,-2.2) {$1.15\,y-0.86$};
+    \node[font=\footnotesize\bfseries] at (1.5,-2.8) {mutation};
+  \end{scope}
+\end{tikzpicture}
+\caption{Crossover and mutation, redrawn from the slide ($\hat{}$ is the power node).}\label{fig:crossover}
+\end{nfigure}
+
+\begin{exercise}[One crossover]\label{ex:crossover}
+In \cref{fig:crossover} the subtree $1.15\times y$ of the first parent was exchanged with the leaf $x$ (the base) of
+the second. Exchange instead the leaf $0.86$ with the leaf used as exponent. Write both children. Which operation,
+among those above, could then turn one of them back into something close to a parent?
+\end{exercise}
+
+% ==================================================================
+\section{PySR's search}\label{sec:pysr-search}
+
+While these operations are listed, the slide shows the cycle that they form (\cref{fig:pysr-loop}; the sampling and
+replacement steps are read from the slide). From the population a random subsample is drawn and its fittest member selected. It is then mutated, or crossed over
+(the top two), or simplified, or has its constants optimised, and the result replaces the \emph{oldest} member of the
+population.
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, b/.style={draw=intucol, thick, rounded corners, align=center, font=\footnotesize,
+    inner sep=4pt}, o/.style={b, anchor=west, text width=4.4cm}]
+  \node[b] (pop) at (0,-3.4) {population\\$x^x$\\$1.15y+0.86$\\$xy^3$, \dots};
+  \node[b] (sub) at (1.7,0) {subsample\\$x^x$\\$1.15y+0.86$};
+  \node[o] (m) at (6.6,0) {$1.15y^2+0.86$ or $1.15y$ or \dots};
+  \node[o] (c) at (6.6,-0.9) {$1.15x^x+0.86$ or $1.15+0.86^x$ or \dots};
+  \node[o] (s) at (6.6,-1.8) {$1.15y+0.86$};
+  \node[o] (k) at (6.6,-2.7) {$1.1395y+0.721$};
+  \coordinate (j) at (3.3,0);
+  \draw[thick] (sub.east) -- (j);
+  \draw[->, thick] (j) -- node[above, font=\scriptsize] {mutation} (m.west);
+  \draw[->, thick] (j) |- node[above, font=\scriptsize, pos=0.75] {crossover} (c.west);
+  \draw[->, thick] (j) |- node[above, font=\scriptsize, pos=0.75] {simplification} (s.west);
+  \draw[->, thick] (j) |- node[above, font=\scriptsize, pos=0.75] {optimise constants} (k.west);
+  \draw[->, thick] (pop.north) to[bend left=25] node[right, font=\scriptsize, align=left]
+    {randomly\\subsample} (sub.south);
+  \draw[->, thick] (k.south) |- node[above, font=\scriptsize, pos=0.75] {replace oldest} (pop.east);
+  \node[font=\scriptsize, above=1pt of sub] {select fittest};
+\end{tikzpicture}
+\caption{The inner loop of PySR (Fig.~3 of the paper, shown on the slide). One of the four operations is applied at
+each passage.}\label{fig:pysr-loop}
+\end{nfigure}
+
+\subsection{Islands}
+A more abstract figure shows the evolution in function space: several populations evolve through crossover and
+mutation, and one finds separate \emph{islands} of classes of functions. Sometimes there is migration between them,
+sometimes they stay segregated, with different classes of behaviour
+\ts{8}{1}{7:14}\ts{8}{1}{7:35}\ts{8}{1}{7:55}.
+
+\begin{definition}[New concepts: islands and migration]\label{def:islands}
+The \emph{islands} are independent populations, each undergoing its own evolution. \emph{Migration} copies some
+expressions from one island into another, at the end of a given number of rounds (slide: Fig.~4 of the paper).
+\end{definition}
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, font=\scriptsize]
+  \fill[intcol!25] (0,0) ellipse (1.5 and 0.75); \node at (0,0) {$y^{0.64}$, $x^y$};
+  \fill[fincol!30] (4,0.3) ellipse (1.6 and 0.8); \node[align=center] at (4,0.3) {$1.15y+0.86$\\$xy^3$, $1.15y$};
+  \fill[recallcol!30] (8,0) ellipse (1.6 and 0.75);
+  \node[align=center] at (8,0) {$\exp(x-y)$\\$\exp(\exp(x)-x)$};
+  \fill[intucol!25] (11.3,0.2) ellipse (1.2 and 0.65); \node at (11.3,0.2) {$\cos(\cos x)$};
+  \draw[<->, very thick, srccol] (1.55,0.05) -- node[above] {migration} (2.35,0.2);
+\end{tikzpicture}
+\caption{Islands of expressions, schematic redrawing of the slide with its example expressions.}\label{fig:islands}
+\end{nfigure}
+
+This is one of the powerful modern tools for interpretable modelling of complex, physical data: download the paper and
+the code and try it \ts{8}{1}{7:55}\ts{8}{1}{8:16}.
+
+\subsection{What the paper adds}
+
+\begin{secondary}[Selection, annealing and adaptive parsimony (from the paper, not in the video)]
+\begin{enumerate}
+  \item \textbf{Tournament selection.} A random subset of the population competes: the fittest wins with probability
+        $p$, otherwise it is removed and the test is repeated on the rest (pseudocode: subsets of 12, $p=0.9$).
+  \item \textbf{Age regularisation.} The new expression replaces the oldest one, not the worst, which avoids early
+        convergence.
+  \item \textbf{Simulated annealing.} A mutation from loss $L$ to loss $L^{*}$ is accepted with a probability
+        containing the factor $\exp\bigl(-(L^{*}-L)/(\alpha T)\bigr)$, where the temperature $T$ falls from 1 to 0
+        during a round of evolution and $\alpha$ sets its scale (Algorithm~3; the running text of the paper calls the
+        exponential a rejection probability, which does not agree with the algorithm).
+  \item \textbf{Evolve, simplify, optimise.} Many mutations and crossovers come before simplification and the fit of
+        the constants (BFGS by default). Simplifying too early closes paths: $x\cdot x-x\cdot x$ would become $0$,
+        although one mutation turns it into $x\cdot x-x\cdot y$.
+  \item \textbf{Adaptive parsimony.} A fixed penalty would give $\ell=\ell_{\text{pred}}+\text{const}\cdot C$ for an
+        expression of complexity $C$. PySR instead uses roughly
+        \begin{equation}\label{eq:adaptive-parsimony}
+          \ell(E)=\ell_{\text{pred}}(E)\,\exp\bigl(\mathrm{frecency}[C(E)]\bigr),
+        \end{equation}
+        where the \emph{frecency} (frequency and recency) counts the recent expressions of complexity $C$, so that
+        every complexity stays populated.
+  \item \textbf{Hall of fame.} The best expression found at each complexity is stored; populations run in parallel and
+        asynchronously, and receive migrants both from each other and from this list.
+\end{enumerate}
+\end{secondary}
+
+% ==================================================================
+\section{Symbolic model discovery}\label{sec:symbolic-discovery}
+
+Symbolic discovery is not new either, and Cranmer does not claim it; Brunton wants the viewer to know the history.
+Genetic programming, the idea of function trees approximating input--output data, dates essentially from the 1980s
+\ts{8}{1}{8:16}. A powerful breakthrough came with Bongard and Lipson, and then Schmidt and Lipson: the same trees and
+evolution can learn, besides arbitrary input--output data, \emph{differential equations} of a physical system, or a
+Lagrangian or a Hamiltonian in symbolic form \ts{8}{1}{8:37}\ts{8}{1}{8:57}\ts{8}{1}{9:18}. The papers are
+J.~Bongard and H.~Lipson, \emph{Automated reverse engineering of nonlinear dynamical systems} (\emph{PNAS} 104,
+2007), and M.~Schmidt and H.~Lipson, \emph{Distilling free-form natural laws from experimental data} (\emph{Science}
+324, 2009). The first, whose abstract page is on the slide, names three advances: \emph{partitioning} (the equation of
+each variable is searched separately), \emph{automated probing} (new initial conditions are chosen as experiments) and
+\emph{snipping} (an ``Occam's razor'' that simplifies the models as they are built).
+
+The second takes measurements of a double pendulum and detects invariants in them, such as the conserved energy, in
+symbolic form and purely from the data: a huge advance at the time, categorically different from what had been done,
+obtained by building quite intricate functions from compositional trees
+\ts{8}{1}{9:18}\ts{8}{1}{9:39}. The invariant on the slide is
+\begin{equation}\label{eq:detected-invariance}
+\begin{split}
+  L_1^2(m_1+m_2)\,\omega_1^2+m_2L_2^2\,\omega_2^2+m_2L_1L_2\,\omega_1\omega_2\cos(\theta_1-\theta_2)\\
+  {}-19.6\,L_1(m_1+m_2)\cos\theta_1-19.6\,m_2L_2\cos\theta_2 .
+\end{split}
+\end{equation}
+\begin{coursenote}[A factor 2 in the cross term]
+Our check, not in the video. For point masses, twice the energy of the double pendulum, with 19.6 = 2g, is exactly
+this expression except that the cross term is 2 m_2 L_1 L_2 omega_1 omega_2 cos(theta_1 - theta_2). As printed on the
+slide the factor 2 is missing, and with point masses the expression would not be conserved.
+\end{coursenote}
+
+It is a classic paper, worth reading; it is built on function trees, mutation and crossover, and these very flexible
+input--output representations are used to learn differential equations \ts{8}{1}{9:59}\ts{8}{1}{10:19}. The slide
+with the procedure of Schmidt and Lipson (not commented in detail in the video) lists six steps:
+\begin{enumerate}
+  \item collect experimental data from the physical system, for instance time series of a pendulum;
+  \item compute numerically the partial derivatives of every pair of variables;
+  \item generate candidate symbolic functions, random at first, later small variations of the best ones;
+  \item derive for each candidate the symbolic partial derivatives of pairs of variables;
+  \item compare them with the numerical ones of step 2 and keep the best candidates;
+  \item when the predictive ability is sufficient, return the most parsimonious equations.
+\end{enumerate}
+Steps 3 to 5 form the loop. The test on derivatives matters because an invariant cannot be judged by its values alone:
+a constant expression is ``conserved'' for any data (our remark).
+\begin{coursenote}[Sign in step 4]
+The slide writes dy/dx at constant f as (df/dx)/(df/dy). Along a level set f(x,y) = const, implicit differentiation
+gives dy/dx = -(df/dx)/(df/dy): there is a minus sign. (Our check.)
+\end{coursenote}
+
+The same slide shows how one candidate is stored: the function $4.771\,(3.714-\omega^2)+\cos\theta
++(3.714-\omega^2)\cos\theta$, a list of elementary instructions (load, multiply, subtract, cosine, add) and a drawing
+in which the subexpression $3.714-\omega^2$ and $\cos\theta$ are each used twice. It is therefore a graph with shared
+nodes rather than a strict tree (our observation).
+
+\begin{exercise}[Testing an invariant by its derivatives]\label{ex:invariant}
+For the pendulum take the candidate $f(\theta,\omega)=\tfrac12\omega^2-g\cos\theta$. (a) Compute
+$d\omega/d\theta$ along a level set of $f$. (b) Obtain the same ratio from the equations of motion, $\dot\omega$ and
+$\dot\theta$, as one would from data. (c) Apply the comparison to $f=\sin^2\theta+\cos^2\theta$: what happens?
+\end{exercise}
+
+Symbolic model discovery was also turned into a product, the software \emph{Eureqa} (developed, Brunton believes, by
+Schmidt and Lipson), where one uploads data of a dynamical system and gets differential equations out
+\ts{8}{1}{10:19}. It was the direct predecessor of SINDy, which is closely related to these ideas
+\ts{8}{1}{10:40}.
+
+\begin{recall}[SINDy]
+SINDy also returns a symbolic model, but restricts it to a linear combination of a fixed library of candidate terms,
+$\dot{\vb Z}=\Theta(\vb Z)\,\Xi$ with $\Xi$ sparse (the slide: Brunton, Proctor, Kutz, \emph{PNAS} 2016; Champion,
+Lusch, Kutz, Brunton, \emph{PNAS} 2019) (\cref{def:sindy}). Symbolic regression searches the structure of the
+expression itself.
+\end{recall}
+\flushside
+
+\begin{exercise}[What fits in a library]\label{ex:library}
+SINDy has a polynomial library up to degree 3 in $x,y,z$. Which of these right-hand sides can it represent exactly:
+(a) $x(28-z)-y$; (b) $1.2\,|x^2-y|$; (c) $x/(1+x)$; (d) $\cos y\,\sin z^2$? For those it cannot, what would have to
+be added to the library, and why is this easier for an expression tree?
+\end{exercise}
+
+% ==================================================================
+\section{Symbolic control}\label{sec:symbolic-control}
+
+So symbolic model discovery has been done for decades; PySR is an extremely powerful modern way of doing it
+\ts{8}{1}{11:00}. Bernd Noack and colleagues applied the same idea to learn \emph{control laws}, the function that
+gives the actuation signal of a controller, again in symbolic form: crossover, mutation and replication, in hand-tuned
+proportions, breed control laws that are more and more effective on very complex systems such as turbulent fluid flows
+\ts{8}{1}{11:00}\ts{8}{1}{11:21}\ts{8}{1}{11:41}. Brunton is a co-author, with Duriez and Noack, of the textbook on the
+subject \ts{8}{1}{11:41}\ts{8}{1}{12:02}.
+\begin{coursenote}[Year of the book]
+The slide dates Duriez, Brunton and Noack, Springer, 2015; the bibliography of Brunton and Kutz gives 2016
+(Machine Learning Control: Taming Nonlinear Dynamics and Turbulence).
+\end{coursenote}
+
+On the slide a control law is a tree whose output is $u$, with sensor signals $y_i$ and constants $c_i$ as leaves and
+$+,-,\times,/$ and functions $f_1,f_2,f_3$ as operations. The three operations are applied with probabilities
+$p(C)=70\%$, $p(M)=20\%$, $p(R)=10\%$:
+\begin{enumerate}
+  \item \textbf{Crossover} $C$: $u=c_2+f_1(y_2)\,y_3$ and $u=y_1(c_1+c_3y_2)$ become $u=c_2+c_3y_2\,y_3$ and
+        $u=y_1\bigl(c_1+f_1(y_2)\bigr)$;
+  \item \textbf{Mutation} $M$: $u=y_1+c_2\,y_1y_2$ becomes $u=y_1+f_2(c_3y_1)$;
+  \item \textbf{Replication} $R$: $u=f_1(y_2)\,f_1(c_1y_1)$ is copied unchanged.
+\end{enumerate}
+In short, symbolic regression has a long history, in the discovery of dynamical systems and in control; what PySR adds
+is that it makes the technique available to everybody \ts{8}{1}{12:02}\ts{8}{1}{12:23}.
+
+% ==================================================================
+\section{The package}\label{sec:pysr-package}
+
+\subsection{Features}
+A table in the paper compares PySR with many earlier implementations, among them Eureqa and PySINDy (the Python
+implementation of SINDy): it has been designed very thoughtfully to offer what is needed on hard problems
+\ts{8}{1}{12:23}\ts{8}{1}{12:44}. \Cref{tab:features} gives three of its twelve columns.
+
+\Needspace{24\baselineskip}
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& \textbf{PySR} & \textbf{Eureqa} & \textbf{PySINDy}\\
+\midrule
+Compiled; multi-core & $\checkmark$; $\checkmark$ & $\checkmark$; $\checkmark$ & $\times$; $\checkmark$\\
+Multi-node; GPU & $\checkmark$; $\times$ & $\times$; $\times$ & $\times$; $\checkmark$\\
+No pre-training & $\checkmark$ & $\checkmark$ & $\checkmark$\\
+Denoising; feature selection & $\checkmark$; $\checkmark$ & $\checkmark$; $\checkmark$ & (II); (II)\\
+Differential equations; high-dimensional & $\times$; $\times$ & $\checkmark$; $\times$ & $\checkmark$; $\checkmark$\\
+Full Pareto curve & $\checkmark$ & $\checkmark$ & (II)\\
+API; SymPy interface; deep-learning export & $\checkmark$; $\checkmark$; $\checkmark$ & $\times$; $\times$; $\times$ & $\checkmark$; $\times$; $\times$\\
+Expressivity score (see below) & 4 & 5 & 1b\\
+Open source & $\checkmark$ & $\times$ & $\checkmark$\\
+Real constants & $\checkmark$ & $\checkmark$ & (II)\\
+Custom; discontinuous operators & $\checkmark$; $\checkmark$ & $\times$; $\checkmark$ & (II); (II)\\
+Custom losses; custom complexity & $\checkmark$; $\checkmark$ & $\checkmark$; $\checkmark$ & $\times$; $\times$\\
+Symbolic constraints; custom types & $\checkmark$; $\checkmark$ & $\times$; $\times$ & $\times$; $\times$\\
+\bottomrule
+\end{tabular}
+\caption{Part of Table~1 of the paper (shown on the slide). Expressivity: 1b, fixed expressions combined linearly; 4,
+any scalar tree with custom operators; 5, any scalar tree with $n$-ary operators. (II): conceptually different,
+because the model is a linear basis of fixed nonlinear expressions. The other columns are GPLearn, AI Feynman,
+Operon, DSR, EQL, QLattice, SR-Transformer, GP-GOMEA and ``symbolic distillation''.}\label{tab:features}
+\end{center}
+
+\subsection{Discoveries and benchmarks}
+Cranmer and colleagues have used PySR for several scientific discoveries, such as relearning the laws of planetary
+motion from data on the planets, and it has been benchmarked extensively against other leading algorithms on many
+systems \ts{8}{1}{13:04}\ts{8}{1}{13:25}. Brunton reads the ``5/5'' of the table on the slide as very good, but is not
+sure what it means; another contribution of the paper is this \emph{EmpiricalBench}, a test set to which anyone can
+add the column of a new algorithm \ts{8}{1}{13:25}\ts{8}{1}{13:46}.
+
+From the paper: EmpiricalBench contains nine laws that were first found empirically, from noisy data, with no physical
+constants given to the algorithm. Each algorithm runs five times per law, for at most one hour on 8 cores; a run counts
+as correct if its Pareto front contains the true expression, as judged by eye. So ``5/5'' means five correct runs out
+of five (\cref{tab:empiricalbench}).
+
+\Needspace{16\baselineskip}
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Law} & \textbf{PySR} & \textbf{Operon} & \textbf{DSR} & \textbf{EQL} & \textbf{QLattice} & \textbf{SR-Transf.}\\
+\midrule
+Hubble & 5 & 0 & 1 & 0 & 0 & 0\\
+Kepler's third & 5 & 0 & 4 & 0 & 0 & 0\\
+Newton's gravitation & 5 & 1 & 1 & 0 & 0 & 0\\
+Planck & 0 & 0 & 0 & 0 & 0 & 0\\
+Leavitt & 5 & 0 & 5 & 0 & 0 & 0\\
+Schechter & 5 & 5 & 5 & 0 & 5 & 0\\
+Bode & 5 & 3 & 1 & 0 & 0 & 0\\
+Ideal gas & 5 & 0 & 5 & 0 & 0 & 0\\
+Rydberg & 0 & 0 & 0 & 0 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Correct rediscoveries out of 5 runs on EmpiricalBench (Table~3 of the paper, shown on the slide).}
+\label{tab:empiricalbench}
+\end{center}
+
+PySR recovers seven of the nine laws in every run, and no algorithm recovers Planck's or Rydberg's. The benchmark
+comes from PySR's own author; the paper itself notes that this favours a stable set-up for PySR.
+
+\subsection{Code structure}
+Cranmer is also a very good software engineer: the code is carefully designed, so that it can be used and also
+extended with one's own ideas \ts{8}{1}{13:46}\ts{8}{1}{14:06}. The slide shows how \file{SymbolicRegression.jl} is
+organised (\cref{fig:code-structure}).
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, obj/.style={draw=recallcol, thick, rounded corners=8pt, font=\scriptsize,
+    inner sep=4pt}, fun/.style={draw=srccol, thick, font=\scriptsize, inner sep=4pt}]
+  \node[obj] (o) at (-1,0) {Options}; \node[obj] (d) at (1,0) {Dataset};
+  \node[fun] (e) at (0,-1) {equation\_search (spawns one search per thread)};
+  \foreach \s/\k in {-1/1, 1/2} {
+    \node[obj] (p\k) at (\s*4,-2.2) {Population (thread \k)};
+    \node[fun] (c\k) at (\s*4,-3.2) {s\_r\_cycle};
+    \node[fun] (q\k) at (\s*4,-4.2) {optimize\_and\_simplify\_population};
+    \draw[->] (e) -| (p\k);
+    \draw[->] (p\k) -- (c\k);
+    \draw[->] (c\k) -- (q\k);
+  }
+  \draw[->] (q1.west) to[bend left=45] (p1.west);
+  \draw[->] (q2.east) to[bend right=45] (p2.east);
+  \node[obj] (h) at (0,-2.8) {HallOfFame};
+  \node[fun] (mg) at (0,-3.8) {migrate!};
+  \node[obj] (out) at (0,-5.2) {HallOfFame (result)};
+  \draw[<->] (p1.south east) -- (h);
+  \draw[<->] (p2.south west) -- (h);
+  \draw[->] (h) -- (mg);
+  \draw[->, dashed] (mg) -- (p1.south east);
+  \draw[->, dashed] (mg) -- (p2.south west);
+  \draw[->] (mg) -- (out);
+  \draw[->] (o) -- (e); \draw[->] (d) -- (e);
+\end{tikzpicture}
+\caption{Organisation of \file{SymbolicRegression.jl}, simplified from the slide: rounded boxes are objects, the
+others functions; there is one population per thread (two drawn).}\label{fig:code-structure}
+\end{nfigure}
+
+The video does not show how to call the package. The listing below is our own minimal example, on synthetic data, after
+the interface described in the paper; it has \textbf{not been executed}.
+
+\begin{code}[a PySR search (not executed)]
+import numpy as np
+from pysr import PySRRegressor
+
+rng = np.random.default_rng(0)
+X = rng.uniform(-3, 3, size=(200, 3))              # synthetic data
+x, y, z = X.T
+target = 1.2 * np.abs(x**2 - y) + 0.5 * np.cos(y) * np.sin(z**2)
+
+model = PySRRegressor(
+    binary_operators=["+", "-", "*"],              # the building blocks
+    unary_operators=["cos", "sin", "abs"],
+    model_selection="best",                        # trades error for complexity
+)
+model.fit(X, target)
+print(model)                                       # expressions along the Pareto front
+\end{code}
+
+\begin{intuition}[Choosing the operators]
+The list of operators is where physics enters: it plays the role of the library of SINDy, but composed freely instead
+of combined linearly (our reading; compare the remark of \cref{sec:symreg-optimiser} on the choice of functional
+blocks).
+\end{intuition}
+
+% ==================================================================
+\section{Simplification and the Pareto front}\label{sec:pysr-pareto}
+
+The big win is a more interpretable model: an actual function that one can write down. The code has simplification
+algorithms, with the flavour of \texttt{FullSimplify} in Mathematica, which reduces an expression to its simplest form
+\ts{8}{1}{14:27}\ts{8}{1}{14:49}. And one wants the simplest model that describes the data, but no simpler, the
+principle of parsimony of the line attributed to Einstein \ts{8}{1}{14:49}. As the evolution proceeds, PySR collects
+many functions that could represent the data; plotting them by accuracy against complexity, one picks the most accurate
+at each level of complexity, or the one at the sweet spot
+\ts{8}{1}{14:49}\ts{8}{1}{15:09}. The original papers of Bongard, Schmidt and Lipson already used this idea
+\ts{8}{1}{15:09}\ts{8}{1}{15:30}.
+
+\begin{recall}[Pareto front]
+The models for which neither error nor complexity can be lowered without raising the other (\cref{sec:pareto},
+\cref{fig:pareto}). In SINDy the family is swept by a parameter $\lambda$; here it is the hall of fame, one best
+expression per complexity.
+\end{recall}
+\flushside
+
+Models chosen for parsimony are more interpretable and also have a better chance of generalising than a deep neural
+network \ts{8}{1}{15:30}. PySR is a great service to the machine learning community for interpretable, generalisable
+symbolic regression: download the code and the paper and try it \ts{8}{1}{15:50}.
+
+\begin{exercise}[Reading a Pareto front]\label{ex:pareto-pick}
+A search returns these (complexity, error) pairs, made up for the exercise: $(1,0.90)$, $(3,0.40)$, $(5,0.42)$,
+$(7,0.080)$, $(8,0.20)$, $(9,0.075)$, $(15,0.001)$. (a) Which are on the Pareto front? (b) Which would you pick if the
+noise level of the data is about $0.07$, and why not the last one?
+\end{exercise}
+
+% ==================================================================
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item What does symbolic regression return, and how is an expression represented?
+  \item What do mutation and crossover do to a tree? Give an example of each.
+  \item Which four operations can PySR apply to a selected expression, and which member does the result replace?
+  \item What are the islands for, and what is migration?
+  \item What did Schmidt and Lipson recover from double-pendulum data, and why does the test use derivatives?
+  \item How does symbolic regression differ from SINDy?
+  \item How is one expression chosen among those found?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{Symbolic regression} Search over expression trees for a readable formula (\cref{def:symreg}).
+  \keyconcept{Genetic programming} Populations evolved by mutation, crossover, simplification and constant
+  optimisation (\cref{def:gp}, \cref{fig:pysr-loop}).
+  \keyconcept{Islands} Independent populations with occasional migration (\cref{def:islands}).
+  \keyconcept{Discovery of laws} Equations, Lagrangians, Hamiltonians and invariants from data
+  (\cref{sec:symbolic-discovery}); control laws too (\cref{sec:symbolic-control}).
+  \keyconcept{Parsimony} Complexity is penalised and the model is picked on the Pareto front
+  (\cref{sec:pysr-pareto}, \cref{eq:adaptive-parsimony}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}
