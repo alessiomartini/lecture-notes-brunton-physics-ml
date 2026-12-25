@@ -79,7 +79,7 @@ joints and wind resistance \ts{5}{1}{3:05}\ts{5}{1}{3:26}. Once a machine-learne
 the idealised model and the experimental data is added, these subtle effects are captured and the swing-up and
 stabilisation work \ts{5}{1}{3:26}\ts{5}{1}{3:46}. The slide shows the two videos side by side, ``Idealized model''
 and ``W/ discrepancy model'' (Kaheman et al., \emph{CDC} 2019, arXiv 1909.08574). The rig in the film is the original
-one, begun by Ben Strom; a new triple-pendulum rig is running since \ts{5}{1}{3:46}\ts{5}{1}{4:07}.
+one, begun by Ben Strom; Kaheman now has a newer triple-pendulum rig \ts{5}{1}{3:46}\ts{5}{1}{4:07}.
 
 % ------------------------------------------------------------------
 \section{Two kinds of difficulty}\label{sec:two-axes}
@@ -175,7 +175,7 @@ Ptolemaic tables. (Our remark, not in the video.)
 \end{coursenote}
 
 For a machine learning engineer the lesson is that it is easy to overfit: Ptolemy's model is essentially a Fourier
-series of the planetary data, extremely accurate, more than the ``right'' model could be while part of the system was
+series of the planetary data, extremely accurate, in Brunton's account more than the ``right'' model could be while part of the system was
 unmeasured. One has to decide which core part one is trying to model
 \ts{5}{1}{9:55}\ts{5}{1}{10:16}.
 
@@ -217,7 +217,7 @@ force quadratic in $v$. (Definition added by us; the video shows the curve.)
      .. controls (5.1,0.92) and (5.5,1.2) .. (6.1,1.2) -- (6.9,1.2)
      .. controls (7.3,1.2) and (7.2,0.32) .. (7.7,0.32)
      .. controls (8.1,0.32) and (8.6,0.7) .. (9.1,0.72);
-  \foreach \x in {1.8,2.9,6.9} \draw[dashed, srccol] (\x,0) -- (\x,2.4);
+  \foreach \x in {1.8,2.9,6.9} \draw[dashed, srccol] (\x,0.9) -- (\x,2.4);
   \node[align=center, font=\scriptsize] at (0.9,0.55) {steady\\$\partial_t\vb v=0$};
   \node[align=center, font=\scriptsize] at (2.35,0.55) {periodic\\(laminar)};
   \node[align=center, font=\scriptsize] at (4.9,0.55) {periodic\\(turbulent)};
@@ -233,16 +233,17 @@ The sketches and the curve on the slide look like the classic ones for the flow 
 Feynman Lectures, vol. II, ch. 41). For a sphere the curve has a similar shape, but its plateau is lower, about 0.5
 (value from the paper). (Our remark, not in the video.)
 \end{coursenote}
+\flushside
 
 \subsection{Controlling the discrepancy}
 
 Galileo's claim of one constant acceleration neglects all this discrepancy physics, and one has to ignore it to
 uncover the constant \ts{5}{1}{11:59}\ts{5}{1}{12:20}. Indeed he did not just drop balls from the tower of Pisa: he
-did very careful experiments \ts{5}{1}{12:20}. Whoever collected data by dropping beach balls, basketballs, wiffle
+did very careful experiments \ts{5}{1}{12:20}. Whoever collected data by dropping beach balls, basketballs, whiffle
 balls and golf balls, instead of dense ones, would very likely not find a constant acceleration, but Aristotle's
 model, in which the rate at which a body falls through the air is related to its mass or density
-\ts{5}{1}{12:40}\ts{5}{1}{13:01}. It looks consistent: a thrown baseball goes much farther than a beach ball
-\ts{5}{1}{13:01}. It was the leading model for over a thousand years because it fitted the data better
+\ts{5}{1}{12:40}\ts{5}{1}{13:01}. It looks consistent: a thrown baseball goes much farther than a beach ball,
+whose drag, says Brunton, is ``somehow related to its density'' \ts{5}{1}{13:01}. It was the leading model for over a thousand years because it fitted the data better
 \ts{5}{1}{13:01}\ts{5}{1}{13:21}.
 
 \begin{remark}
@@ -267,7 +268,7 @@ different models \ts{5}{1}{14:23}\ts{5}{1}{14:44}.
 
 \subsection{The experiment}
 Brian de Silva, then a PhD student with Kutz and Brunton, carried out the experiment with collaborators: balls of
-very different densities and drag profiles (golf, tennis, baseball, wiffle balls, basketballs) were dropped from the
+very different densities and drag profiles (golf, tennis, baseball, whiffle balls, basketballs) were dropped from the
 roof of what Brunton remembers as a five-storey parking garage, some 40\,m, and their fall was tracked
 \ts{5}{1}{15:04}\ts{5}{1}{15:24}\ts{5}{1}{15:44}{} (de Silva et al., \emph{Frontiers in AI} 2020). The paper speaks of a
 bridge. \Cref{tab:balls} is the table on the slide.
@@ -358,7 +359,7 @@ and reduces to LASSO (\cref{eq:sparse-regression}) for groups of one element.
         \node[left] at (0,-\r+0.5) {\lab};
       \node[rotate=90] at (-2.2,-5) {\panel};
       \foreach \off/\d in {0/1, 11/2} {
-        \draw[srccol!40, xshift=\off*0.5cm] (0,-10) grid (10,0);
+        \draw[srccol!40, step=1, xshift=\off*0.5cm] (0,-10) grid (10,0);
         \node at (\off+5,0.8) {drop \d};
         \foreach \c in {1,...,10} \node at (\off+\c-0.5,-10.8) {\c};
       }
@@ -391,28 +392,25 @@ higher-order terms. Redrawn from the slide: only which terms are present, not th
 With the penalty, only two terms survive for every ball: a constant and a term proportional to the velocity. One
 recovers the form $\ddot x=-g-c\,v$, constant gravity of magnitude $9.8$ and a simple velocity-dependent drag
 \ts{5}{1}{17:08}\ts{5}{1}{17:29}.
-
 \begin{coursenote}[What the fitted numbers are]
 From the paper, not in the video: the drops are fitted separately, and in the group-sparsity models the constant
 ranges from -6.7 to -9.8 across balls and drops, and the coefficient of v from -0.56 to +0.15 (positive, so
-unphysical, for golf ball, baseball and basketballs). What is recovered is the structure "constant plus v", not an
-accurate value of g.
+unphysical, in both drops for the baseball and the basketballs, in the first drop for the golf ball). What is
+recovered is the structure "constant plus v", not an accurate value of g.
 \end{coursenote}
 
-\begin{coursenote}[Linear or quadratic drag?]
-At these Reynolds numbers textbook drag is quadratic in v, and the paper notes that most data points are in that
-regime. The linear term is what the regression selects with this library and these noisy data; the authors suggest
-that the decrease of the drag coefficient with speed may contribute. (From the paper.)
-\end{coursenote}
+\begin{remark}[From the paper: linear or quadratic drag?]
+Textbook drag at these Reynolds numbers is quadratic in $v$, and most data points are there. The linear term is what
+the regression selects with this library and noisy data; the authors suggest that $C_D$ falling with speed may help.
+\end{remark}
 
-Great care is therefore needed in constraining the learner: the data alone do not support this law. A wiffle ball by
+Great care is therefore needed in constraining the learner: the data alone do not support this law. A whiffle ball by
 itself suggests density-dependent terms and other physics as the better description
 \ts{5}{1}{17:29}\ts{5}{1}{17:50}.
 
 \begin{exercise}[Group penalty against $\ell_1$]\label{ex:group}
 One library term, $K=10$ balls. Compare $\sum_j|\Xi_{ij}|$ with $\|\Xi_{i,:}\|_2$ when (a) all ten coefficients equal
-$a$, (b) one coefficient equals $\sqrt{10}\,a$ and the others vanish (same $\|\Xi_{i,:}\|_2$). Which penalty prefers a
-term shared by all balls to a term used by one?
+$a$, (b) one coefficient equals $\sqrt{10}\,a$ and the others vanish (same $\|\Xi_{i,:}\|_2$). What does each say about sharing a term?
 \end{exercise}
 
 % ------------------------------------------------------------------
@@ -420,8 +418,8 @@ term shared by all balls to a term used by one?
 
 The experiment raises the question \ts{5}{1}{17:50}\ts{5}{1}{18:10}: does one want a model that captures all the
 variation between the balls, with a density term and the turbulent wake of each, or something like Galileo's simple
-idealised physics \ts{5}{1}{18:10}\ts{5}{1}{18:31}? It is the same question as in discrepancy modelling: how one sets
-up and constrains the learning process. An idealised model can be analysed, teaches something and generalises; a
+idealised physics \ts{5}{1}{18:10}\ts{5}{1}{18:31}? As in discrepancy modelling, the choice is in how the learning is
+constrained. An idealised model can be analysed, teaches something and generalises; a
 brute-force one fits the data more accurately. ``Do you want Galileo or do you want Aristotle?''
 \ts{5}{1}{18:31}\ts{5}{1}{18:51}
 
