@@ -117,7 +117,7 @@ times to the network; Pan's strong compression surprised the authors \ts{7}{1}{5
 
 \begin{casestudy}[The numbers of the turbulence example (paper)]
 Data: 20 snapshots of a velocity field of homogeneous isotropic turbulence from the Johns Hopkins database,
-$128^3\times20=41\,943\,040$ values. ShapeNet has four residual blocks of width 200 with sine activations; ParameterNet
+$128^3\times20=41\,943\,040$ values (the paper's count, one value per grid point). ShapeNet has four residual blocks of width 200 with sine activations; ParameterNet
 has a bottleneck $r=3$. The trainable parameters, all in ParameterNet, are $1\,297\,365$, about 3\% of the data. To send
 a new snapshot to someone who already holds ShapeNet and the last layer of ParameterNet, the three numbers
 $\boldsymbol\zeta$ are enough.
@@ -170,7 +170,7 @@ with sensor input still depends on fixed locations?
 While the talk is on meshes, the slide shows a variant that Brunton does not explain: the snapshots lie on arbitrary
 meshes, ParameterNet with input $t$ sets only the \emph{last-layer weights} of ShapeNet, the latent variables are
 plotted against time, and dynamic mode decomposition (\cref{def:pidmd}) is applied to them, giving modes of a flow past
-a cylinder at Strouhal numbers $0$, $f_0$, $2f_0$, $3f_0$ (slide) \ts{7}{1}{8:53}. In the paper the other weights
+a cylinder at Strouhal numbers $0$, $f_0$, $2f_0$, $3f_0$ (slide) \ts{7}{1}{8:12}. In the paper the other weights
 are then ordinary trained parameters, and since a last layer is linear,
 \begin{equation}\label{eq:nif-last-layer}
   u(\vb x,t)\approx\sum_{i=1}^{r}a_i(t)\,\phi_i(\vb x),
@@ -232,16 +232,7 @@ and whose prediction at a later time is obtained with a numerical ODE solver.
 \subsection{The residual network is an Euler step}\label{sec:resnet-euler}
 
 The ResNet of 2015 copies the input across and models the difference between output and input, a simple idea that
-allowed much deeper networks which do not forget their input \ts{7}{2}{2:04}\ts{7}{2}{2:25}\ts{7}{2}{2:45}. Written out,
-\cref{eq:residual} is, for anyone who has done scientific computing, the textbook Euler integrator of
-$\dot{\vb x}=\vb f(\vb x)$ with time step one \ts{7}{2}{3:05}\ts{7}{2}{3:26}. Euler with large steps is a poor way to
-integrate, but it is an analogy to improve on: what the ResNet learns can be seen as a vector field stepped forward in
-time \ts{7}{2}{3:47}\ts{7}{2}{4:08}. Euler integration is quick and dirty, prone to instability, with large errors, the
-worst way to carry a particle through a vector field; Brunton has lectures on the alternatives
-\ts{7}{2}{4:08}\ts{7}{2}{4:29}\ts{7}{2}{4:49}. If ResNets are so successful with it, a better integrator might do even
-better: instead of the discrepancy of one large step $\vb x_k\mapsto\vb x_{k+1}$, model the vector field itself, very
-accurately, and integrate it with a better scheme, training on the data points
-\ts{7}{2}{4:49}\ts{7}{2}{5:11}\ts{7}{2}{5:31}\ts{7}{2}{5:51}.
+allowed much deeper networks which do not forget their input \ts{7}{2}{2:04}\ts{7}{2}{2:25}\ts{7}{2}{2:45}.
 
 \begin{definition}[New concepts: residual block, skip connection]\label{def:residual}
 A \emph{residual block} adds its input to the output of a network,
@@ -253,12 +244,25 @@ $\vb x_k$ around $\vb f$ is the \emph{skip} (or jump) \emph{connection}; a netwo
 \emph{residual network}, ResNet (He, Zhang, Ren, Sun).
 \end{definition}
 
+Written out,
+\cref{eq:residual} is, for anyone who has done scientific computing, the textbook Euler integrator of
+$\dot{\vb x}=\vb f(\vb x)$ with time step one \ts{7}{2}{3:05}\ts{7}{2}{3:26}.
+
 \begin{definition}[New concepts: Euler and Runge--Kutta steps]\label{def:euler-rk}
 To advance $\dot{\vb x}=\vb f(\vb x)$ by $\Delta t$, the \emph{forward Euler} step takes the slope at the start,
 $\vb x_{k+1}=\vb x_k+\Delta t\,\vb f(\vb x_k)$; its error over a fixed time is of order $\Delta t$. \emph{Runge--Kutta}
 schemes (after C.~Runge and M.~W.~Kutta) evaluate $\vb f$ at intermediate points and combine the slopes; the errors of
 the usual second- and fourth-order ones are of order $\Delta t^2$ and $\Delta t^4$.
 \end{definition}
+
+Euler with large steps is a poor way to
+integrate, but it is an analogy to improve on: what the ResNet learns can be seen as a vector field stepped forward in
+time \ts{7}{2}{3:47}\ts{7}{2}{4:08}. Euler integration is quick and dirty, prone to instability, with large errors, the
+worst way to carry a particle through a vector field; Brunton has lectures on the alternatives
+\ts{7}{2}{4:08}\ts{7}{2}{4:29}\ts{7}{2}{4:49}. If ResNets are so successful with it, a better integrator might do even
+better: instead of the discrepancy of one large step $\vb x_k\mapsto\vb x_{k+1}$, model the vector field itself, very
+accurately, and integrate it with a better scheme, training on the data points
+\ts{7}{2}{4:49}\ts{7}{2}{5:11}\ts{7}{2}{5:31}\ts{7}{2}{5:51}.
 
 \subsection{Learning the vector field}
 
@@ -282,6 +286,7 @@ connections,
 This is the explicit midpoint rule, a second-order Runge--Kutta scheme, with $\Delta t=1$ (our identification)
 \ts{7}{2}{7:36}.
 
+\Needspace{10\baselineskip}
 \begin{nfigure}
 \begin{tikzpicture}[>=Stealth, op/.style={draw=defcol, thick, fill=defcol!12, minimum width=0.9cm, minimum height=0.8cm},
   sum/.style={circle, draw, thick, inner sep=1pt}]
@@ -416,7 +421,9 @@ differentiation}: an adjoint method using automatic differentiation \ts{7}{2}{22
 
 The slide also shows Figure~2 of the paper (\cref{fig:adjoint}). The state is solved forward through the observation
 times; then the adjoint is solved backward from the final time, and at each observation time it jumps by the direct
-derivative of the loss with respect to the state there.
+derivative of the loss with respect to the state there (with the paper's sign,
+$\vb a=+\partial\mathcal L/\partial\vb z$; the opposite for the slide's). The contribution at the last time $t_N$ starts the
+backward solve.
 
 \begin{nfigure}
 \begin{tikzpicture}[>=Stealth]
@@ -554,7 +561,7 @@ so that $\vb x$ and $\vb y$ have the same number of pixels
 
 \begin{exercise}[Sizes]\label{ex:sizes}
 For $k=3$, $p=1$, what output width do $s=1$ and $s=2$ give for $n=224$? If a block halves height and width and doubles
-the channels, what happens to the total number of values, and why can $\vb x$ then not be added as it is?
+the channels, what happens to the total number of values?
 \end{exercise}
 
 \subsection{Depth}
