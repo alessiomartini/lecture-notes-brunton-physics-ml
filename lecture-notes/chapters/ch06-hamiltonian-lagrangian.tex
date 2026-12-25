@@ -86,8 +86,9 @@ scheme typically fails, because it is not designed to conserve the energy and th
 \ts{6}{1}{5:32}\ts{6}{1}{5:53}.
 
 The slide (\cref{fig:drift}) plots energy against time for the frictionless double pendulum started vertical with low
-velocity: a very accurate benchmark stays at the constant value 60; MATLAB's ODE45, a fourth-order Runge--Kutta with
-adaptive time step, soon drifts upwards, even with a fairly small step; a \emph{variational integrator} stays at 60
+velocity: a very accurate benchmark stays at the constant value 60; MATLAB's ODE45, a fourth-order Runge--Kutta
+[precisely the Dormand--Prince 5(4) pair: it advances with the fifth-order formula and uses the fourth-order one to
+estimate the error] with adaptive time step, soon drifts upwards, even with a fairly small step; a \emph{variational integrator} stays at 60
 \ts{6}{1}{5:53}\ts{6}{1}{6:14}\ts{6}{1}{6:35}. It may not matter for a double pendulum, but the solar system is chaotic
 too, and whether an asteroid will pass near the Earth in 300 years needs integrators that do not blow up the energy
 \ts{6}{1}{6:55}.
@@ -190,7 +191,7 @@ equal $\partial\mathcal H/\partial p$, and $\dot p$ should equal $-\partial\math
   \mathrm{Loss}=\Bigl\|\pdv{p}{\mathcal H_\theta}-\frac{dq}{dt}\Bigr\|_2^2
   +\Bigl\|\pdv{q}{\mathcal H_\theta}+\frac{dp}{dt}\Bigr\|_2^2 .
 \end{equation}
-The paper has the squared norms (the slide omits the squares); the targets $dq/dt$, $dp/dt$ are analytic derivatives
+Slide and paper write the two norms without squares; we square them, as is usual for a mean squared error. The targets $dq/dt$, $dp/dt$ are analytic derivatives
 when available and finite differences otherwise (paper).
 \begin{coursenote}[The sign in the loss]
 The signs printed in the loss (minus in the first term, plus in the second) are right; the missing minus is in the
