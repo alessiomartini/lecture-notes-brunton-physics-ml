@@ -1,0 +1,580 @@
+% !TEX root = ../main.tex
+\chapter{Hamiltonian and Lagrangian neural networks}\label{ch:hamiltonian-lagrangian}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{6}{1}{V6.1 Hamiltonian Neural Networks (HNN)} & 19:24 & Hamiltonian systems and symmetry, symplectic integrators, learning $\mathcal H$, the loss, results and an open challenge.\\
+\seg{6}{2}{V6.2 Lagrangian Neural Network (LNN)} & 19:49 & Variational integrators, learning $\mathcal L$, Euler--Lagrange as a loss, no canonical coordinates, the JAX implementation.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcripts} \file{sources/transcripts/C06-V01.txt}, \file{C06-V02.txt} (automatic captions, local only).
+\textbf{Slides} read from video frames. \textbf{Papers} Greydanus, Dzamba, Yosinski, \emph{Hamiltonian neural networks}
+(NeurIPS 2019, arXiv 1906.01563) and Cranmer, Greydanus, Hoyer, Battaglia, Spergel, Ho, \emph{Lagrangian neural
+networks} (arXiv 2003.04630): consulted for the details marked ``paper''.
+\textbf{Book} A text search of Brunton \& Kutz (2nd ed.) finds no mention of these two networks.
+\end{sources}
+
+% ==================================================================
+\section{Hamiltonian systems}\label{sec:hamiltonian-systems}
+
+A \emph{Hamiltonian neural network} is a custom architecture that uses the Hamiltonian structure of many dynamical
+systems to learn their dynamics better from noisy observations \ts{6}{1}{0:00}\ts{6}{1}{0:21}. Examples are the mass
+on a spring, the pendulum, the double pendulum and many fluid flows. ``Hamiltonian'' is often used as a synonym of
+energy-conserving mechanical system, which is perhaps not exactly true \ts{6}{1}{0:21}\ts{6}{1}{0:42}. The NeurIPS
+2019 paper builds a structure and a symmetry known for hundreds of years into both the architecture and the loss, so
+that better models are learned from less and noisier data \ts{6}{1}{0:42}\ts{6}{1}{1:03}.
+
+The subject is far older than machine learning: the understanding of mechanics grew over centuries, through
+Bernoulli, Newton, Euler, Lagrange and Hamilton, and Hamiltonian dynamics in its present form is at least 150 years
+old \ts{6}{1}{1:03}\ts{6}{1}{1:24}\ts{6}{1}{1:45}. It describes many mechanical systems, such as the double pendulum
+of the slide, and also idealised flows: in incompressible irrotational flow the stream function is a Hamiltonian
+\ts{6}{1}{1:45}\ts{6}{1}{2:05}\ts{6}{1}{2:26}.
+
+\begin{coursenote}[Stream function]
+Our remark: irrotationality is not needed. In any two-dimensional incompressible flow the particle paths obey Hamilton's
+equations with the stream function as Hamiltonian (exercise below).
+\end{coursenote}
+
+In general Hamiltonian systems can be thought of as energy-conserving, non-dissipative systems; energy conservation is
+one of the many invariances and symmetries treated by Emmy Noether's theorem, which describes how symmetries shape the
+dynamics \ts{6}{1}{2:26}\ts{6}{1}{2:47}. Symmetry is one of our most basic notions of what is physical, so it is a
+natural thing to bake into machine learning \ts{6}{1}{2:47}\ts{6}{1}{3:08}.
+
+\begin{recall}[Noether and Marsden]
+Already met in \cref{sec:preview}. Here: Brunton recalls that Einstein thought Noether's theorem one of the deepest
+results of mathematical physics, and it is one of his favourite ideas: conserved quantities and symmetries go together.
+Hamiltonian dynamics is one of the ways of formulating this. The book recommended for the mathematics is Marsden and
+Ratiu, \emph{Introduction to Mechanics and Symmetry}; Jerry Marsden, a leading contributor to the modern view of
+Lagrangian and Hamiltonian dynamics, was Brunton's research adviser as an undergraduate
+\ts{6}{1}{3:08}\ts{6}{1}{3:28}\ts{6}{1}{3:49}\ts{6}{1}{4:10}.
+\end{recall}
+\flushside
+
+The aim is to build these ideas of symmetry and Hamiltonian, or \emph{symplectic}, structure into machine learning
+algorithms; Brunton guesses that Marsden would have found these networks very cool \ts{6}{1}{4:31}.
+
+\begin{definition}[New concepts: Hamiltonian system and symplectic structure]\label{def:hamiltonian}
+A system with configuration $q\in\R^d$ and momenta $p\in\R^d$ is \emph{Hamiltonian} if there is a function
+$\mathcal H(q,p)$, the Hamiltonian (after W.~R.~Hamilton), such that
+\begin{equation}\label{eq:hamilton}
+  \dot q=\pdv{p}{\mathcal H},\qquad \dot p=-\pdv{q}{\mathcal H}.
+\end{equation}
+With $z=(q,p)$ this reads $\dot z=J\,\nabla_z\mathcal H$, $J=\begin{pmatrix}0&I\\-I&0\end{pmatrix}$. The antisymmetry of
+$J$ is the \emph{symplectic structure} (the word was introduced by Hermann Weyl as a Greek analogue of ``complex'', in
+the sense of intertwined). Variables $(q,p)$ in which the equations take this form are \emph{canonical coordinates};
+$p$ is the momentum \emph{conjugate} to $q$.
+\end{definition}
+
+\begin{exercise}[The stream function]\label{ex:stream}
+A two-dimensional flow is incompressible, $\partial_x u+\partial_y v=0$. Introduce the stream function and identify
+$q$, $p$ and $\mathcal H$ in the equations of a fluid particle. What happens to $\mathcal H$ along the path if the flow
+depends on time?
+\end{exercise}
+
+% ==================================================================
+\section{Easy and hard to integrate}\label{sec:integrators}
+
+Some systems are easy to integrate forward in time. A single pendulum is deterministic and not chaotic: from the initial
+position and velocity, especially with the friction modelled well, a simulation follows the true solution for a very long
+time \ts{6}{1}{4:51}\ts{6}{1}{5:12}. Others are very hard, such as the chaotic double pendulum: a generic Runge--Kutta
+scheme typically fails, because it is not designed to conserve the energy and the other conserved quantities
+\ts{6}{1}{5:32}\ts{6}{1}{5:53}.
+
+The slide (\cref{fig:drift}) plots energy against time for the frictionless double pendulum started vertical with low
+velocity: a very accurate benchmark stays at the constant value 60; MATLAB's ODE45, a fourth-order Runge--Kutta with
+adaptive time step, soon drifts upwards, even with a fairly small step; a \emph{variational integrator} stays at 60
+\ts{6}{1}{5:53}\ts{6}{1}{6:14}\ts{6}{1}{6:35}. It may not matter for a double pendulum, but the solar system is chaotic
+too, and whether an asteroid will pass near the Earth in 300 years needs integrators that do not blow up the energy
+\ts{6}{1}{6:55}.
+
+\begin{nfigure}
+\begin{tikzpicture}
+  \begin{axis}[width=11cm,height=5cm,xlabel={time},ylabel={energy},xmin=0,xmax=25,ymin=59,ymax=66,
+    legend pos=north west,legend cell align=left,legend style={font=\footnotesize}]
+    \addplot[thick,notecol!90!black] coordinates {(0,60) (25,60)};
+    \addplot[thick,thmcol] coordinates {(0,60) (2,60) (2.2,61.8) (3,62.15) (6,62.2) (10,62.45) (13,62.5) (13.5,62.75)
+      (16.7,62.7) (17,63.1) (20.3,63.7) (20.4,64.45) (23,64.6) (25,64.95)};
+    \addplot[intucol,dashed] coordinates {(0,60) (4,60) (4.1,60.25) (4.2,60) (10,60) (10.1,60.6) (10.2,60) (17,60)
+      (17.1,60.45) (17.2,60) (24,60) (24.1,60.4) (24.2,60) (25,60)};
+    \legend{benchmark,ODE45,variational}
+  \end{axis}
+\end{tikzpicture}
+\caption{Energy of a simulated frictionless double pendulum, redrawn approximately from the slide: the generic scheme
+drifts, the variational integrator stays near the true value apart from small spikes.}\label{fig:drift}
+\end{nfigure}
+
+\begin{definition}[New concepts: symplectic and variational integrators]\label{def:symplectic-integrator}
+A \emph{symplectic integrator} is a time-stepping scheme whose step map preserves the symplectic structure of
+Hamiltonian dynamics, as the exact flow does. A \emph{variational integrator} is obtained by discretising the principle
+of stationary action instead of the differential equation, so that it respects the structure of the Euler--Lagrange
+equations. The two are close cousins.
+\end{definition}
+
+For systems with this structure there is a large class of hand-built integrators of these two kinds, which conserve the
+conserved quantities much better \ts{6}{1}{7:16}\ts{6}{1}{7:37}. Hence the lesson: building the structure into the
+numerical integrator, or into a neural network model, can make a huge difference \ts{6}{1}{7:37}\ts{6}{1}{7:57}. As an
+aside, the figure was made by Brunton as a first-year graduate student at Princeton, for a course project on variational
+and symplectic integrators for the double pendulum in an advanced dynamical systems class
+\ts{6}{1}{7:57}\ts{6}{1}{8:18}\ts{6}{1}{8:38}. Structure matters: integrating naively gives bad results, respecting the
+structure much better ones, and this is the idea of the Hamiltonian neural network \ts{6}{1}{8:38}\ts{6}{1}{8:58}.
+
+Using the structure numerically is decades old: the slide shows the papers that introduced integrators which respect it
+by construction, and so are much more likely to conserve energy (R.~Ruth, \emph{A canonical integration technique},
+CERN-LEP/TH/83-14; H.~Yoshida, \emph{Construction of higher order symplectic integrators}, Phys.\ Lett.~A~150, 1990)
+\ts{6}{1}{8:58}\ts{6}{1}{9:20}\ts{6}{1}{9:40}.
+
+\begin{coursenote}[Date of Ruth's paper]
+Brunton says ``1988 I think'' for the first of the two papers; the report number on the slide, CERN-LEP/TH/83-14, is from
+1983.
+\end{coursenote}
+
+\begin{exercise}[Explicit against symplectic Euler]\label{ex:euler}
+For $\mathcal H=(p^2+q^2)/2$ and step $h$, compare $(q,p)\mapsto(q+hp,\;p-hq)$ with the scheme that first sets
+$p'=p-hq$ and then $q'=q+hp'$. How does $\mathcal H$ change in one step of the first? Which quantity does the second
+conserve exactly? Which of the two maps preserves area in the $(q,p)$ plane?
+\end{exercise}
+
+% ==================================================================
+\section{Learning the Hamiltonian}\label{sec:hnn}
+
+The baseline to beat: given data on positions $q$ and momenta $p$, one could naively train a large feed-forward network
+to predict $\dot q$ and $\dot p$ from $(q,p)$ \ts{6}{1}{9:40}\ts{6}{1}{10:01}\ts{6}{1}{10:21}. The Hamiltonian neural
+network instead learns, again with a large network, the function $\mathcal H_\theta(q,p)$ whose partial derivatives, taken
+in the right combination, satisfy Hamilton's equations (\cref{fig:hnn}) \ts{6}{1}{10:21}\ts{6}{1}{10:42}. The naive
+version is what a neural ODE would do; baking the structure in should give better energy conservation and clean
+conservative phase portraits from noisier data. The idea is simple and powerful
+\ts{6}{1}{10:42}\ts{6}{1}{11:03}\ts{6}{1}{11:26}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, box/.style={draw, thick, rounded corners, minimum height=0.8cm, minimum width=1.5cm, align=center},
+  io/.style={minimum width=1.3cm, align=center}]
+  \node[io] (a) {$(q,p)$};
+  \node[box, draw=srccol, right=1.2cm of a] (n) {network};
+  \node[io, right=1.2cm of n] (o) {$(\dot q,\dot p)$};
+  \draw[->] (a) -- (n); \draw[->] (n) -- (o);
+  \node[right=0.6cm of o] {baseline};
+  \node[io, below=1.4cm of a] (b) {$(q,p)$};
+  \node[box, draw=defcol, right=1.2cm of b] (m) {network\\ $\mathcal H_\theta$};
+  \node[box, draw=intucol, right=1.2cm of m] (g) {automatic\\ differentiation};
+  \node[io, right=1.2cm of g] (p) {$J\nabla\mathcal H_\theta$};
+  \draw[->] (b) -- (m); \draw[->] (m) -- node[above] {$\mathcal H_\theta$} (g); \draw[->] (g) -- (p);
+  \node[below=0.3cm of p] {HNN: predicted $(\dot q,\dot p)$};
+\end{tikzpicture}
+\caption{Baseline network and Hamiltonian neural network (our redrawing of the slide, mass--spring example with
+$p=m\dot q$).}\label{fig:hnn}
+\end{nfigure}
+
+\begin{coursenote}[Signs in the slide diagram]
+The slide labels the outputs of the gradient under (q, p) as ($\dot p$, $-\dot q$). By Hamilton's equations the gradient
+of H is ($-\dot p$, $\dot q$), so the labels have the opposite sign (our check).
+\end{coursenote}
+
+Here $q$ are generalised positions, such as the angle of a pendulum, and $p$ the generalised momenta associated with
+them: the moment of inertia times $\dot\theta$ for the pendulum, the mass times $\dot q$ for the mass on a spring
+\ts{6}{1}{11:26}\ts{6}{1}{11:46}. For the dynamics to be Hamiltonian they must have the structure of \cref{eq:hamilton},
+with its minus sign \ts{6}{1}{12:08}\ts{6}{1}{12:28}.
+
+\begin{coursenote}[Errata of the slide: Hamilton's equations]
+The slide prints dq/dt = dH/d$\dot p$ and dp/dt = dH/d$\dot q$. Brunton corrects the missing minus sign aloud. The
+derivatives must also be with respect to p and q, not $\dot p$ and $\dot q$ (our correction, also for the loss).
+\end{coursenote}
+
+\subsection{The loss}
+
+The network learns $\mathcal H_\theta$, and a custom loss asks that Hamilton's equations hold on the data: $\dot q$ should
+equal $\partial\mathcal H/\partial p$, and $\dot p$ should equal $-\partial\mathcal H/\partial q$
+\ts{6}{1}{12:28}\ts{6}{1}{12:49}\ts{6}{1}{13:09},
+\begin{equation}\label{eq:hnn-loss}
+  \mathrm{Loss}=\Bigl\|\pdv{p}{\mathcal H_\theta}-\frac{dq}{dt}\Bigr\|_2^2
+  +\Bigl\|\pdv{q}{\mathcal H_\theta}+\frac{dp}{dt}\Bigr\|_2^2 .
+\end{equation}
+The paper has the squared norms (the slide omits the squares); the targets $dq/dt$, $dp/dt$ are analytic derivatives
+when available and finite differences otherwise (paper).
+
+\begin{coursenote}[The sign in the loss]
+Brunton says that the loss on the slide also misses a minus sign. The signs printed in the loss, minus in the first term
+and plus in the second, are already right; the missing one is in the equation for dp/dt above it.
+\end{coursenote}
+
+So instead of learning $\dot q$ and $\dot p$ directly, one learns an intermediate function, essentially the total (or
+conserved) energy, and the Hamiltonian, symplectic structure given $\mathcal H$ is what is promoted
+\ts{6}{1}{13:30}\ts{6}{1}{13:50}. The derivatives come from automatic differentiation, built into the modern frameworks
+(\emph{autograd}), so they are cheap to compute \ts{6}{1}{13:50}\ts{6}{1}{14:11}.
+
+\begin{intuition}[Structure by construction]
+Our reading, which sharpens the word ``promote'': the predicted vector field is $J\nabla\mathcal H_\theta$, so it is
+Hamiltonian \emph{for every} value of the weights, trained or not. The loss does not impose the structure; it only fits
+this family of Hamiltonian fields to the data. Compare the physics informed network (\cref{eq:pinn-loss}), where the
+equation is a penalty that the solution may violate.
+\end{intuition}
+
+\begin{exercise}[Conservation for any weights]\label{ex:hnn-conserve}
+Show that along the trajectories of the learned model $d\mathcal H_\theta/dt=0$ for every $\theta$. Why is there no
+analogous conserved quantity for the baseline network? Is $\mathcal H_\theta$ necessarily the physical energy, and what
+in \cref{eq:hnn-loss} leaves it undetermined?
+\end{exercise}
+
+\subsection{A custom neural ODE}
+
+The Hamiltonian network is thus a neural ODE with additional structure: it learns $\mathcal H$ and adds loss terms for
+the symplectic structure \ts{6}{1}{14:11}\ts{6}{1}{14:32}. In the terms of the first lecture it puts physics in twice:
+through the architecture, by learning $\mathcal H$, and through the loss \ts{6}{1}{14:32}\ts{6}{1}{14:53}.
+
+\begin{recall}[Neural ODEs and ResNets]
+Of the two forms of \cref{sec:what-to-learn}, the residual network steps in discrete time, $x_{k+1}=x_k+f(x_k)$, and the
+neural ODE is its continuous-time generalisation, learning $\frac{d}{dt}x=f(x)$ (slide: Chen, Rubanova, Bettencourt,
+Duvenaud, NeurIPS 2018). Here $f$ is not learned directly: it is built from the derivatives of $\mathcal H$, with the same
+optimisation and automatic differentiation \ts{6}{1}{14:53}\ts{6}{1}{15:14}\ts{6}{1}{15:34}.
+\end{recall}
+\flushside
+
+In the five stages of \cref{def:five-stages}, the choice of learning $\mathcal H$ is stage~3 (architecture) and the loss
+that gives the symplectic structure is stage~4; in general, the more stages carry physics, the better it is baked in
+\ts{6}{1}{15:55}\ts{6}{1}{16:16}.
+
+% ==================================================================
+\section{Results and an open challenge}\label{sec:hnn-results}
+
+The test problems are fairly simple toy problems, and Brunton would like to see harder, chaotic ones: a mass on a spring,
+an ideal pendulum and a real pendulum \ts{6}{1}{16:16}\ts{6}{1}{16:37}. On the slide white is the ground truth, blue the
+baseline network and yellow the Hamiltonian network. In all cases the latter tracks the conserved energy much better,
+while the baseline deviates quickly \ts{6}{1}{16:57}\ts{6}{1}{17:18}. No surprise: it has been known for some 40 years
+that baking in the Hamiltonian structure is essential to conserve quantities such as the total energy, and the paper shows
+that it works for networks too \ts{6}{1}{17:18}\ts{6}{1}{17:39}.
+
+\begin{casestudy}[Reading the figure of the slide]
+The figure has one row per system and four columns: phase portrait, error of the coordinates (MSE), the quantity that the
+Hamiltonian network conserves, and the total energy (all our reading of the slide).
+\begin{enumerate}
+  \item Mass--spring and ideal pendulum: the baseline energy drifts (down for the spring, up for the pendulum); the
+        Hamiltonian network's energy oscillates slightly around the true constant, and its error grows much more slowly.
+  \item Real pendulum (position and momentum readings from Schmidt and Lipson, \emph{Science} 2009; it has a little
+        friction, paper): the true energy slowly \emph{decreases}, the Hamiltonian network keeps it nearly constant, and the
+        baseline spirals in and loses almost all of it.
+  \item The third column is $\mathcal H_\theta$: it is flat for the Hamiltonian network, and its value (about $-10$ for the
+        spring, while the energy is about 1) shows that it is the energy only up to an additive constant.
+\end{enumerate}
+So on the real pendulum the network beats the baseline, but it cannot represent dissipation: a friction term would have to
+be added, for instance as a learned discrepancy (\cref{ch:discrepancy}; our suggestion).
+\end{casestudy}
+\flushside
+
+In the paper all networks have three layers of 200 units with tanh activations, trained for 2000 gradient steps.
+
+The homework Brunton proposes: apply the method to a double pendulum, like the one of his graduate project, a chaotic
+system where tracking the total energy is really hard. He misses this in the paper and complains that the NeurIPS community
+often does not know the good benchmarks of dynamical systems, fluid dynamics or applied science
+\ts{6}{1}{17:39}\ts{6}{1}{18:00}. The code, based on PyTorch, can be downloaded and the setup is intuitive, so one can
+try; he asks to be sent the results \ts{6}{1}{18:00}\ts{6}{1}{18:21}. In short, a very simple and elegant way, through
+architecture and loss, to promote a structure that is essential for many mechanical and natural systems
+\ts{6}{1}{18:41}\ts{6}{1}{19:02}. A closely related network that uses the Euler--Lagrange equations instead of Hamilton's,
+with some key benefits, is the subject of the next video \ts{6}{1}{19:02}\ts{6}{1}{19:22}.
+
+\begin{exercise}[Brunton's challenge]\label{ex:hnn-double}
+Train a baseline and a Hamiltonian network on simulated double pendulum trajectories (which momenta do you need? see
+\cref{sec:canonical}) and plot the true energy along long rollouts. Which integrator do you use for the rollout, and why
+does it matter?
+\end{exercise}
+
+% ==================================================================
+\section{The Lagrangian view}\label{sec:lagrangian-view}
+
+The \emph{Lagrangian neural network} builds the structure of the Euler--Lagrange equations into the network, which improves
+much the estimation and prediction of mechanical systems such as the double pendulum
+\ts{6}{2}{0:00}\ts{6}{2}{0:21}. It is one of Brunton's favourite custom networks, for the clever way of baking physics into
+architecture and loss, and its very good performance \ts{6}{2}{0:21}\ts{6}{2}{0:42}.
+
+\begin{recall}[The Hamiltonian network]
+Instead of learning $(\dot q,\dot p)$ directly, it learns an intermediate function $\mathcal H(q,p)$ whose derivatives
+give $\dot q$ and $\dot p$, which enforces Hamilton's equations (\cref{sec:hnn})
+\ts{6}{2}{0:42}\ts{6}{2}{1:02}\ts{6}{2}{1:22}\ts{6}{2}{1:43}.
+\end{recall}
+\flushside
+
+The Lagrangian network is an extension of this idea with some key advantages. Greydanus is an author of the first paper;
+the others, among them Miles Cranmer and Shirley Ho (Brunton is a great fan of their work), are new on this one
+\ts{6}{2}{1:43}\ts{6}{2}{2:04}. In classical mechanics there are two essentially equivalent ways to write the equations of
+motion: a Lagrangian with its Euler--Lagrange equations, a variational approach, or a Hamiltonian with Hamilton's
+equations. In most situations they are dual versions of the same picture, with subtle differences left aside here; this
+paper takes the Lagrangian one \ts{6}{2}{2:24}\ts{6}{2}{2:45}\ts{6}{2}{3:06}.
+
+\begin{definition}[New concepts: Lagrangian, action, Euler--Lagrange]\label{def:lagrangian}
+For generalised coordinates $q$ and velocities $\dot q$, the \emph{Lagrangian} $\mathcal L(q,\dot q)$ (after J.-L.~Lagrange;
+typically kinetic minus potential energy, $T-V$) defines the \emph{action} $S[q]=\int_{t_0}^{t_1}\mathcal L(q,\dot q)\dd t$.
+The \emph{principle of least action} says that the physical path makes $S$ stationary at fixed end points, which gives the
+\emph{Euler--Lagrange equations}
+\begin{equation}\label{eq:euler-lagrange}
+  \frac{d}{dt}\pdv{\dot q}{\mathcal L}=\pdv{q}{\mathcal L}.
+\end{equation}
+The momentum conjugate to $q$ is $p=\partial\mathcal L/\partial\dot q$, and $\mathcal H=p\cdot\dot q-\mathcal L$ (the
+\emph{Legendre transform}, when $\dot q$ can be expressed through $p$) leads back to \cref{eq:hamilton}.
+\end{definition}
+
+The naive approach learns $\ddot q$ as a function of $(q,\dot q)$ with a feed-forward network. The Lagrangian network
+learns an intermediate function, the Lagrangian, so that its partial derivatives reproduce the Euler--Lagrange equations,
+and the loss asks that they hold \ts{6}{2}{3:06}\ts{6}{2}{3:27}. It is an architectural choice, modelling $\mathcal L$, and
+a choice of loss, the equations of motion given that $\mathcal L$ \ts{6}{2}{3:27}\ts{6}{2}{3:48}. This matters for systems
+with a conservation law or a symmetry: naively learned, the conserved quantity is usually not preserved and the symmetry is
+broken, so that the energy of the double pendulum eventually bleeds out or blows up; with the Euler--Lagrange structure it
+is much more likely to be preserved \ts{6}{2}{3:48}\ts{6}{2}{4:09}\ts{6}{2}{4:29}. It is a simple and powerful approach when
+such symmetries or a Lagrangian structure are known to exist \ts{6}{2}{4:29}\ts{6}{2}{4:50}.
+
+One of Brunton's complaints about the Hamiltonian paper was its very simple toy problems; Cranmer and coauthors study the
+chaotic double pendulum, very hard to integrate with traditional methods and therefore a good test
+\ts{6}{2}{4:50}\ts{6}{2}{5:10}. Lagrangian dynamics is again nothing new: developed for a couple of hundred years, a natural
+evolution of Newton's picture for mechanical systems, in which invariances, symmetries and conservation laws are easy to
+incorporate \ts{6}{2}{5:10}\ts{6}{2}{5:32}.
+
+\begin{recall}[Noether's theorem and Marsden's book]
+The relation between symmetries and conserved quantities is one of the most fundamental ideas of all mathematical physics,
+and the Lagrangian view treats it systematically. Marsden and Ratiu's ``introduction'' is in fact advanced, with Lagrangian
+and Hamiltonian dynamics, symmetries, many examples and history (\cref{sec:hamiltonian-systems})
+\ts{6}{2}{5:52}\ts{6}{2}{6:13}\ts{6}{2}{6:33}\ts{6}{2}{6:53}.
+\end{recall}
+\flushside
+
+\begin{recall}[Easy and hard systems]
+A simple pendulum is easy to integrate accurately with Runge--Kutta; adding one arm makes the double pendulum very hard,
+although it too obeys Euler--Lagrange equations. The point is the parallel between numerical integration and neural
+modelling (\cref{sec:integrators}) \ts{6}{2}{6:53}\ts{6}{2}{7:14}\ts{6}{2}{7:36}. The same figure, \cref{fig:drift}: energy
+should be 60 throughout, ODE45 diverges and blows up, which one does not want from a conserved quantity
+\ts{6}{2}{7:36}\ts{6}{2}{7:56}\ts{6}{2}{8:16}. Variational integrators, built on the Euler--Lagrange structure of a given
+Lagrangian, keep it much more constant (the pink curve). They are used all over scientific computing, for instance for
+the chaotic motion of planets, asteroids and moons over 500 years
+\ts{6}{2}{8:16}\ts{6}{2}{8:37}\ts{6}{2}{8:57}\ts{6}{2}{9:18}. The same holds for networks: bake the structure in, and
+conserved quantities and symmetries have a much better chance to survive \ts{6}{2}{9:18}\ts{6}{2}{9:38}.
+\end{recall}
+\flushside
+
+As symplectic integrators preserve Hamiltonian structure, variational integrators preserve the Euler--Lagrange one
+\ts{6}{2}{10:00}. Brunton's favourite source is a review of about 150 pages showing that many classical schemes are special
+cases of the variational idea, the topic of Matt West's 2004 thesis \ts{6}{2}{10:00}\ts{6}{2}{10:20}\ts{6}{2}{10:41}. The
+slide shows it: J.~E.~Marsden and M.~West, \emph{Discrete mechanics and variational integrators}, Acta Numerica (2001),
+357--514. Its abstract: integrators from discrete variational principles give a unified treatment of many symplectic
+schemes (Verlet, SHAKE, RATTLE, Newmark, symplectic partitioned Runge--Kutta), a discrete Noether theorem, and a natural
+way to include forces, dissipation and constraints.
+
+% ==================================================================
+\section{Learning the Lagrangian}\label{sec:lnn}
+
+The modern counterpart: instead of learning the differential equation for the state $(q,\dot q)$, for the pendulum
+$(\theta,\dot\theta)$, learn a Lagrangian with a network, take the necessary partial derivatives by automatic
+differentiation, and ask in the loss that the Euler--Lagrange equations be satisfied
+\ts{6}{2}{10:41}\ts{6}{2}{11:01}\ts{6}{2}{11:22}. The authors compare with several strong alternatives: a plain network, the
+neural ODE, the Hamiltonian network and others (\cref{tab:lnn-compare}), with key benefits over the last, the closest idea
+\ts{6}{2}{11:22}\ts{6}{2}{11:43}.
+
+\begin{nfigure}
+\small
+\begin{tabularx}{\linewidth}{@{}Lccccc@{}}
+\toprule
+\textbf{Property} & \textbf{Neural net} & \textbf{Neural ODE} & \textbf{HNN} & \textbf{DeLaN} & \textbf{LNN}\\
+\midrule
+Can model dynamical systems & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+Learns differential equations & & \checkmark & \checkmark & \checkmark & \checkmark\\
+Learns exact conservation laws & & & \checkmark & \checkmark & \checkmark\\
+Learns from arbitrary coordinates & \checkmark & \checkmark & & \checkmark & \checkmark\\
+Learns arbitrary Lagrangians & & & & & \checkmark\\
+\bottomrule
+\end{tabularx}
+\caption{The comparison table of the slide (Cranmer et al.).}\label{tab:lnn-compare}
+\end{nfigure}
+
+\emph{DeLaN} (Deep Lagrangian Networks, Lutter et al.\ 2019) also learns a Lagrangian, but assumes a kinetic energy
+$T=\dot q^{T}M(q)\,\dot q$ with $M$ positive definite, good for rigid bodies and robotics, not for a charged particle in a
+magnetic field or a relativistic one (paper).
+
+\subsection{No canonical coordinates}\label{sec:canonical}
+
+A subtle but important point, made repeatedly by the authors: a Hamiltonian network needs the right variables $q$ and $p$;
+given a configuration variable $q$, one must know its conjugate momentum
+\ts{6}{2}{11:43}\ts{6}{2}{12:04}\ts{6}{2}{12:24}. For a mass on a spring this is easy, but in some Lagrangian or Hamiltonian
+systems the momenta are messy to obtain: the network needs the right intrinsic coordinates in advance
+\ts{6}{2}{12:24}\ts{6}{2}{12:45}. The Lagrangian network works with an essentially arbitrary choice of $q$ and $\dot q$, so
+it is more flexible and more likely to succeed in the nasty cases \ts{6}{2}{12:45}\ts{6}{2}{13:06}. In the jargon,
+Hamiltonian networks require \emph{canonical coordinates} (\cref{def:hamiltonian}) and Lagrangian networks do not
+\ts{6}{2}{13:06}\ts{6}{2}{13:26}.
+
+The slide gives the Lagrangian of the double pendulum (angles $\theta_1,\theta_2$, masses $m_1,m_2$, lengths $l_1,l_2$):
+\begin{equation}\label{eq:double-pendulum}
+\begin{aligned}
+  \mathcal L={}&\tfrac12(m_1+m_2)l_1^2\dot\theta_1^2+\tfrac12 m_2l_2^2\dot\theta_2^2
+  +m_2l_1l_2\dot\theta_1\dot\theta_2\cos(\theta_1-\theta_2)\\
+  &+(m_1+m_2)gl_1\cos\theta_1+m_2gl_2\cos\theta_2 .
+\end{aligned}
+\end{equation}
+
+\begin{exercise}[Why canonical coordinates are awkward]\label{ex:momenta}
+From \cref{eq:double-pendulum} compute $p_1$ and $p_2$. Are they proportional to $\dot\theta_1$ and $\dot\theta_2$? What
+would you need to know to prepare the training data of a Hamiltonian network from a video of the pendulum?
+\end{exercise}
+
+\begin{application}[A relativistic particle (paper)]
+The paper's second test: a particle in a uniform potential, where the momentum is not $\dot q$ times the mass. A
+Hamiltonian network given $(q,\dot q)$ fails; a Lagrangian network with the same variables is as accurate as a Hamiltonian
+one given canonical coordinates.
+\end{application}
+
+\begin{coursenote}[The relativistic Lagrangian of the paper]
+The paper writes L = $(1-\dot q^2)^{-1/2} - 1 + gq$. The textbook Lagrangian of special relativity (mass 1, c = 1) is
+$-\sqrt{1-\dot q^2} + gq$, with momentum $\gamma\dot q$ (our check).
+\end{coursenote}
+
+\subsection{The equations}
+
+The idea is the same as for $\mathcal H$: learn the intermediate function $\mathcal L$ and obtain the derivatives by
+automatic differentiation \ts{6}{2}{13:26}\ts{6}{2}{13:47}. The Euler--Lagrange equation summarises the principle of least
+action, one of the most fundamental and universal statements of physics: it holds in quantum mechanics, general and special
+relativity, classical mechanics, optics and electromagnetism \ts{6}{2}{13:47}\ts{6}{2}{14:08}. That is why Brunton loves
+Lagrangian dynamics: time and again, new fundamental forces and new viewpoints leave the principle unchanged, so the learned
+$\mathcal L$ should satisfy it \ts{6}{2}{14:08}\ts{6}{2}{14:28}\ts{6}{2}{14:49}.
+
+\begin{coursenote}[Least or stationary]
+Strictly the action of the physical path is stationary, not necessarily minimal; the paper says ``stationary (e.g.,
+minimum)''.
+\end{coursenote}
+
+The slide invites to pause and work it out. Write \cref{eq:euler-lagrange} with gradients,
+$\frac{d}{dt}\nabla_{\dot q}\mathcal L=\nabla_q\mathcal L$, and expand the time derivative with the chain rule
+\ts{6}{2}{14:28}\ts{6}{2}{14:49}:
+\begin{equation}\label{eq:el-expanded}
+  \bigl(\nabla_{\dot q}\nabla_{\dot q}^{T}\mathcal L\bigr)\,\ddot q+\bigl(\nabla_q\nabla_{\dot q}^{T}\mathcal L\bigr)\,\dot q
+  =\nabla_q\mathcal L,
+  \qquad
+  \bigl(\nabla_q\nabla_{\dot q}^{T}\mathcal L\bigr)_{ij}=\frac{\partial^2\mathcal L}{\partial q_j\,\partial\dot q_i}.
+\end{equation}
+Solving for the acceleration,
+\begin{equation}\label{eq:lnn-accel}
+  \ddot q=\bigl(\nabla_{\dot q}\nabla_{\dot q}^{T}\mathcal L\bigr)^{-1}
+  \Bigl[\nabla_q\mathcal L-\bigl(\nabla_q\nabla_{\dot q}^{T}\mathcal L\bigr)\,\dot q\Bigr].
+\end{equation}
+The right-hand side can be computed fairly easily by automatic differentiation, with JAX or PyTorch
+\ts{6}{2}{14:49}\ts{6}{2}{15:10}. The loss is then literally the norm of the difference between the measured acceleration
+and this expression \ts{6}{2}{15:10}\ts{6}{2}{15:31}: if it is small, the Euler--Lagrange equations are satisfied,
+\begin{equation}\label{eq:lnn-loss}
+  \mathrm{Loss}=\bigl\|\ddot q-\ddot q_\theta\bigr\|,\qquad \ddot q_\theta=\text{right-hand side of \cref{eq:lnn-accel} with }
+  \mathcal L_\theta .
+\end{equation}
+
+\begin{coursenote}[Which derivative enters the loss]
+In the captions and in places in the speech it is $\dot q$ minus the expression; it must be the acceleration $\ddot q$, as
+in the slide formula and the paper.
+\end{coursenote}
+
+So one chooses an architecture (learn $\mathcal L$) and adds a loss that asks for the Euler--Lagrange equations, with all
+this unpleasant mathematics done by JAX: a custom version of a neural ODE, whose naive benchmark is a neural ODE learning
+the right-hand side of $\dot x=f(x)$ (the continuous-time analogue of a ResNet, \cref{sec:what-to-learn}), with the
+additional intermediate step of learning a Lagrangian first
+\ts{6}{2}{15:31}\ts{6}{2}{15:51}\ts{6}{2}{16:12}\ts{6}{2}{16:33}.
+
+\begin{exercise}[Read the formula on the pendulum]\label{ex:lnn-pendulum}
+Evaluate \cref{eq:lnn-accel} for $\mathcal L=\frac12ml^2\dot\theta^2+mgl\cos\theta$. Then take $\mathcal L'=c\,\mathcal L+b$:
+what changes in the predicted motion, and what does this say about identifying $\mathcal L_\theta$ from data?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\subsection{Implementation}\label{sec:lnn-code}
+
+The code is public (\url{https://github.com/MilesCranmer/lagrangian_nns}) and easy to run and to try on other systems with
+other Euler--Lagrange equations \ts{6}{2}{16:33}\ts{6}{2}{16:53}. It is surprisingly easy to implement in JAX, although it
+could have been a mess: a feed-forward network for $\mathcal L$, on the slide just three dense layers with softplus
+activations, and JAX for all the partial derivatives in $q$ and $\dot q$
+\ts{6}{2}{16:53}\ts{6}{2}{17:14}\ts{6}{2}{17:35}. Essentially a neural ODE with the additional intermediate step of the
+Lagrangian and a custom loss that makes the learned $\mathcal L$ satisfy the equations on the data
+\ts{6}{2}{17:35}\ts{6}{2}{17:56}. The core, \cref{eq:lnn-accel}, rewritten in a few lines:
+
+\begin{code}[The equation of motion of a Lagrangian network (our version)]
+import jax
+import jax.numpy as jnp
+
+def acceleration(lagrangian, q, v):            # lagrangian(q, v) -> scalar
+    grad_q = jax.grad(lagrangian, 0)(q, v)
+    hess_vv = jax.hessian(lagrangian, 1)(q, v)
+    mixed = jax.jacobian(jax.grad(lagrangian, 1), 0)(q, v)   # d2L / dq_j dv_i
+    return jnp.linalg.pinv(hess_vv) @ (grad_q - mixed @ v)
+\end{code}
+
+The code shown on the slide also reduces $q$ modulo $2\pi$, with a comment that this line assumes angles and must be
+removed for other problems, and returns $(\dot q,\ddot q)$, the right-hand side to integrate.
+
+Perhaps surprisingly, as the paper says, solving the Euler--Lagrange equations with JAX takes a few lines, and the code is
+on GitHub \ts{6}{2}{17:56}; the term with the inverse could have been a real mess but is relatively easy with modern tools
+\ts{6}{2}{17:56}\ts{6}{2}{18:16}. The methods section on the slide (paper) adds:
+
+\begin{enumerate}
+  \item the inverse Hessian is taken as a pseudoinverse, to avoid singular matrices; it costs $\mathcal O(d^3)$ in the
+        number $d$ of coordinates, and one backpropagates through it;
+  \item baseline, Hamiltonian and Lagrangian models all use a four-layer network with 500 hidden units, a learning rate
+        decaying from $10^{-3}$ and batches of 32; the Lagrangian network has its own initialisation scheme;
+  \item since the Hessian of $\mathcal L_\theta$ is needed, the second derivative of the activation matters: ReLU is a poor
+        choice because it vanishes; among squared and cubed ReLU, tanh, sigmoid and softplus, softplus did best.
+\end{enumerate}
+
+On the double pendulum (masses and lengths 1, $600\,000$ random initial conditions) the paper reports similar final losses
+for the Lagrangian and baseline networks, $7.3$ and $7.4\times10^{-2}$, but a very different energy: over 40 initial
+conditions and 100 steps, the mean discrepancy from the true energy is $0.4\%$ of the maximum potential energy against
+$8\%$ for the baseline. A similar loss does not mean similar physics.
+
+\begin{exercise}[ReLU and the Hessian]\label{ex:relu}
+Let $\mathcal L_\theta(q,\dot q)$ be a network with ReLU activations. What is $\nabla_{\dot q}\nabla_{\dot q}^{T}\mathcal
+L_\theta$ away from the kinks, and what does \cref{eq:lnn-accel} then give with a pseudoinverse?
+\end{exercise}
+
+% ------------------------------------------------------------------
+\subsection{Why it matters, and what to try}
+
+This is one of Brunton's favourite physics-inspired architectures, because it rests on one of the most fundamental ideas of
+physics, the principle of least action, which holds far beyond classical dynamics \ts{6}{2}{18:16}\ts{6}{2}{18:36}. The
+physics is baked in in two stages: the architecture, which models $\mathcal L$, and the custom loss, which enforces, or at
+least promotes, the Euler--Lagrange equations on the trajectories \ts{6}{2}{18:36}\ts{6}{2}{18:57}. He encourages to
+download the code, try to break it, add noise to the data until it stops working, and extend it to non-deterministic or
+non-classical systems, or to exotic physics where Euler--Lagrange is still known to hold
+\ts{6}{2}{18:57}\ts{6}{2}{19:17}. A very cool paper, and a take on the Hamiltonian network with some key benefits
+\ts{6}{2}{19:17}\ts{6}{2}{19:37}.
+
+\begin{intuition}[Which conservation laws come for free]
+Our reading. Because $\mathcal L_\theta$ (or $\mathcal H_\theta$) does not depend on time, the learned model conserves an
+energy: time-translation symmetry is built in. Other laws are not automatic: momentum is conserved only if
+$\mathcal L_\theta$ is invariant under translations, which a generic network of $(q,\dot q)$ is not. A symmetry must be put
+into the architecture (\cref{sec:symmetry}) to obtain its conservation law.
+\end{intuition}
+
+\begin{exercise}[The conserved energy]\label{ex:lnn-energy}
+Show that $E=\dot q\cdot\nabla_{\dot q}\mathcal L-\mathcal L$ is constant along solutions of \cref{eq:euler-lagrange} when
+$\mathcal L$ has no explicit time dependence. Then show that if $\mathcal L_\theta$ depends on $q_1,q_2$ only through
+$q_1-q_2$, the sum $p_1+p_2$ is conserved.
+\end{exercise}
+
+% ==================================================================
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item Write Hamilton's equations. What does the baseline network learn, and what does a Hamiltonian network learn?
+  \item Why does a generic integrator lose energy, and what do symplectic and variational integrators preserve?
+  \item Write the loss of the Hamiltonian network. Where is the physics: in the loss or in the architecture?
+  \item What can a Hamiltonian network not represent on a real pendulum?
+  \item Derive $\ddot q$ from a Lagrangian. Which derivatives does automatic differentiation have to provide?
+  \item Why does a Lagrangian network not need canonical coordinates, and why does ReLU fail in it?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{Hamiltonian system} $\dot z=J\nabla\mathcal H$, canonical coordinates, symplectic structure
+  (\cref{def:hamiltonian}).
+  \keyconcept{Structured integrators} Symplectic and variational schemes keep the energy error small
+  (\cref{sec:integrators}).
+  \keyconcept{HNN} Learn $\mathcal H_\theta$, predict $J\nabla\mathcal H_\theta$ (\cref{eq:hnn-loss}).
+  \keyconcept{LNN} Learn $\mathcal L_\theta$, predict $\ddot q$ from Euler--Lagrange (\cref{eq:lnn-accel}), arbitrary
+  coordinates (\cref{sec:canonical}).
+  \keyconcept{Limits} Conservative by construction, so no friction; only the symmetries built in are kept
+  (\cref{sec:hnn-results}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}
