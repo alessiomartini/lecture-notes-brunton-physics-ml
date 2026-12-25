@@ -1,0 +1,685 @@
+% !TEX root = ../main.tex
+\chapter{Neural implicit flow, neural ODEs, residual networks}\label{ch:nif-node-resnet}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{7}{1}{V7.1 Neural Implicit Flow (NIF)} & 13:43 & Shape net and parameter net, parametric PDEs, compression, sparse sensors, arbitrary meshes.\\
+\seg{7}{2}{V7.2 Neural ODEs (NODEs)} & 24:37 & ResNet as Euler step, learning the vector field, irregular data, Hamiltonian and Lagrangian structure, the adjoint.\\
+\seg{7}{3}{V7.3 Residual Networks (ResNet)} & 17:26 & Modelling the residual, the ResNet block, depth, stride, the link with numerical integration.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Transcripts} \file{sources/transcripts/C07-V01.txt} to \file{C07-V03.txt} (automatic captions, local only).
+\textbf{Slides} read from video frames (480p). \textbf{Papers}, consulted for the details marked ``paper'': Pan, Brunton,
+Kutz, \emph{Neural implicit flow}, JMLR 24 (2023), arXiv 2204.03216; Chen, Rubanova, Bettencourt, Duvenaud,
+\emph{Neural ordinary differential equations} (NeurIPS 2018, arXiv 1806.07366); He, Zhang, Ren, Sun, \emph{Deep
+residual learning for image recognition} (arXiv 1512.03385); Greydanus, Dzamba, Yosinski, \emph{Hamiltonian neural
+networks} (arXiv 1906.01563).
+\textbf{Book} Brunton \& Kutz, \emph{Data-Driven Science and Engineering}, 1st edition (2019): §3.8 (sparse sensor
+placement), §6.6 (a network that learns the map $\vb x_k\mapsto\vb x_{k+1}$ of the Lorenz system) and §6.7 (deep
+residual networks, p.~226). A text search finds no neural ODEs and no neural implicit flow.
+\end{sources}
+
+The ResNet video says that the one on neural ODEs is still to come \ts{7}{3}{15:49}, while the neural ODE video starts
+again from the ResNet \ts{7}{2}{1:24}. The notes keep the order of the course map; a reader new to residual networks
+can read \cref{sec:resnet} before \cref{sec:node}.
+
+% ==================================================================
+\section{Neural implicit flow}\label{sec:nif}
+
+\subsection{Two networks: shape and parameters}
+
+Coming from operator learning methods (planned: chapter on FNO and DeepONet), Brunton presents \emph{neural implicit
+flow} (NIF), developed by Shaowu Pan as a postdoc with him and Nathan Kutz and published in JMLR in 2023
+\ts{7}{1}{0:00}. The picture resembles the deep operator network (DeepONet) of Karniadakis and coauthors, whose
+\emph{trunk} and \emph{branch} nets are recombined later: NIF has a similar split between a \emph{shape net} and a
+\emph{parameter net} \ts{7}{1}{0:22}\ts{7}{1}{0:42}. Brunton says he is partial to it, having seen it develop, and has
+long liked the idea of an auxiliary network that parametrises another network \ts{7}{1}{1:02}.
+
+\begin{definition}[New concepts: implicit neural representation, hypernetwork]\label{def:hypernetwork}
+An \emph{implicit neural representation} stores a field as a network that takes the coordinate $\vb x$ as input and
+returns the value $u(\vb x)$: the field is not a table of values on a grid, it is \emph{implicit} in the weights.
+A \emph{hypernetwork} is a network whose output is the weights and biases of another network (Ha, Dai, Le, 2016).
+\end{definition}
+
+The shape net is much like the network of a PINN: it models an output field, say a velocity field, as a function of
+space. The parameter net modulates it with what can change in the system: the Mach and Reynolds numbers of a flow,
+other parameters, or time; as time goes on, the parameter net changes the shape net, so that $u(\vb x)$ evolves
+\ts{7}{1}{1:23}\ts{7}{1}{1:43}. The design separates what is mainly spatial (the shape net) from what is exogenous,
+such as time, parameters and control inputs, and is closely related both to DeepONets and to PINNs
+\ts{7}{1}{2:03}\ts{7}{1}{2:24}. In the simplest example the shape net models the velocity field in space, and the
+parameter net captures how it changes with the Reynolds or Mach number or in time
+\ts{7}{1}{2:44}.
+
+\begin{definition}[New concepts: neural implicit flow]\label{def:nif}
+With the paper's names, ShapeNet $S$ and ParameterNet $P$,
+\begin{equation}\label{eq:nif}
+  u(\vb x,t,\mu)\approx S\bigl(\vb x;\Theta\bigr),\qquad \Theta=P(t,\mu),
+\end{equation}
+where $\Theta$ collects \emph{all} weights and biases of $S$ (our notation): $P$ is a hypernetwork and $S$ an implicit
+representation of the field. In the paper the last layers of $P$ are a narrow linear \emph{bottleneck}
+$\boldsymbol\zeta\in\R^r$ followed by a linear map to $\Theta$, so that $\boldsymbol\zeta$ is an $r$-dimensional latent
+description of the snapshot (\cref{fig:nif}). The name refers to the implicit representation of \emph{flow} fields.
+\end{definition}
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, net/.style={draw, thick, rounded corners, minimum height=0.9cm, minimum width=2.6cm, align=center}]
+  \node (x) at (0,2.4) {$(x,y,z)$};
+  \node[net, draw=defcol, fill=defcol!10] (s) at (4,2.4) {ShapeNet $S$};
+  \node (u) at (8,2.4) {$u$};
+  \node (p) at (0,0) {$t,\ \mu$\ or sensors};
+  \node[net, draw=fincol, fill=fincol!10] (pn) at (4,0) {ParameterNet $P$};
+  \node[draw=intcol, thick, fill=intcol!12, minimum width=1.3cm] (z) at (4,1.15) {$\boldsymbol\zeta\in\R^r$};
+  \draw[->] (x) -- (s); \draw[->] (s) -- (u);
+  \draw[->] (p) -- (pn); \draw[->] (pn) -- (z);
+  \draw[->] (z) -- node[right] {\footnotesize weights $\Theta$} (s);
+\end{tikzpicture}
+\caption{Neural implicit flow (our redrawing of the slide): space enters the shape net, everything else the parameter
+net.}\label{fig:nif}
+\end{nfigure}
+
+\begin{exercise}[What is stored, what is evaluated]\label{ex:nif-count}
+A scalar field is known on $N$ grid points at $T$ times. How many numbers does the table contain, and on what does the
+number of parameters of \cref{eq:nif} depend? What do you have to do to obtain $u$ at a point that is not on the grid?
+\end{exercise}
+
+\subsection{Parametric surrogate models}
+
+One trains on PDE solutions at several parameter values, as they evolve in time, and then predicts the solution at new
+parameters $\mu$ and new times $t$ \ts{7}{1}{3:05}. Brunton asks to think critically, his own paper or not: between
+sampled values of $\mu$ he is fairly sure the method interpolates, but extrapolation to a $\mu$ never seen is usually
+very hard, and he would be skeptical \ts{7}{1}{3:25}\ts{7}{1}{3:45}. The code can be downloaded, to check that it
+interpolates well and extrapolates poorly except in particular circumstances \ts{7}{1}{4:05}. The shape net then looks
+like the network of a PINN, a solution as a function of space, except that time has moved to the parameter net with the
+other external variations \ts{7}{1}{4:05}\ts{7}{1}{4:26}.
+
+\begin{casestudy}[Parametric Kuramoto--Sivashinsky equation (paper)]
+The paper's first test is $u_t+u\,u_x+u_{xx}+\mu\,u_{xxxx}=0$ with periodic boundary conditions. Training uses 20
+values of $\mu$ between $0.2$ and $0.28$, where the response is not chaotic; testing uses 59 values sampled more finely
+in the \emph{same} range, so it measures interpolation. At equal number of parameters NIF halves the test error of a
+standard network with input $(x,t,\mu)$, and it reaches the same error with about half the training data.
+\end{casestudy}
+\flushside
+
+\subsection{Compression}
+
+The shape net is drawn as a box, but it can be elaborate: multiscale, or built from residual blocks
+\ts{7}{1}{4:46}\ts{7}{1}{5:06}. The example of the slide is isotropic turbulence at resolution $128^3$, whose movie is
+very large \ts{7}{1}{4:26}\ts{7}{1}{4:46}. With a suitable multiscale shape net one obtains a very compressed version
+of the data set: one trains the two networks and stores the weights, much less than the flow fields, a sort of MPEG of
+the movie \ts{7}{1}{5:06}\ts{7}{1}{5:26}\ts{7}{1}{5:46}. The movie is reconstructed by feeding the spatial grid and the
+times to the network; Pan's strong compression surprised the authors \ts{7}{1}{5:26}\ts{7}{1}{6:07}.
+
+\begin{casestudy}[The numbers of the turbulence example (paper)]
+Data: 20 snapshots of a velocity field of homogeneous isotropic turbulence from the Johns Hopkins database,
+$128^3\times20=41\,943\,040$ values. ShapeNet has four residual blocks of width 200 with sine activations; ParameterNet
+has a bottleneck $r=3$. The trainable parameters, all in ParameterNet, are $1\,297\,365$, about 3\% of the data. To send
+a new snapshot to someone who already holds ShapeNet and the last layer of ParameterNet, the three numbers
+$\boldsymbol\zeta$ are enough.
+\end{casestudy}
+\flushside
+
+\subsection{Sparse sensors}
+
+\begin{definition}[New concepts: sparse sensor placement, QDEIM]\label{def:qdeim}
+A high-dimensional field with patterns, $\vb u\approx\boldsymbol\Phi_r\vb a$ (POD modes, \cref{eq:pod}), can be
+estimated from few point measurements if the points are well chosen. \emph{QDEIM} (Drma\v{c} and Gugercin, 2016)
+takes as sensors the pivots of a QR factorisation with column pivoting of $\boldsymbol\Phi_r^T$. The name is the
+\emph{discrete empirical interpolation method} (DEIM) in its QR variant; see the book, §3.8.
+\end{definition}
+
+Sparse sensing combines with NIF: a system with patterns calls for targeted sensors, and optimal sensor locations can be
+used to estimate the full flow field, that is, the values at all other points $x,y,z$
+\ts{7}{1}{6:07}\ts{7}{1}{6:29}\ts{7}{1}{6:50}. The training data are high-resolution fields and a few point sensors:
+the sensor values enter the parameter net, the high-resolution data are the inputs and outputs of the shape net. From
+new sparse measurements the combined network then reconstructs the field at any point
+\ts{7}{1}{7:10}\ts{7}{1}{7:30}. It works very well for strongly patterned systems such as the sea surface temperature
+of the Earth \ts{7}{1}{7:30}; Brunton would ask how it does on a more complicated flow, this data set being probably of
+quite low rank \ts{7}{1}{7:51}.
+\begin{coursenote}[The comparison in the paper]
+On the sea surface temperature the paper reports a test error 34\% smaller than the best POD-QDEIM model (space-time mean
+squared error 0.46 against 0.71). Each method is taken at its own best number of sensors, 600 for NIF and 5 for
+POD-QDEIM, the sites being chosen by POD-QDEIM in both.
+\end{coursenote}
+
+\subsection{Arbitrary meshes}
+
+NIF takes ideas from deep operator networks and neural operators, hence also the ability to work with arbitrary meshes
+and resolutions \ts{7}{1}{8:12}\ts{7}{1}{8:32}. The shape net is, as in a PINN, just the field as a function of
+$(x,y,z)$, so it can be trained on points of an irregular mesh, on snapshots each with a different mesh, on essentially
+mesh-agnostic data \ts{7}{1}{8:32}\ts{7}{1}{8:53}. This is a great benefit for real engineering: a Fourier neural
+operator on a periodic box with a uniform mesh is easy, but in the design cycle of a race car, an aircraft wing or a
+wind turbine blade the geometry, and with it the mesh, keeps changing, which is very hard for usual networks
+\ts{7}{1}{9:13}\ts{7}{1}{9:34}. That excited the authors most: the meshes can be nasty and vary with the parameters,
+one just puts in $x,y,t$ at the irregular locations; colleagues in industry use it for this reason
+\ts{7}{1}{9:54}\ts{7}{1}{10:14}.
+
+\begin{exercise}[Why the mesh matters]\label{ex:nif-mesh}
+The same flow is now sampled on a different set of points. Which of the following accept the new samples without any
+change: the POD modes of \cref{eq:pod}, a convolutional autoencoder, the ShapeNet of \cref{eq:nif}? Which part of a NIF
+with sensor input still depends on fixed locations?
+\end{exercise}
+
+\subsubsection*{A linear latent representation (on the slide)}
+
+While the talk is on meshes, the slide shows a variant that Brunton does not explain: the snapshots lie on arbitrary
+meshes, ParameterNet with input $t$ sets only the \emph{last-layer weights} of ShapeNet, the latent variables are
+plotted against time, and dynamic mode decomposition (\cref{def:pidmd}) is applied to them, giving modes of a flow past
+a cylinder at Strouhal numbers $0$, $f_0$, $2f_0$, $3f_0$ (slide) \ts{7}{1}{8:53}. In the paper the other weights
+are then ordinary trained parameters, and since a last layer is linear,
+\begin{equation}\label{eq:nif-last-layer}
+  u(\vb x,t)\approx\sum_{i=1}^{r}a_i(t)\,\phi_i(\vb x),
+\end{equation}
+with $a_i$ given by ParameterNet and $\phi_i$ by ShapeNet: the form of the POD (\cref{eq:pod}), with spatial functions
+that are networks and need no mesh.
+
+\subsection{Benchmarks and choice of the shape net}
+
+\begin{definition}[New concepts: Fourier features and SIREN]\label{def:siren}
+Plain networks learn high-frequency detail slowly. A \emph{Fourier-feature network} first maps the input to sines and
+cosines, with a length scale $\sigma$ to be tuned; a \emph{SIREN} (sinusoidal representation network, Sitzmann et al.,
+2020) uses $\sin(\omega_0\,\cdot\,)$ as activation function ($\omega_0=30$ in the paper).
+\end{definition}
+
+The first benchmark figure compares MLPs with several activations, Fourier-feature networks and SIREN, with the ground
+truth on the right and NIF next to it, the most faithful one, on what Brunton believes is decaying isotropic turbulence
+\ts{7}{1}{10:14}\ts{7}{1}{10:34}\ts{7}{1}{10:55}. The second concerns growing vortices, for which irregular meshes are
+sometimes needed: NIF captures the sharp interface very well \ts{7}{1}{10:55}\ts{7}{1}{11:15}. On the slide it is compared
+there with the SVD and with convolutional autoencoders (CAE) at three resolutions, all with a single latent variable
+($r=1$); the paper identifies the flow as a Rayleigh--Taylor instability.
+\begin{coursenote}[NIF against SIREN]
+In the paper NIF is the best for small and medium network widths and only comparable to SIREN for larger ones.
+\end{coursenote}
+
+It is a substantial paper, not a quick read, with code to download \ts{7}{1}{11:15}\ts{7}{1}{11:36}. The shape net leaves
+much room for intuition on how to represent spatial functions: residual-like blocks with SIREN layers, or something like
+a U-Net \ts{7}{1}{11:36}\ts{7}{1}{11:57}. Since time and parameters are offloaded to the parameter net, the shape net can
+do what it does best, represent spatial functions \ts{7}{1}{11:57}\ts{7}{1}{12:18}. (The slide shows the residual block
+with sine activations of the paper.)
+
+This is the mile-high view; Pan has a video, and Brunton invites to try the code, find where it breaks, fix it, extend
+it \ts{7}{1}{12:18}\ts{7}{1}{12:38}. Open directions: bake in prior physics, such as a symmetry of the solutions or of
+the dependence on parameters and time; study the latent representation through which the two networks communicate, for
+instance learning ODE models of its time series with SINDy (\cref{ch:sindy}) \ts{7}{1}{12:58}. Operator methods are
+new and often break, so there is much to fix, extend and analyse \ts{7}{1}{13:19}\ts{7}{1}{13:40}.
+
+% ==================================================================
+\section{Neural ordinary differential equations}\label{sec:node}
+
+\subsection{The idea}
+
+A \emph{neural ODE} is a modern architecture to model differential equations, from a famous NeurIPS paper of 2018, by
+now a classic of machine learning and of dynamical systems \ts{7}{2}{0:00}\ts{7}{2}{0:20}. A pendulum, a fluid flow or
+a robot obeys $\dot{\vb x}=\vb f(\vb x)$; a neural network models the right-hand side $\vb f$
+\ts{7}{2}{0:42}\ts{7}{2}{1:03}. Modelling $\dot{\vb x}$ is what DMD and SINDy also do; here the model is a deep network
+\ts{7}{2}{1:03}. Historically it generalises, or improves, the residual network for differential equations
+\ts{7}{2}{1:24}; $\vb f$ is trained through a numerical integration scheme, with an adjoint sensitivity method that uses
+the automatic differentiability of the network \ts{7}{2}{1:44}.
+
+\begin{definition}[New concepts: neural ODE]\label{def:node}
+A \emph{neural ODE} is an ordinary differential equation whose right-hand side is a neural network,
+\begin{equation}\label{eq:node}
+  \dot{\vb x}=\vb f_{\boldsymbol\theta}(\vb x,t),
+\end{equation}
+and whose prediction at a later time is obtained with a numerical ODE solver.
+\end{definition}
+
+\subsection{The residual network is an Euler step}\label{sec:resnet-euler}
+
+\begin{definition}[New concepts: residual block, skip connection]\label{def:residual}
+A \emph{residual block} adds its input to the output of a network,
+\begin{equation}\label{eq:residual}
+  \vb x_{k+1}=\vb x_k+\vb f(\vb x_k),
+\end{equation}
+so that $\vb f$ models only the difference between output and input, the \emph{residual}. The path that carries
+$\vb x_k$ around $\vb f$ is the \emph{skip} (or jump) \emph{connection}; a network of such blocks is a
+\emph{residual network}, ResNet (He, Zhang, Ren, Sun).
+\end{definition}
+
+\begin{definition}[New concepts: Euler and Runge--Kutta steps]\label{def:euler-rk}
+To advance $\dot{\vb x}=\vb f(\vb x)$ by $\Delta t$, the \emph{forward Euler} step takes the slope at the start,
+$\vb x_{k+1}=\vb x_k+\Delta t\,\vb f(\vb x_k)$; its error over a fixed time is of order $\Delta t$. \emph{Runge--Kutta}
+schemes (after C.~Runge and M.~W.~Kutta) evaluate $\vb f$ at intermediate points and combine the slopes; the errors of
+the usual second- and fourth-order ones are of order $\Delta t^2$ and $\Delta t^4$.
+\end{definition}
+
+The ResNet of 2015 copies the input across and models the difference between output and input, a simple idea that
+allowed much deeper networks which do not forget their input \ts{7}{2}{2:04}\ts{7}{2}{2:25}\ts{7}{2}{2:45}. Written out,
+\cref{eq:residual} is, for anyone who has done scientific computing, the textbook Euler integrator of
+$\dot{\vb x}=\vb f(\vb x)$ with time step one \ts{7}{2}{3:05}\ts{7}{2}{3:26}. Euler with large steps is a poor way to
+integrate, but it is an analogy to improve on: what the ResNet learns can be seen as a vector field stepped forward in
+time \ts{7}{2}{3:47}\ts{7}{2}{4:08}. Euler integration is quick and dirty, prone to instability, with large errors, the
+worst way to carry a particle through a vector field; Brunton has lectures on the alternatives
+\ts{7}{2}{4:08}\ts{7}{2}{4:29}\ts{7}{2}{4:49}. If ResNets are so successful with it, a better integrator might do even
+better: instead of the discrepancy of one large step $\vb x_k\mapsto\vb x_{k+1}$, model the vector field itself, very
+accurately, and integrate it with a better scheme, training on the data points
+\ts{7}{2}{4:49}\ts{7}{2}{5:11}\ts{7}{2}{5:31}\ts{7}{2}{5:51}.
+
+\subsection{Learning the vector field}
+
+With $\vb f$ in hand, classical mathematics, centuries older than machine learning, says how to solve the equation; we
+have far more experience with numerical integration than with machine learning
+\ts{7}{2}{5:51}\ts{7}{2}{6:12}\ts{7}{2}{6:32}. The exact state one step later is not an approximation but the solution
+of the equation \ts{7}{2}{6:53},
+\begin{equation}\label{eq:flow-integral}
+  \vb x_{k+1}=\vb x_k+\int_{t_k}^{t_{k+1}}\vb f\bigl(\vb x(\tau)\bigr)\dd\tau .
+\end{equation}
+It is what a mathematician writes down, hard to compute, but there are much better approximations than forward Euler:
+second- or fourth-order Runge--Kutta, or a symplectic or variational integrator that conserves energy or some other
+structure of the physics (\cref{def:symplectic-integrator}). Different integrators give different variants of the
+algorithm, one of the things Brunton likes most \ts{7}{2}{7:15}\ts{7}{2}{7:36}.
+
+The slide draws one of them as a network (\cref{fig:midpoint}): half a step inside a full step, with two skip
+connections,
+\begin{equation}\label{eq:midpoint}
+  \vb x_{k+1}=\vb x_k+\vb f\Bigl(\vb x_k+\tfrac12\vb f(\vb x_k)\Bigr).
+\end{equation}
+This is the explicit midpoint rule, a second-order Runge--Kutta scheme, with $\Delta t=1$ (our identification)
+\ts{7}{2}{7:36}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, op/.style={draw=defcol, thick, fill=defcol!12, minimum width=0.9cm, minimum height=0.8cm},
+  sum/.style={circle, draw, thick, inner sep=1pt}]
+  \node (x) at (0,0) {$\vb x_k$};
+  \node[op] (h) at (2.2,0) {$\tfrac12\vb f$};
+  \node[sum] (s1) at (3.8,0) {$+$};
+  \node[op] (f) at (5.4,0) {$\vb f$};
+  \node[sum] (s2) at (7,0) {$+$};
+  \node (y) at (8.8,0) {$\vb x_{k+1}$};
+  \draw[->] (x) -- (h); \draw[->] (h) -- (s1); \draw[->] (s1) -- (f); \draw[->] (f) -- (s2); \draw[->] (s2) -- (y);
+  \draw[->] (1,0) -- (1,0.9) -| (s1);
+  \draw[->] (0.8,0) -- (0.8,1.4) -| (s2);
+\end{tikzpicture}
+\caption{A second-order Runge--Kutta step wired like a residual network (our redrawing of the slide).}\label{fig:midpoint}
+\end{nfigure}
+
+\begin{exercise}[Order of the two schemes]\label{ex:midpoint}
+For $\dot x=\lambda x$ and step $\Delta t$, write the Euler and midpoint steps and compare each with the exact factor
+$e^{\lambda\Delta t}$. For real $\lambda<0$, for which $\Delta t$ does each scheme still decay?
+\end{exercise}
+
+Stepping back: the inspiration is the residual network, but a ResNet fits data sampled uniformly, with a fixed time step
+between points \ts{7}{2}{7:56}. With about the worst integrator one could choose, it may not be the best way to model a
+differential equation; a neural ODE models the right-hand side itself, not a one-step update or flow map, and different
+integrators can then be used to train its parameters \ts{7}{2}{8:17}\ts{7}{2}{8:38}\ts{7}{2}{8:58}.
+
+\subsection{Irregularly sampled data}
+
+The data points need not be evenly spaced in time \ts{7}{2}{8:58}\ts{7}{2}{9:19}. One tunes the parameters of $\vb f$ so
+that the numerically integrated prediction fits the measured points as well as possible: one learns the arrows of the
+vector field such that integrating through them, with a good integrator, comes as close to the data as possible
+\ts{7}{2}{9:19}\ts{7}{2}{9:40}\ts{7}{2}{10:00}. The loss compares the integrated trajectory with the measured one
+\ts{7}{2}{10:00}\ts{7}{2}{10:21}, for instance (our notation)
+\begin{equation}\label{eq:node-loss}
+  \mathrm{Loss}(\boldsymbol\theta)=\sum_{i}\bigl\|\hat{\vb x}(t_i)-\vb x(t_i)\bigr\|^2,\qquad
+  \hat{\vb x}(t_i)=\vb x(t_0)+\int_{t_0}^{t_i}\vb f_{\boldsymbol\theta}\bigl(\hat{\vb x}(\tau),\tau\bigr)\dd\tau .
+\end{equation}
+The relation to a ResNet is like having a much smaller $\Delta t$ and many more residual layers, the continuous against
+the discrete analogue, as interest compounded continuously rather than once a year
+\ts{7}{2}{10:21}\ts{7}{2}{10:41}. The result is much more accurate models and the key feature of working with unevenly
+spaced data, integrated over irregular time steps \ts{7}{2}{10:41}\ts{7}{2}{11:02}.
+
+\begin{exercise}[Compound interest]\label{ex:compound}
+Stack $n$ residual blocks $x_{k+1}=x_k+\frac{r}{n}x_k$, starting from $x_0$. What is $x_n$, and its limit for
+$n\to\infty$? Which differential equation, over which time interval, does the limit solve?
+\end{exercise}
+
+The figure from the original paper is a spiral: above a recurrent neural network, below the neural ODE, dots for the
+training data, yellow for the prediction and blue for the extrapolation \ts{7}{2}{11:02}\ts{7}{2}{11:23}. The recurrent
+network is jagged and poor both on the training window and beyond; the neural ODE is more robust to noise, smooth, and
+extrapolates much more accurately, because it learned a cleaner vector field
+\ts{7}{2}{11:23}\ts{7}{2}{11:44}\ts{7}{2}{12:05}. Optimisation tunes that field so that the integrated trajectory best
+matches the observed points, with the standard tricks of automatic differentiation and back-propagation, while under
+the hood the field is time-stepped with a better integrator than a ResNet's
+\ts{7}{2}{12:05}\ts{7}{2}{12:26}\ts{7}{2}{12:46}.
+\begin{coursenote}[Which model is in the spiral figure]
+The slide labels the lower model ``latent neural ordinary differential equation'': the ODE acts on a latent state
+produced by an encoder, not directly on the measured coordinates as in the equations above.
+\end{coursenote}
+
+\subsection{Adding structure}
+
+One can also add structure to the neural ODE \ts{7}{2}{12:46}. The Hamiltonian neural network (NeurIPS 2019) is morally
+of this family: it learns a function $\mathcal H$ and computes $\dot q$ and $\dot p$ from it, so as to preserve the total
+energy; Brunton describes it as a neural ODE whose integrator is forced to be symplectic, and says that swapping in such
+an integrator makes the neural ODE conserve energy \ts{7}{2}{13:07}\ts{7}{2}{13:28}\ts{7}{2}{13:48}.
+\begin{coursenote}[Where the structure of a Hamiltonian network sits]
+In the paper the structure is in the learned vector field, the symplectic gradient of H, and not in the time stepping:
+trajectories are integrated with a fourth-order Runge-Kutta scheme (SciPy solve\_ivp, tolerance 10 to the -9). A
+symplectic integrator is a separate choice, which can be added.
+\end{coursenote}
+
+The Lagrangian neural network of Cranmer and coauthors enforces instead the Euler--Lagrange equations, what Brunton calls
+a variational integrator, with the energy conservation essential in physics
+\ts{7}{2}{13:48}\ts{7}{2}{14:09}. Baking additional symmetries and structures into the model, to make it more physical,
+is one of the things he likes most about neural ODEs \ts{7}{2}{14:30}.
+
+\begin{recall}[Hamiltonian and Lagrangian networks]
+Both learn a scalar function and obtain the dynamics from its derivatives by automatic differentiation
+(\cref{ch:hamiltonian-lagrangian}).
+\end{recall}
+\flushside
+
+There is no time for every detail of the algorithm: tutorials exist, and the best way is to code it, or to take demo code
+and modify it \ts{7}{2}{14:50}. The computational graph is not trivial, with pieces running forward and backward in time
+\ts{7}{2}{15:11}. The slide shows it for the latent ODE of the paper: a recurrent network encodes the observations into a
+distribution (mean and spread) of the initial latent state, an ODE solver carries the latent state to the observed and
+to later times, and it is mapped back to data space.
+
+\subsection{The adjoint equation}\label{sec:adjoint}
+
+One technical point deserves attention because it ties into optimisation and dynamical systems, up to reinforcement
+learning and Hamilton--Jacobi--Bellman; whoever does not want mathematics may skip about five minutes
+\ts{7}{2}{15:11}\ts{7}{2}{15:31}. The differential equation steps an initial condition at $t_0$ forward by $\Delta t$
+through the \emph{flow map} $\boldsymbol\Phi$, a classical object of dynamical systems
+\ts{7}{2}{15:52}\ts{7}{2}{16:12}; in a neural ODE $\vb f$ has parameters $\boldsymbol\theta$, to be fitted to data
+\ts{7}{2}{16:12}\ts{7}{2}{16:33},
+\begin{equation}\label{eq:flow-map}
+  \dot{\vb x}(t)=\vb f_{\boldsymbol\theta}(\vb x(t),t)\quad\Longrightarrow\quad
+  \vb x(\tau)=\boldsymbol\Phi\bigl(\vb x(t_0),t_0,\tau;\boldsymbol\theta\bigr).
+\end{equation}
+What is free: $\boldsymbol\theta$, the initial time $t_0$ and condition, and $\Delta t$. The data are discrete, not
+necessarily uniform; between two measurements there is a continuous \emph{hidden state} $\vb x(\tau)$, which the flow
+map traverses and which the training algorithm needs although it is not in the data
+\ts{7}{2}{16:33}\ts{7}{2}{16:55}\ts{7}{2}{17:15}\ts{7}{2}{17:36}\ts{7}{2}{17:57}. The loss depends on it: one needs
+$\partial\mathcal L/\partial\vb x(t)$, the sensitivity of the loss $\mathcal L$ to the state at intermediate times
+\ts{7}{2}{18:17}\ts{7}{2}{18:37}. Skipping hours of optimisation theory (planned for an optimisation boot camp), one
+introduces a \emph{Lagrange multiplier}, a virtual variable kept during training
+\ts{7}{2}{18:58}\ts{7}{2}{19:18}.
+
+\begin{definition}[New concepts: adjoint state]\label{def:adjoint}
+The \emph{adjoint state} is the sensitivity of the loss to the state at time $t$. The slide defines it, as a row vector,
+with a minus sign, and states the \emph{adjoint equation} it obeys,
+\begin{equation}\label{eq:adjoint}
+  \vb a(t)=-\frac{\partial\mathcal L}{\partial\vb x(t)},\qquad
+  \frac{d}{dt}\vb a(t)=-\vb a(t)\,\frac{\partial\vb f_{\boldsymbol\theta}}{\partial\vb x(t)} .
+\end{equation}
+It is a Lagrange multiplier that enforces the differential equation as a constraint of the optimisation. ``Adjoint''
+because it evolves with the adjoint (transpose) of the linearised dynamics.
+\end{definition}
+
+The chain rule, and some optimisation mathematics, show that \cref{eq:adjoint} is the right equation
+\ts{7}{2}{19:39}\ts{7}{2}{19:59}. Adjoint-based optimisation has been used for decades in control theory and in
+engineering design with differential equations; the advance of the neural ODE paper is to do it without deriving
+anything by hand \ts{7}{2}{19:59}\ts{7}{2}{20:20}. Because $\vb f$ is a neural network,
+$\partial\vb f/\partial\vb x$ comes from the same automatic differentiation used to back-propagate errors, and with it the
+right-hand side of the adjoint equation; one integrates $\vb a$, keeps track of it, and trains $\boldsymbol\theta$ as
+usual \ts{7}{2}{20:20}\ts{7}{2}{20:41}\ts{7}{2}{21:01}\ts{7}{2}{21:22}. This probably interests two per cent of those
+who want to understand neural ODEs, but it is an important piece, tied to the theory of Lagrange multipliers; doing it
+with pencil and paper would not work \ts{7}{2}{21:22}\ts{7}{2}{21:43}. The paper calls it \emph{reverse-mode
+differentiation}: an adjoint method using automatic differentiation \ts{7}{2}{22:03}.
+
+The slide also shows Figure~2 of the paper (\cref{fig:adjoint}). The state is solved forward through the observation
+times; then the adjoint is solved backward from the final time, and at each observation time it jumps by the direct
+derivative of the loss with respect to the state there.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth]
+  \draw[->] (0,0) -- (10,0) node[right] {$t$};
+  \foreach \x/\l in {0.5/t_0,3.5/t_i,6.5/t_{i+1},9.3/t_N} {\draw (\x,0.08) -- (\x,-0.08) node[below] {$\l$};
+    \draw[dashed, srccol] (\x,0) -- (\x,4.1);}
+  \draw[thick, defcol, ->] (0.5,2.7) .. controls (1.5,3.1) and (2.5,4) .. (3.5,3.9);
+  \draw[thick, defcol, ->] (3.5,3.9) .. controls (4.5,3.8) and (5.5,2.7) .. (6.5,2.8);
+  \draw[thick, defcol, ->] (6.5,2.8) .. controls (7.5,2.9) and (8.5,3.3) .. (9.3,3.5);
+  \foreach \x/\y in {0.5/2.7,3.5/3.9,6.5/2.8,9.3/3.5} \fill[defcol] (\x,\y) circle (2pt);
+  \node[defcol, right] at (9.4,3.5) {state};
+  \draw[thick, thmcol, ->] (9.3,1.3) .. controls (8.4,2.2) and (7.4,0.4) .. (6.5,0.8);
+  \draw[thick, fincol, ->] (6.5,0.8) -- (6.5,1.6);
+  \draw[thick, thmcol, ->] (6.5,1.6) .. controls (5.4,0.8) and (4.5,2.2) .. (3.5,2);
+  \draw[thick, fincol, ->] (3.5,2) -- (3.5,1.1);
+  \draw[thick, thmcol, ->] (3.5,1.1) .. controls (2.5,0.2) and (1.5,0.6) .. (0.5,1);
+  \node[thmcol, right] at (9.4,1.3) {adjoint};
+\end{tikzpicture}
+\caption{State forward, adjoint backward with jumps at the observation times (schematic, after the slide).}
+\label{fig:adjoint}
+\end{nfigure}
+
+\begin{secondary}[The gradient with respect to the parameters (paper)]
+The paper defines $\vb a=+\partial\mathcal L/\partial\vb z$ for its state $\vb z$. \Cref{eq:adjoint} is linear in $\vb a$,
+so it is the same for both signs. With the \emph{paper's} sign, the gradient needed for training is a third integral,
+\begin{equation}\label{eq:adjoint-gradient}
+  \frac{d\mathcal L}{d\boldsymbol\theta}
+  =-\int_{t_1}^{t_0}\vb a(t)\,\frac{\partial\vb f_{\boldsymbol\theta}}{\partial\boldsymbol\theta}\dd t ,
+\end{equation}
+and one backward call of the ODE solver computes the state (recomputed backward), the adjoint and this integral
+together. No intermediate steps of the forward solve need to be stored, which keeps the memory cost low.
+\end{secondary}
+
+\begin{exercise}[Derive the adjoint equation]\label{ex:adjoint}
+Minimise $\mathcal L(\vb x(t_1))$ under the constraint $\dot{\vb x}=\vb f_{\boldsymbol\theta}(\vb x,t)$ with $\vb x(t_0)$
+given: add $\int_{t_0}^{t_1}\boldsymbol\lambda^T(\vb f_{\boldsymbol\theta}-\dot{\vb x})\dd t$, vary, and integrate by
+parts. Which equation and which final condition must $\boldsymbol\lambda$ satisfy, and what remains as
+$d\mathcal L/d\boldsymbol\theta$? Compare with \cref{eq:adjoint-gradient}, and then with the sign of the slide.
+\end{exercise}
+
+\begin{exercise}[Running the state backward]\label{ex:backward}
+The backward pass recomputes $\vb x(t)$ from $\vb x(t_1)$. For $\dot x=-\lambda x$ with $\lambda>0$ large, what happens
+to a small error in $x(t_1)$? What does this suggest for strongly dissipative systems?
+\end{exercise}
+
+\subsection{In a nutshell, and a use for interpretability}
+
+A neural ODE models a dynamical system in continuous time, where a ResNet models a discrete-time update
+\ts{7}{2}{22:24}. This allows better integrators, among them symplectic ones with structure, and a better fit of
+irregularly spaced data, by learning the underlying continuous vector field
+\ts{7}{2}{22:45}. There are many extensions to try \ts{7}{2}{23:06}.
+
+\begin{application}[Irregular data for SINDy]
+DMD and SINDy do not always work well with irregularly spaced data. Brunton's group, among others, trains a neural ODE on
+them, integrates it to produce regularly spaced data, and feeds these to SINDy
+\ts{7}{2}{23:06}\ts{7}{2}{23:26}\ts{7}{2}{23:47}. A neural ODE is powerful but not interpretable: one cannot read a
+formula out of a large network. SINDy or symbolic regression (planned chapter) on the data it generates gives one
+\ts{7}{2}{23:47}\ts{7}{2}{24:07}.
+\end{application}
+\flushside
+
+Further extensions are neural PDEs and symplectic, energy-conserving versions. The architecture makes one of the most
+important ones, the ResNet, more suitable for differential equations \ts{7}{2}{24:07}\ts{7}{2}{24:28}.
+
+% ==================================================================
+\section{Residual networks}\label{sec:resnet}
+
+\begin{recall}[ResNet so far]
+The first lecture placed the ResNet among the discrete-time models (\cref{sec:what-to-learn}), the second one among
+the architectures that promote physics (\cref{ch:architecture}); the block is \cref{def:residual}.
+\end{recall}
+\flushside
+
+\subsection{Model only the difference}
+
+The ResNet is one of the most important deep architectures, used from super-resolution and image classification to the
+modelling of physical systems such as differential equations \ts{7}{3}{0:00}.
+\begin{coursenote}[``Recurrent'']
+The lecture calls it a deep recurrent architecture. A ResNet for images is feed-forward: every block has its own weights.
+It resembles a recurrence only when one block is applied again and again, as in time stepping.
+\end{coursenote}
+
+We want a network for an input--output map $\vb y=F(\vb x)$ \ts{7}{3}{0:21}\ts{7}{3}{0:42}. The motivating example is
+super-resolution: $\vb x$ a low-resolution image of a flow (a flame on the slide), $\vb y$ the high-resolution one
+\ts{7}{3}{0:42}\ts{7}{3}{1:03}. Instead of learning the map from $\vb x$ to $\vb y$, make a copy of $\vb x$ and model only
+the difference, since most of the information of $\vb y$ is already in $\vb x$ and a small residual carries the fine
+features \ts{7}{3}{1:03}\ts{7}{3}{1:24}\ts{7}{3}{1:45},
+\begin{equation}
+  \vb y=\vb x+\vb f(\vb x).
+\end{equation}
+This helps for many reasons. A very deep network tends to \emph{forget} its input after many layers, although the output
+is often close to it; residual networks, introduced in 2015, allow much deeper networks that do not forget it at the
+last layers \ts{7}{3}{1:45}\ts{7}{3}{2:06}\ts{7}{3}{2:27}. And for someone with a background in applied mathematics it is
+natural to spend effort only on what one does not know, the little changes from input to output
+\ts{7}{3}{2:47}\ts{7}{3}{3:07}, the logic of discrepancy models (\cref{ch:discrepancy}; our parallel).
+
+\subsection{The block}
+
+The schematic is an identity copy of the input plus whatever the network finds important
+\ts{7}{3}{3:28}. The standard block (\cref{fig:resblock}) is customisable, with other activations,
+normalisations or layers, but the basic recipe is: convolution, normalisation, activation, convolution, normalisation,
+add $\vb x$ back, and a final ReLU \ts{7}{3}{3:49}\ts{7}{3}{4:09}\ts{7}{3}{4:29}.
+
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, lay/.style={draw=defcol, thick, fill=defcol!12, minimum height=1.5cm, minimum width=0.55cm,
+  font=\footnotesize, align=center}, lab/.style={font=\scriptsize, align=center}]
+  \coordinate (in) at (0,0);
+  \foreach \x/\n/\t in {1.4/a/3$\times$3 conv\\stride 1\\pad 1,3.0/b/batch\\norm,4.6/c/ReLU,6.2/d/3$\times$3 conv\\stride 1\\pad 1,7.8/e/batch\\norm,11/g/ReLU}
+    {\node[lay] (\n) at (\x,0) {}; \node[lab, anchor=north] at (\x,-0.85) {\t};}
+  \node[circle, draw, thick, inner sep=1pt] (s) at (9.5,0) {$+$};
+  \draw[->] (in) -- (a); \draw[->] (a) -- (b); \draw[->] (b) -- (c); \draw[->] (c) -- (d); \draw[->] (d) -- (e);
+  \draw[->] (e) -- (s); \draw[->] (s) -- (g); \draw[->] (g) -- (12,0);
+  \draw[->] (0.5,0) -- (0.5,1.2) -| (s);
+\end{tikzpicture}
+\caption{The ResNet block of the slide (our redrawing).}\label{fig:resblock}
+\end{nfigure}
+
+\begin{coursenote}[The final ReLU]
+With the ReLU after the sum the standard block computes ReLU(x + f(x)), not x + f(x): the analogy with an Euler step is
+exact only without it (our remark).
+\end{coursenote}
+
+\begin{definition}[New concepts: stride, padding, batch normalisation]\label{def:conv}
+A convolutional layer slides a filter of width $k$ over its input. The \emph{stride} $s$ is the step of the slide, the
+\emph{padding} $p$ the number of zeros added at each border; an input of width $n$ gives an output of width
+$\lfloor (n+2p-k)/s\rfloor+1$ (our addition). The number of filters is the number of output \emph{channels}.
+\emph{Batch normalisation} (Ioffe and Szegedy, 2015) rescales each channel to zero mean and unit variance over the
+mini-batch, then applies a learned scale and shift.
+\end{definition}
+
+With stride one and padding one, input and output of the block have the same size, good when $\vb x$ and $\vb y$ are
+objects of the same size \ts{7}{3}{4:29}\ts{7}{3}{4:50}. In the super-resolution example one first enlarges the
+low-resolution image to the size of the target, repeating each pixel over a block, say nine pixels with the same value,
+so that $\vb x$ and $\vb y$ have the same number of pixels
+\ts{7}{3}{4:50}\ts{7}{3}{5:10}\ts{7}{3}{5:30}\ts{7}{3}{5:51}.
+
+\begin{exercise}[Sizes]\label{ex:sizes}
+For $k=3$, $p=1$, what output width do $s=1$ and $s=2$ give for $n=224$? If a block halves height and width and doubles
+the channels, what happens to the total number of values, and why can $\vb x$ then not be added as it is?
+\end{exercise}
+
+\subsection{Depth}
+
+A main motivation: after the success on ImageNet in 2012, deeper networks were known to perform better on hard tasks such
+as image classification and language processing, so the push was towards deeper and deeper ones
+\ts{7}{3}{5:51}\ts{7}{3}{6:12}. These often forgot the input signal and were hard to train, back-propagation becoming
+ill-conditioned \ts{7}{3}{6:12}\ts{7}{3}{6:33}. The skip connection bypasses part of these issues: much deeper networks
+without forgetting, and with better back-propagation of the errors \ts{7}{3}{6:33}\ts{7}{3}{6:53}. The figure of the
+paper compares VGG-19, a plain network of 34 layers and a residual one of 34 layers, deeper than others could train
+reliably at the time; depth gives more expressive power for very hard problems, given data and computing resources
+\ts{7}{3}{6:53}\ts{7}{3}{7:14}\ts{7}{3}{7:34}.
+\begin{coursenote}[The problem as the paper states it]
+The paper calls it degradation: a deeper plain network has a higher training error, so this is not overfitting. It argues
+that vanishing gradients are unlikely to be the cause, batch normalisation keeping the signals healthy, and conjectures
+very slow convergence.
+\end{coursenote}
+
+\begin{intuition}[A path for the gradient]
+Our remark. The Jacobian of a residual block is $I+\partial\vb f/\partial\vb x$. The product over many blocks contains
+the identity, so that a signal or a gradient can cross the whole network even where the $\vb f$ do little. With
+$\vb f\approx0$ a block is the identity: adding blocks need not make the network worse.
+\end{intuition}
+
+\begin{exercise}[Plain against residual]\label{ex:jacobians}
+Scalar layers, $L$ of them, each with derivative $f'=\varepsilon$ small. Compare the derivative of the output with respect
+to the input for $x_{k+1}=f(x_k)$ and for $x_{k+1}=x_k+f(x_k)$. What changes if $\varepsilon=1/L$?
+\end{exercise}
+
+The block above keeps the size, for image-to-image tasks. For classification one goes from a large image to a small set
+of features: set the stride to two and double the convolutional filters, halving the spatial dimension while doubling the
+number of features, and repeat this, as in a usual convolutional network
+\ts{7}{3}{7:54}\ts{7}{3}{8:15}\ts{7}{3}{8:35}\ts{7}{3}{8:56}.
+\begin{coursenote}[Filters, not layers; and the shortcut]
+The speech first says ``twice as many conv layers'', then ``filters'': the filters (channels) double. The identity copy
+then no longer has the right size; the paper pads it with zeros or uses a 1x1 convolution on the shortcut.
+\end{coursenote}
+
+\subsection{The paper and its success}
+
+The paper, by a Microsoft group, allows much deeper networks without forgetting the input and eases back-propagation; it
+is among the most influential of all machine learning, with more than 100\,000 citations at the time of filming
+\ts{7}{3}{10:20}\ts{7}{3}{10:41}. The key idea is intuitive: $\vb x$ and $\vb y$ are often closely related, so model their
+difference, through the skip connection \ts{7}{3}{10:41}\ts{7}{3}{11:01}. In a very competitive field of image
+classifiers it beat all other methods on the benchmarks named on the slide, ImageNet, COCO and CIFAR-10: a way to get
+attention \ts{7}{3}{11:22}\ts{7}{3}{11:42}.
+\begin{coursenote}[Benchmarks and dates]
+The paper reports first places in ILSVRC 2015 (classification, detection, localisation) and COCO 2015 (detection,
+segmentation); CIFAR-10 is used to analyse very deep networks, up to 1000 layers. The slide writes CVPR 2015: the paper
+appeared on arXiv in December 2015 and was published at CVPR 2016.
+\end{coursenote}
+
+\subsection{ResNets and numerical integration}
+
+For dynamics one uses the ResNet from a state to the next one, $\vb y$ being $\vb x$ stepped forward in time
+\ts{7}{3}{8:56}\ts{7}{3}{9:17}. A very reasonable prediction of the state at step $k+1$ is the state at step $k$ plus a
+small residual, which is Euler integration; people noticed early that residual networks are much like numerical
+integrators \ts{7}{3}{9:17}\ts{7}{3}{9:39}. In the figure of the deep network each layer corresponds to an integer $k$,
+say from 1 to 34 \ts{7}{3}{9:59}.
+\begin{coursenote}[Layer index and time step]
+In an image ResNet k counts layers, each with its own weights. In the dynamical use k is a time step, and one trained
+block is applied repeatedly (our remark).
+\end{coursenote}
+
+For engineers and scientists: $\vb x_k$ is the measured state at time $k$, for instance all the joints of a robot; to
+predict them at $k+1$, the whole network models the discrepancy between the two steps
+\ts{7}{3}{12:02}\ts{7}{3}{12:23}\ts{7}{3}{12:43}. Step after step this is a very crude Euler integrator
+\ts{7}{3}{12:43}\ts{7}{3}{13:04}. The tools of scientific computing apply: one can analyse stability and other numerical
+properties of this propagation \ts{7}{3}{13:25}. Euler being the worst integrator, easy but with terrible error and
+stability, one may try a ResNet built on Runge--Kutta, or on a symplectic or variational integrator
+\ts{7}{3}{13:25}\ts{7}{3}{13:45}.
+
+\begin{recall}[From ResNet to neural ODE]
+Model the continuous vector field $\dot{\vb x}=\vb f(\vb x)$ behind the Euler step: higher-order integrators, energy
+conservation and symplectic or variational structure become possible; it is like many very small residual layers,
+compounded continuously, and gives a smoother and more accurate flow (\cref{sec:node})
+\ts{7}{3}{14:07}\ts{7}{3}{14:27}\ts{7}{3}{14:48}\ts{7}{3}{15:08}\ts{7}{3}{15:29}. ResNets were an important step in
+understanding how to model dynamical systems with networks, and led to the neural ODE
+\ts{7}{3}{15:29}\ts{7}{3}{15:49}.
+\end{recall}
+\flushside
+
+\subsection{What to try}
+
+There is much good material, such as PyTorch tutorials: try a ResNet on image classification or super-resolution
+\ts{7}{3}{16:10}. It is one of the most important foundational architectures; the U-Net, central in the diffusion models
+of generative AI, seems to Brunton inspired by it, with its many jump connections
+\ts{7}{3}{16:30}\ts{7}{3}{16:52}.
+\begin{coursenote}[U-Net and ResNet]
+The U-Net paper (Ronneberger, Fischer, Brox, arXiv 1505.04597, May 2015) is a few months older than the ResNet paper, and
+its long skip connections concatenate features instead of adding them: related ideas rather than one derived from the
+other.
+\end{coursenote}
+
+The idea to keep: instead of the map from $\vb x$ to $\vb y$, model the residual and add it to a copy of the input. The
+benefits are large, and the connection with differential equations is useful to engineers and scientists
+\ts{7}{3}{16:52}\ts{7}{3}{17:13}.
+
+% ==================================================================
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item What enters the shape net and what the parameter net of a neural implicit flow, and how do the two communicate?
+  \item Why can a neural implicit flow be trained on data from changing meshes?
+  \item Which claim of NIF would you test before trusting it at a new parameter value?
+  \item In what sense is a residual block an Euler step, and where does the analogy fail for the standard block?
+  \item What does a neural ODE learn that a ResNet does not, and what does this buy for the data?
+  \item What is the adjoint state, which equation does it obey, and in which direction is it integrated?
+  \item What problem of deep networks do skip connections solve?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{NIF} $u\approx S(\vb x;\Theta)$ with $\Theta=P(t,\mu)$: a hypernetwork over an implicit representation
+  (\cref{def:nif}).
+  \keyconcept{Latent form} With only the last layer parametrised, $u\approx\sum_ia_i(t)\phi_i(\vb x)$
+  (\cref{eq:nif-last-layer}).
+  \keyconcept{Residual block} $\vb x_{k+1}=\vb x_k+\vb f(\vb x_k)$ (\cref{def:residual}); a stable way to build depth
+  (\cref{sec:resnet}).
+  \keyconcept{Integrators} Euler, Runge--Kutta (\cref{def:euler-rk}), midpoint as a network (\cref{eq:midpoint}).
+  \keyconcept{Neural ODE} $\dot{\vb x}=\vb f_{\boldsymbol\theta}$ fitted through a solver (\cref{eq:node-loss}); irregular
+  times allowed.
+  \keyconcept{Adjoint} $\dot{\vb a}=-\vb a\,\partial\vb f/\partial\vb x$, solved backward (\cref{eq:adjoint}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}

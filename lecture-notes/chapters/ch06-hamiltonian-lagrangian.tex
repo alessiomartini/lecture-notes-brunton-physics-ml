@@ -224,7 +224,7 @@ through the architecture, by learning $\mathcal H$, and through the loss \ts{6}{
 \begin{recall}[Neural ODEs and ResNets]
 Of the two forms of \cref{sec:what-to-learn}, the residual network steps in discrete time, $x_{k+1}=x_k+f(x_k)$, and the
 neural ODE is its continuous-time generalisation, learning $\frac{d}{dt}x=f(x)$ (slide: Chen, Rubanova, Bettencourt,
-Duvenaud, NeurIPS 2018). Here $f$ is not learned directly: it is built from the derivatives of $\mathcal H$, with the same
+Duvenaud, NeurIPS 2018; both are treated in \cref{ch:nif-node-resnet}). Here $f$ is not learned directly: it is built from the derivatives of $\mathcal H$, with the same
 optimisation and automatic differentiation \ts{6}{1}{14:53}\ts{6}{1}{15:14}\ts{6}{1}{15:34}.
 \end{recall}
 \flushside
