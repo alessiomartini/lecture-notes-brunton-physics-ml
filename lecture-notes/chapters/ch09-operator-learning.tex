@@ -84,7 +84,7 @@ the output location $y$ and returns features $t_1(y),\dots,t_p(y)$. Their combin
 \begin{equation}\label{eq:deeponet}
   G(u)(y)\approx\sum_{k=1}^{p}b_k\bigl(u(x_1),\dots,u(x_m)\bigr)\,t_k(y)+b_0
 \end{equation}
-(paper; $b_0$ is a bias). The names suggest a tree, as in the first of the two versions of the paper, the \emph{stacked}
+(paper; $b_0$ is a bias). The names suggest a tree, as in the first of the paper's two versions of the network, the \emph{stacked}
 DeepONet: one trunk net and $p$ branch nets side by side, one for each $b_k$; the \emph{unstacked} version merges them
 into the single branch net used here.
 \end{definition}
@@ -190,7 +190,8 @@ ago, and universal approximation runs into the same limit; DeepONet works well f
 Our remark, not in the video; the attribution to Poincare is not checked. The theorem for operators (continuous
 operator, compact set of inputs, bounded time) does not exclude a chaotic system. The practical problem is that the
 errors, and the data and network needed, grow quickly with the prediction time. Already for the forced pendulum the
-paper finds a mean squared error growing like 8 to the power of the final time T.
+paper finds a mean squared error growing like 8 to the power of the final time T
+(averaged over [0,T]); as possible reasons it gives too small a network and too few data, not chaos.
 \end{coursenote}
 
 \Needspace{8\baselineskip}
@@ -366,7 +367,7 @@ condition must $R(-k)$ satisfy if $\kappa$ is real?
 \begin{exercise}[Where high frequencies come from]\label{ex:high-modes}
 Take $d_v=1$, a layer that keeps only $|k|\le1$, and $v(x)=\cos 2\pi x$. Can the linear part create the mode $k=2$?
 What happens after $\sigma(z)=z^2$? Then count the real parameters of $R$ and $W$ in one dimension with $d_v=32$ and
-12 retained modes.
+12 retained modes $k=0,\dots,11$, each with its own complex matrix $R(k)$ (a complex number counts as two real ones).
 \end{exercise}
 
 \subsection{Zero-shot super-resolution}\label{sec:super-resolution}
@@ -399,7 +400,7 @@ representations of the physics, hence super-resolution; with limits, but the dem
 
 \subsection{Neural operators: the kernel is a choice}\label{sec:neural-operator}
 
-The FNO is one case of the \emph{neural operator} of a more general paper (Kovachki, Li et al., \emph{JMLR} 23, 2022):
+The FNO is one case of the \emph{neural operator} of a more general paper (Kovachki, Li et al., \emph{JMLR} 24, 2023):
 a deep stack of layers, somewhat like a ResNet with jump connections around the main block
 \ts{9}{1}{7:18}\ts{9}{1}{7:38}\ts{9}{1}{7:59}.
 
