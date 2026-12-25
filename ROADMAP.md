@@ -7,8 +7,8 @@
 - [x] Cap. 1: quadro generale, stadio 1 problema, stadio 2 dati (video 1-3)
 - [x] Cap. 2: architettura, loss, ottimizzazione, riepilogo, anteprima (video 4-8), con fotogrammi delle slide
 - [x] Cap. 3: autoencoder, coordinate per la dinamica (video 9), con fotogrammi delle slide
-- [x] Cap. 4: SINDy, 5 parti (video 10-14), con fotogrammi delle slide; video 11 solo dalle slide
-- [ ] Cap. 4, video 11 (V4.2, sezione 4.2): mancano le spiegazioni a voce ("[da completare dal libro]"): trascrivere con Whisper o integrare dal libro (sez. 7.3)
+- [x] Cap. 4: SINDy, 5 parti (video 10-14), con fotogrammi delle slide
+- [x] Cap. 4, video 11 (V4.2, sezione 4.2): spiegazioni a voce integrate dalla trascrizione Whisper "small", controllata con le slide
 - [x] Cap. 1-2: 7 tag `\ts` mangiavano lo spazio seguente (aggiunto `{}` dopo il tag)
 - [x] Cap. 5: discrepancy modeling (video 15), con fotogrammi delle slide
 - [ ] Cap. 1: due coppie di commenti PDF sovrapposti (stessa posizione: "Digital twin" e "Erratum: transit of Mercury" coprono o sono coperti dalla nota History): spostare una delle due note
@@ -33,11 +33,12 @@
   capitoli successivi, stessa procedura (vedi CLAUDE.md). Le formule di alcune slide sono lette da fotogrammi a bassa
   risoluzione (loss del SINDy autoencoder, eq. 1.3): controllare sul paper.
 - La slide dei PINN cita "JCP 378, 2023" ma il vol. 378 è del 2019; la slide di dinamica scrive ẍ = +∇V (segno).
-- Video 11 (SINDy parte 2) non ha sottotitoli su YouTube: servirebbe Whisper locale (non installato) o solo il libro.
+- Video 11 (SINDy parte 2) non ha sottotitoli su YouTube: trascritto in locale con Whisper "small" (`sources/transcripts/C04-V02.txt`, non in git); nomi e termini controllati sulle slide.
 - Libro: per il cap. 1 usato solo l'indice (box Reading con i capitoli 3.5, 4, 6, 7.1, 7.3, 12.7); le sezioni non sono state lette.
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-25: sezione 4.2 (video 11) riscritta con quanto detto a voce. Aggiunte nostre, non del video: definizione di attrattore, transitorio, ciclo limite e forma normale di Hopf; esercizio 4.3(b) precisato; nota sul Rössler (a voce "circa 2^8 campioni per periodo", sulla slide la curva scende sotto un periodo solo vicino a 2^9, lettura da fotogramma 480p). La nota sui segni di KdV resta.
 - 2026-12-25: cap. 6 scritto (video 16-17). Aggiunte nostre, non dei video: definizioni (sistema hamiltoniano, integratori simplettici e variazionali, Lagrangiana), codice JAX riscritto, 8 esercizi (solo quello sul doppio pendolo HNN riprende il compito di Brunton), box "struttura per costruzione" e "quali leggi di conservazione", lettura della figura dei risultati (l'HNN non rappresenta l'attrito), origine di "simplettico" (Weyl, da Wikipedia). Dai due paper (arXiv 1906.01563, 2003.04630): loss con norme al quadrato, dettagli di training, DeLaN, particella relativistica, errore di energia 0.4% contro 8%. Errata in note a margine: denominatori di Hamilton sulla slide, segni del diagramma HNN, la loss della slide ha i segni giusti, Ruth è del 1983 (i sottotitoli hanno 1988, forse sentito male), la loss LNN va sull'accelerazione (i sottotitoli hanno "Q dot"), Lagrangiana relativistica del paper.
 - 2026-12-25: cap. 5 scritto (video 15). Aggiunte nostre, non del video: definizione di drag e numero di Reynolds, forma "residuo" del training, i 3 esercizi, l'osservazione che la forza di drag non dipende dalla massa. Dal paper de Silva et al. (arXiv 1906.07906): algoritmo di group sparsity, group LASSO, valori dei modelli trovati, drag lineare contro quadratico. Errata in nota: Tolomeo era preciso quanto Copernico, non più di Keplero; tabella delle palle: densità in kg/m^3 e Max Re circa 2.25 volte troppo grande (controllo nostro); schizzi del drag da cilindro, non sfera (attribuzione a Feynman II cap. 41 a memoria, non ricontrollata sul sito).
 - 2026-12-25: content review of all 4 chapters; every finding checked before correcting. Slips of the slides and the lecture are flagged, slips of the notes fixed directly.
