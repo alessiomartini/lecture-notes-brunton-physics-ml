@@ -191,7 +191,7 @@ domain, so its layers act there \ts{2}{1}{27:54}\ts{2}{1}{28:14}.
 \paragraph{Graph neural networks.} They encode how things interact (N-body systems, molecular dynamics, rigid
 bodies). Results include laws of planetary motion that generalise to many planets and simulations of fluids,
 elastic materials and other complicated partial differential equations
-\ts{2}{1}{28:14}\ts{2}{1}{28:36}\ts{2}{1}{29:17} (on the slide, Sanchez-Gonzalez et al., ICML 2020: three-dimensional
+\ts{2}{1}{28:14}\ts{2}{1}{28:36}\ts{2}{1}{29:17}{} (on the slide, Sanchez-Gonzalez et al., ICML 2020: three-dimensional
 water with 14\,000 particles, prediction next to the ground truth). Roughly, the physics of one small parcel is like that of another:
 instead of a huge network that takes the whole volumetric movie, a much smaller set of local interaction rules is
 learned \ts{2}{1}{29:38}.
@@ -280,7 +280,7 @@ as one more layer after the outputs $u,v,w,p$. In practice the second term carri
  Models train with far less data and represent the physics much
 better \ts{2}{2}{4:30}. The downside: the physics term is never exactly zero. Mass and momentum conservation
 should hold exactly, but a penalty only \emph{suggests} them, in a balance with the data term
-\ts{2}{2}{4:50}\ts{2}{2}{5:10}\ts{2}{2}{5:31} (soft constraints, \cref{sec:five-stages}).
+\ts{2}{2}{4:50}\ts{2}{2}{5:10}\ts{2}{2}{5:31}{} (soft constraints, \cref{sec:five-stages}).
 
 \subsection{Conservation laws as penalties}
 
@@ -406,7 +406,7 @@ exact nor accurate. Solving instead a \emph{constrained} least-squares problem t
 \end{equation}
 minimises the error while satisfying the constraints exactly; with known equality constraints and a
 least-squares fit this is much more powerful, and it has been extended to other fluid and sparse models
-\ts{2}{3}{4:28}\ts{2}{3}{4:48}\ts{2}{3}{5:09}\ts{2}{3}{5:29}\ts{2}{3}{5:50}\ts{2}{3}{6:10} (the linear system is
+\ts{2}{3}{4:28}\ts{2}{3}{4:48}\ts{2}{3}{5:09}\ts{2}{3}{5:29}\ts{2}{3}{5:50}\ts{2}{3}{6:10}{} (the linear system is
 \cref{sec:five-stages}).
 
 \begin{exercise}[The KKT system and the ten constraints]\label{ex:kkt}

@@ -9,7 +9,7 @@
 - [x] Cap. 3: autoencoder, coordinate per la dinamica (video 9), con fotogrammi delle slide
 - [x] Cap. 4: SINDy, 5 parti (video 10-14), con fotogrammi delle slide; video 11 solo dalle slide
 - [ ] Cap. 4, video 11 (V4.2, sezione 4.2): mancano le spiegazioni a voce ("[da completare dal libro]"): trascrivere con Whisper o integrare dal libro (sez. 7.3)
-- [ ] Cap. 1-2: 7 tag `\ts` mangiano lo spazio seguente (aggiungere `{}` dopo il tag)
+- [x] Cap. 1-2: 7 tag `\ts` mangiavano lo spazio seguente (aggiunto `{}` dopo il tag)
 - [ ] Cap. 5: discrepancy modeling (video 15)
 - [ ] Cap. 6: Hamiltonian e Lagrangian NN (video 16-17)
 - [ ] Cap. 7: NIF, Neural ODE, ResNet (video 18, 19, 21)
