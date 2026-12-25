@@ -117,8 +117,10 @@ times to the network; Pan's strong compression surprised the authors \ts{7}{1}{5
 
 \begin{casestudy}[The numbers of the turbulence example (paper)]
 Data: 20 snapshots of a velocity field of homogeneous isotropic turbulence from the Johns Hopkins database,
-$128^3\times20=41\,943\,040$ values (the paper's count, one value per grid point). ShapeNet has four residual blocks of width 200 with sine activations; ParameterNet
-has a bottleneck $r=3$. The trainable parameters, all in ParameterNet, are $1\,297\,365$, about 3\% of the data. To send
+$128^3\times20=41\,943\,040$ values (the paper's count, one value per grid point; the
+three velocity components make $125\,829\,120$). ShapeNet has four residual blocks of width 200 with sine activations; ParameterNet
+has a bottleneck $r=3$. The trainable parameters, all in ParameterNet, are $1\,297\,365$, about 3\% of the paper's
+count and 1\% of the three-component data (our check: this number of parameters requires a ShapeNet with three outputs). To send
 a new snapshot to someone who already holds ShapeNet and the last layer of ParameterNet, the three numbers
 $\boldsymbol\zeta$ are enough.
 \end{casestudy}
