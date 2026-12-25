@@ -102,7 +102,7 @@ of $\|\mathcal N\|_2^2$ over the virtual points, where $\mathcal N$ collects the
   \foreach \s in {x,y,z,t} \foreach \i in {1,...,5} \draw[black!30] (\s) -- (a\i);
   \foreach \i in {1,...,5} \foreach \j in {1,...,5} \draw[black!30] (a\i) -- (b\j);
   \foreach \i in {1,...,5} \foreach \s in {uo,vo,wo,po} \draw[black!30] (b\i) -- (\s);
-  \node[box, draw=intucol, fill=intucol!8] (d) at (7.9,0) {derivatives\\[2pt]$\mathrm{id},\ \partial_t,\ \partial_x,\ \nabla^2,\dots$\\[2pt](automatic diff.)};
+  \node[box, draw=intucol, fill=intucol!8] (d) at (7.9,0) {derivatives\\[2pt]$\mathrm{id},\ |\cdot|,\ \partial_t,\ \partial_x,\ \nabla^2,\dots$\\[2pt](automatic diff.)};
   \foreach \s in {uo,vo,wo,po} \draw[->] (\s) -- (d.west);
   \node[box, draw=thmcol, fill=thmcol!8] (ld) at (4.9,-3.1) {data loss\\$\sum\|\hat{\vb u}-\vb u\|^2$};
   \node[box, draw=intucol, fill=intucol!8] (lp) at (7.9,-3.1) {physics loss\\$\sum\|\mathcal N\|^2$};
@@ -284,8 +284,8 @@ Roughly, these methods are good for filling in lots of missing data, or for infe
 and for speeding up the inference step: training may be expensive compared with a fluid simulation, and needs data
 from such high-fidelity sources, but the trained model is very fast to evaluate
 \ts{10}{1}{16:13}\ts{10}{1}{16:35}\ts{10}{1}{16:56}. (Our reading of this together with the doubt above on speeding up
-simulations: a basic PINN is trained for one set of equation, parameters and boundary conditions, so a new set means a
-new training; the fast evaluation pays off when the same field is queried many times. Learning the map from inputs to
+simulations: a basic PINN is trained for one equation with given parameters and boundary conditions, so changing them
+means a new training; the fast evaluation pays off when the same field is queried many times. Learning the map from inputs to
 solutions is the aim of operator learning, \cref{ch:operator-learning}.)
 
 \subsection{Ben Moseley's example}
@@ -370,7 +370,12 @@ Fourier space, where $(-\Delta)^{\alpha/2}$ multiplies the transform of $u$ by $
   D^\gamma u(x)=\lim_{h\to0}h^{-\gamma}\sum_{k=0}^{\lfloor(x-a)/h\rfloor}(-1)^k\binom{\gamma}{k}u(x-kh).
 \end{equation*}
 For $\gamma=1$ only two terms survive; for non-integer $\gamma$ all of them do: a fractional derivative is
-\emph{non-local}.
+\emph{non-local}. For time derivatives one often uses instead the \emph{Caputo} derivative (after Michele Caputo), for
+$0<\gamma<1$
+\begin{equation*}
+  \partial_t^\gamma u(t)=\frac{1}{\Gamma(1-\gamma)}\int_0^t\frac{u'(s)}{(t-s)^\gamma}\dd s;
+\end{equation*}
+the \emph{L1 scheme} discretises it by taking $u'$ constant on each time step.
 \end{definition}
 
 The solution is a split architecture: the usual differential terms are handled by automatic differentiation, and the
@@ -383,8 +388,9 @@ Karniadakis, which broadens the method to a much larger class of equations
   \Bigl(\frac{\partial}{\partial t}\Bigr)^{\!\gamma},(-\Delta)^{\alpha/2},\dots\Bigr)u=0 .
 \end{equation}
 Automatic differentiation cannot be used for the fractional terms because the ordinary chain rule does not hold in
-fractional calculus; the authors discretise them with the Gr\"unwald--Letnikov formula, evaluating the network at auxiliary
-points that reach back to the initial time or to the boundary (paper).
+fractional calculus. The authors discretise them by finite differences, a shifted Gr\"unwald--Letnikov formula for the
+fractional Laplacian and the L1 scheme for the Caputo time derivative, evaluating the network at auxiliary points that
+reach back to the boundary and to the initial time (paper).
 
 \begin{exercise}[A fractional Laplacian]\label{ex:fractional}
 Compute $(-\Delta)^{\alpha/2}\sin(kx)$ on the whole line from the Fourier definition and check $\alpha=2$. Then explain
@@ -405,7 +411,8 @@ operator of the geometry give a very natural coordinate system in which to repre
 The \emph{Laplace--Beltrami operator} $\Delta_{\mathcal M}$ is the Laplacian intrinsic to a curved surface or manifold
 $\mathcal M$ (after Eugenio Beltrami); on a flat domain it is the usual Laplacian. Its eigenfunctions,
 $-\Delta_{\mathcal M}v_i=\lambda_iv_i$ with $\lambda_1\le\lambda_2\le\dots$, form an orthogonal basis of functions on
-$\mathcal M$, ordered from smooth to oscillatory: the analogue of the Fourier modes for that shape.
+$\mathcal M$, ordered from smooth to oscillatory: the analogue of the Fourier modes for that shape. (If $\mathcal M$ has
+an edge one also fixes a boundary condition there; the paper takes a vanishing normal derivative.)
 \end{definition}
 
 The familiar case is the heat equation on a rectangle: the eigenfunctions of the Laplacian are sines and cosines, and
@@ -436,7 +443,13 @@ The slides read ICLR 2023. The arXiv record (2209.03984) gives Eng. Appl. Artif.
 says nothing about the intrinsic one.}\label{fig:hairpin}
 \end{nfigure}
 
-\paragraph{The examples.} In a heat-transfer problem, with convection and specified boundary conditions on a
+\paragraph{The examples.} The first slide of this part shows a coil: the eigenfunctions $v_1,v_{10},v_{100}$, and the
+geodesic distance from a point (the length of the shortest path along the surface) as exact solution, plain PINN and $\Delta$-PINN \ts{10}{1}{21:46}. The plain PINN
+misses the variations and predicts a nearly constant value, while the $\Delta$-PINN reproduces the solution (paper:
+normalised mean squared error $0.98$ against $3.7\times10^{-3}$, with the equation of geodesics below in the loss and 40
+data points).
+
+In a heat-transfer problem, with convection and specified boundary conditions on a
 complicated shape, the ordinary PINN does not agree with the ground truth as well as the $\Delta$-PINN: knowledge of
 the geometry \emph{and} of the equation does better than one of the two alone
 \ts{10}{1}{23:49}\ts{10}{1}{24:10}. On the slide, a two-dimensional heat sink obeys $\Delta u=0$ with $u=1$ on the
@@ -450,7 +463,7 @@ with the plus sign heat would flow in, and a positive temperature with u = 1 on 
 the colour scale goes down to 0.4 (our check).
 \end{coursenote}
 
-A second example computes \emph{geodesics}, the shortest paths on a manifold, on the surface of a bunny (the Stanford
+Another example computes \emph{geodesics}, the shortest paths on a manifold, on the surface of a bunny (the Stanford
 bunny). On the sphere of the Earth, ``if you believe that the Earth is in fact a sphere'', the shortest path to
 Switzerland is an arc of great circle. There is a partial differential equation governing geodesics, which can be
 added as a loss, and with the Laplace--Beltrami eigenfunctions of the shape the solutions are obtained very accurately:
@@ -506,15 +519,22 @@ helps the landscape but hurts the accuracy.
 \end{coursenote}
 
 It is a careful paper: it does not merely criticise PINNs but sets up the problem to understand systematically when they
-fail and to fix it \ts{10}{1}{27:38}\ts{10}{1}{27:59}. The same network, trained without the physics loss, does have
-the capacity to represent the solutions, so this is not a lack of expressivity: something in the duel between the data
-loss and the physics loss makes the problem stiff, difficult or prone to overfitting, in some cases, not all
+fail and to fix it \ts{10}{1}{27:38}\ts{10}{1}{27:59}. The network itself does have the capacity to represent the
+solutions, so this is not a lack of expressivity: something in the duel between the data loss and the physics loss makes
+the problem stiff, difficult or prone to overfitting, in some cases, not all
 \ts{10}{1}{27:59}\ts{10}{1}{28:20}.
+\begin{coursenote}[How the capacity is shown]
+Spoken: the authors look at the network without the physics-informed loss and find that it can represent the solutions.
+The paper shows it differently (section 5): the same architecture, with the equation still in the loss, reaches a low
+error when it is trained by curriculum.
+\end{coursenote}
+\flushside
 
 \subsection{Two remedies}
 
 It is easy to show that something does not work; the paper also proposes two concrete ways of improving the training
-\ts{10}{1}{28:20}\ts{10}{1}{28:40}.
+\ts{10}{1}{28:20}\ts{10}{1}{28:40}. According to the list of contributions shown on the slide, they reduce the error by
+up to one or two orders of magnitude and in many cases capture ``sharp'' features of the solution better.
 
 \begin{definition}[New concepts: curriculum learning, sequence-to-sequence]\label{def:curriculum}
 \emph{Curriculum learning} presents the problems to be learned from easy to hard, as a school curriculum does. A
@@ -535,6 +555,7 @@ coefficients inside the loss that are raised to their target values, not the los
         segment; its prediction at the end of the segment is the initial condition of the next one, marching in time
         \ts{10}{1}{29:02}.
 \end{enumerate}
+\flushside
 
 All the code is available in PyTorch, and much work has gone into understanding when these networks train and
 generalise and how to make them robust. A vanilla PINN designed from scratch may work, but it may also run into the
@@ -591,7 +612,8 @@ The paper relates this to the shape of the front that is reached in practice (th
 \emph{apparent} Pareto front), which
 for $\kappa=1$ is concave at $M=0.2$, mixed at $M=1$ and convex at $M=5$. A weighted sum of two losses finds the points
 where a straight line of slope $-\alpha/(1-\alpha)$ first touches the set of attainable values; on a concave stretch
-these are only its ends (\cref{fig:fronts}, our remark).
+these are only its ends (\cref{fig:fronts}, our remark; the
+paper reads the shapes off log--log plots, while the straight-line argument holds on linear axes).
 \begin{coursenote}[Authors and versions]
 The slide cites Rohrhofer, Posch, Geiger, IEEE Access 2023. The figures are those of the first arXiv version (2021);
 the published version, "Data vs. physics: the apparent Pareto front of PINNs", has a fourth author, C. Goessnitzer.
