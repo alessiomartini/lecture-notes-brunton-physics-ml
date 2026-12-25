@@ -166,7 +166,7 @@ Their jump (or skip) connections make a block behave approximately like a step o
 a choice that promotes something physical, time stepping: good for time series and dynamical systems
 \ts{2}{1}{23:22}\ts{2}{1}{23:43}\ts{2}{1}{24:04}. In formulas, a block computes
 $\vb x_{k+1}=\vb x_k+\vb f_{\boldsymbol\theta}(\vb x_k)$, to be compared with the Euler step
-$\vb x_{k+1}=\vb x_k+\Delta t\,\vb f(\vb x_k)$.
+$\vb x_{k+1}=\vb x_k+\Delta t\,\vb f(\vb x_k)$ (\cref{sec:resnet}).
 
 \paragraph{U-Nets.} Powerful for super-resolution and image segmentation, and the basis of many diffusion models.
 Their structure carries the inductive bias that the real world is multiscale in space and time, as natural images,
@@ -715,7 +715,7 @@ reasonable function $\R^n\to\R^m$ arbitrarily well. An \emph{operator} maps func
 solution (another function); \emph{operator learning} approximates such a map \ts{2}{5}{12:43}\ts{2}{5}{13:03}\ts{2}{5}{13:24}.
 \end{definition}
 
-Fourier neural operators, DeepONets and neural implicit flow belong here
+Fourier neural operators, DeepONets and neural implicit flow (\cref{sec:nif}) belong here
 \ts{2}{5}{1:43}\ts{2}{5}{2:04}. Questions for the module: how they work, how they behave in interpolation and
 extrapolation, how much data they need, how they generalise; a strong growth of these methods is expected over five
 to ten years \ts{2}{5}{13:24}\ts{2}{5}{13:45}\ts{2}{5}{14:05}.
@@ -755,7 +755,7 @@ exist, which suit which problems, and what a benchmark should look like in five 
 more will be added \ts{2}{5}{5:30}\ts{2}{5}{5:51}\ts{2}{5}{18:34}.
 
 The next chapters of these notes follow the playlist: autoencoders and coordinates (\cref{ch:autoencoders}), SINDy (\cref{ch:sindy}),
-discrepancy models (\cref{ch:discrepancy}), Hamiltonian and Lagrangian networks (\cref{ch:hamiltonian-lagrangian}), neural implicit flow, neural ODEs and ResNets (7),
+discrepancy models (\cref{ch:discrepancy}), Hamiltonian and Lagrangian networks (\cref{ch:hamiltonian-lagrangian}), neural implicit flow, neural ODEs and ResNets (\cref{ch:nif-node-resnet}),
 symbolic regression (8), operator learning (9) and PINNs (10).
 
 \begin{keyconcepts}

@@ -349,9 +349,9 @@ Most problems of interest vary in time, and then even the form of the question i
 
 \begin{enumerate}
   \item the \textbf{continuous-time} right-hand side $\dot{\vb x}=\vb f(\vb x)$, then integrate it: the
-        \emph{neural ODE} approach;
+        \emph{neural ODE} approach (\cref{sec:node});
   \item a \textbf{discrete-time} map $\vb x_{k+1}=\vb F(\vb x_k)$ that steps forward by a fixed $\Delta t$: the
-        \emph{residual network} (ResNet) lives here \ts{1}{2}{30:08}\ts{1}{2}{30:50}. The two are related but
+        \emph{residual network} (ResNet, \cref{sec:resnet}) lives here \ts{1}{2}{30:08}\ts{1}{2}{30:50}. The two are related but
         solve different problems;
   \item for a mechanical system, not the vector field but an \textbf{energy-like function}: with $F=ma$ and
         acceleration $=-\nabla V$, learn the potential $V$; or learn a Hamiltonian or a Lagrangian; in chemistry, a free

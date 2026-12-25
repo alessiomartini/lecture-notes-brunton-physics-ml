@@ -13,10 +13,11 @@
 - [x] Cap. 5: discrepancy modeling (video 15), con fotogrammi delle slide
 - [ ] Cap. 1: due coppie di commenti PDF sovrapposti (stessa posizione: "Digital twin" e "Erratum: transit of Mercury" coprono o sono coperti dalla nota History): spostare una delle due note
 - [x] Cap. 6: Hamiltonian e Lagrangian NN (video 16-17), con fotogrammi delle slide
-- [ ] Cap. 7: NIF, Neural ODE, ResNet (video 18, 19, 21)
+- [x] Cap. 7: NIF, Neural ODE, ResNet (video 18, 19, 21), con fotogrammi delle slide
 - [ ] Cap. 8: symbolic regression PySR (video 20)
 - [ ] Cap. 9: operator learning FNO e DeepONet (video 22-23)
 - [ ] Cap. 10: PINN (video 24)
+- [ ] Edizione del libro: il PDF in Dropbox si chiama "(2nd ed)" ma è la prima edizione (2019): procurare la seconda o rinominare il file; poi correggere `CLAUDE.md` e il box Sources del cap. 6 ("2nd ed.")
 - [ ] Appendice "Pseudo-exam and second reading" (esercizi lunghi) quando ce ne saranno
 - [x] Cap. 1: fotogrammi letti, formule corrette, riferimenti al libro (indice)
 - [ ] Leggere le sezioni del libro citate nel box Reading del cap. 1 per eventuali integrazioni
@@ -38,6 +39,7 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-25: cap. 7 scritto (video 18, 19, 21). Aggiunte nostre, non dei video: definizioni (rappresentazione implicita e hypernetwork, QDEIM, Fourier features e SIREN, passi di Eulero e Runge-Kutta, stride/padding/batch norm, stato aggiunto), figure, 8 esercizi, il riconoscimento dello schema di punto medio, il box sul percorso del gradiente. Dai paper (arXiv 2204.03216, 1806.07366, 1512.03385, 1906.01563): numeri di Kuramoto-Sivashinsky, turbolenza e sensori, gradiente rispetto ai parametri, degradazione, benchmark. Note a margine: nella HNN la struttura è nel campo vettoriale e non nell'integratore (RK4); ResNet non è ricorrente; CIFAR-10 non è una gara; "CVPR 2015" è CVPR 2016; "conv layers" doppi sono filtri; U-Net è precedente a ResNet. La slide sulla rappresentazione latente lineare (V7.1) non è spiegata a voce: riportata come "sulla slide".
 - 2026-12-25: sezione 4.2 (video 11) riscritta con quanto detto a voce. Aggiunte nostre, non del video: definizione di attrattore, transitorio, ciclo limite e forma normale di Hopf; esercizio 4.3(b) precisato; nota sul Rössler (a voce "circa 2^8 campioni per periodo", sulla slide la curva scende sotto un periodo solo vicino a 2^9, lettura da fotogramma 480p). La nota sui segni di KdV resta.
 - 2026-12-25: cap. 6 scritto (video 16-17). Aggiunte nostre, non dei video: definizioni (sistema hamiltoniano, integratori simplettici e variazionali, Lagrangiana), codice JAX riscritto, 8 esercizi (solo quello sul doppio pendolo HNN riprende il compito di Brunton), box "struttura per costruzione" e "quali leggi di conservazione", lettura della figura dei risultati (l'HNN non rappresenta l'attrito), origine di "simplettico" (Weyl, da Wikipedia). Dai due paper (arXiv 1906.01563, 2003.04630): loss con norme al quadrato, dettagli di training, DeLaN, particella relativistica, errore di energia 0.4% contro 8%. Errata in note a margine: denominatori di Hamilton sulla slide, segni del diagramma HNN, la loss della slide ha i segni giusti, Ruth è del 1983 (i sottotitoli hanno 1988, forse sentito male), la loss LNN va sull'accelerazione (i sottotitoli hanno "Q dot"), Lagrangiana relativistica del paper.
 - 2026-12-25: cap. 5 scritto (video 15). Aggiunte nostre, non del video: definizione di drag e numero di Reynolds, forma "residuo" del training, i 3 esercizi, l'osservazione che la forza di drag non dipende dalla massa. Dal paper de Silva et al. (arXiv 1906.07906): algoritmo di group sparsity, group LASSO, valori dei modelli trovati, drag lineare contro quadratico. Errata in nota: Tolomeo era preciso quanto Copernico, non più di Keplero; tabella delle palle: densità in kg/m^3 e Max Re circa 2.25 volte troppo grande (controllo nostro); schizzi del drag da cilindro, non sfera (attribuzione a Feynman II cap. 41 a memoria, non ricontrollata sul sito).
