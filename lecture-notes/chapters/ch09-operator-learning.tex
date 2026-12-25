@@ -1,0 +1,674 @@
+% !TEX root = ../main.tex
+\chapter{Operator learning: DeepONet and Fourier neural operators}\label{ch:operator-learning}
+\begin{paracol}{2}
+
+\begin{sources}
+\begin{tabularx}{\linewidth}{@{}V l L@{}}
+\toprule
+\textbf{Video} & \textbf{Length} & \textbf{Content}\\
+\midrule
+\seg{9}{2}{V9.2 Deep Operator Networks (DeepONet)} & 17:17 & Operators between function spaces, branch and trunk nets, forced ODEs and chaos, a reaction--diffusion example, convergence.\\
+\seg{9}{1}{V9.1 Fourier Neural Operator (FNO)} & 17:46 & Fourier layer, super-resolution, neural operators with other kernels, mesh invariance, Green's function, Laplace neural operator.\\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\textbf{Order} V9.2 comes first here: it is the introduction to the subject, and V9.1 starts from it as the previous
+lecture \ts{9}{1}{0:00}\ts{9}{2}{0:00}. The numbers follow the playlist.
+\textbf{Transcripts} \file{sources/transcripts/C09-V01.txt}, \file{C09-V02.txt} (automatic captions, local only).
+\textbf{Slides} read from video frames.
+\textbf{Papers}, used to check formulas and for the details marked ``paper'': Lu, Jin, Karniadakis, \emph{DeepONet}
+(arXiv 1910.03193); Li et al., \emph{Fourier neural operator for parametric partial differential equations}
+(arXiv 2010.08895); Kovachki et al., \emph{Neural operator} (arXiv 2108.08481); Cao, Goswami, Karniadakis,
+\emph{LNO: Laplace neural operator} (arXiv 2303.10528). The book is not used in this chapter.
+\end{sources}
+
+% ==================================================================
+\section{From functions to operators}\label{sec:operators}
+
+A standard neural network is a universal approximator of \emph{functions}: it takes a vector $x$ and returns a value.
+In ordinary and partial differential equations one usually wants something else, the map from an input function, such
+as an external forcing, to the solution function; a map between functions is an \emph{operator}, and the one that
+solves the equation is its \emph{solution operator}
+\ts{9}{2}{0:22}\ts{9}{2}{0:42}\ts{9}{2}{1:04}\ts{9}{2}{1:25}\ts{9}{2}{1:46}. DeepONet, the \emph{deep operator
+network} of Lu, Jin and Karniadakis, is presented as the first modern paper to approximate such operators with deep
+learning in a careful and systematic way; Brunton recommends reading it \ts{9}{2}{0:22}\ts{9}{2}{2:47}\ts{9}{2}{3:08}.
+
+\begin{recall}[Operator learning]
+Operator and solution operator were introduced in \cref{def:operator}, and \cref{ch:architecture} already showed the
+DeepONet slide among the architectures of the course.
+\end{recall}
+\flushside
+
+There is an older analogue of the universal approximation theorem for operators: a certain class of networks can
+approximate operators arbitrarily well. DeepONet is a modern version of that idea
+\ts{9}{2}{1:46}\ts{9}{2}{2:07}\ts{9}{2}{2:27}.
+
+\begin{theorem}[Universal approximation of operators, Chen \& Chen 1995; stated as in the DeepONet paper]\label{thm:chen}
+Let $\sigma$ be continuous and not a polynomial, $K_1$ a compact set in a Banach space, $K_2\subset\R^d$ compact,
+$V$ a compact set of continuous functions on $K_1$, and $G$ a continuous (possibly nonlinear) operator from $V$ into
+the continuous functions on $K_2$. Then for every $\varepsilon>0$ there are sizes $n,p,m$, sensor points
+$x_1,\dots,x_m\in K_1$ and constants such that, for all $u\in V$ and $y\in K_2$,
+\begin{equation*}
+  \Bigl|\,G(u)(y)-\sum_{k=1}^{p}
+  \underbrace{\sum_{i=1}^{n}c_i^k\,\sigma\Bigl(\sum_{j=1}^{m}\xi^k_{ij}\,u(x_j)+\theta^k_i\Bigr)}_{\text{branch}}\,
+  \underbrace{\sigma\bigl(w_k\cdot y+\zeta_k\bigr)}_{\text{trunk}}\Bigr|<\varepsilon .
+\end{equation*}
+\end{theorem}
+
+The two underbraces already contain the architecture. The theorem says that a good network \emph{exists}; it says
+nothing about how hard it is to train or how well it generalises (paper).
+
+% ==================================================================
+\section{DeepONet: a branch net and a trunk net}\label{sec:deeponet}
+
+The lecture goes through the architecture: why it has a branch net and a trunk net, and what the input functions and
+the output locations are \ts{9}{2}{2:27}\ts{9}{2}{2:47}. DeepONet is one of several approaches to solution operators; the Fourier
+neural operators of \cref{sec:fno} are another \ts{9}{2}{2:47}.
+
+\subsection{The setting}
+
+Take a system of differential equations with an input: a control or actuation, or an external disturbance. The
+solution depends on it. One measures the input function at some \emph{fixed} points in time or space and wants the
+solution on a temporal or spatial grid of one's choice
+\ts{9}{2}{3:08}\ts{9}{2}{3:28}\ts{9}{2}{3:49}.
+
+The straw man is one large fully connected network that takes the sampled input function together with the output
+location and returns the solution there \ts{9}{2}{3:49}\ts{9}{2}{4:10}. DeepONet instead uses two networks
+\ts{9}{2}{4:10}\ts{9}{2}{4:31}.
+
+\begin{definition}[New concepts: sensors, branch net, trunk net]\label{def:deeponet}
+The \emph{sensors} $x_1,\dots,x_m$ are the fixed points at which the input function $u$ is read. The \emph{branch net}
+takes $\bigl(u(x_1),\dots,u(x_m)\bigr)$ and returns features $b_1,\dots,b_p$ of the input. The \emph{trunk net} takes
+the output location $y$ and returns features $t_1(y),\dots,t_p(y)$. Their combination is the output,
+\begin{equation}\label{eq:deeponet}
+  G(u)(y)\approx\sum_{k=1}^{p}b_k\bigl(u(x_1),\dots,u(x_m)\bigr)\,t_k(y)+b_0
+\end{equation}
+(paper; $b_0$ is a bias). The names suggest a tree, as in the first of the two versions of the paper, the \emph{stacked}
+DeepONet: one trunk net and $p$ branch nets side by side, one for each $b_k$; the \emph{unstacked} version merges them
+into the single branch net used here.
+\end{definition}
+
+The branch net encodes the features of the forcing, the trunk net those of the solution at the requested locations
+\ts{9}{2}{4:31}\ts{9}{2}{4:51}. On the slide the two outputs meet in a node $\otimes$ (\cref{fig:deeponet}); in the
+paper this is the inner product of \cref{eq:deeponet}, one number per location $y$. The paper compares the split
+carefully with the single large network: it is more accurate, trains better and generalises better
+\ts{9}{2}{5:12}\ts{9}{2}{5:33}.
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, font=\footnotesize,
+    net/.style={draw=defcol, very thick, fill=defcol!12, minimum width=2.1cm, minimum height=1.3cm, align=center},
+    trk/.style={net, draw=fincol, fill=fincol!14},
+    io/.style={align=center}]
+  \node[io] (u) at (0,1.2) {input function\\at fixed sensors\\$u(x_1),\dots,u(x_m)$};
+  \node[io] (y) at (0,-1.2) {desired output\\location $y$};
+  \node[net] (b) at (3.6,1.2) {branch net};
+  \node[trk] (t) at (3.6,-1.2) {trunk net};
+  \node[draw, circle, thick, inner sep=1.5pt] (x) at (7.3,0) {$\times$};
+  \node[io, right=8mm of x] (o) {output field\\$G(u)(y)$};
+  \draw[->, thick] (u) -- (b);
+  \draw[->, thick] (y) -- (t);
+  \draw[->, thick] (b.east) -- node[above, sloped] {$b_1,\dots,b_p$} (x);
+  \draw[->, thick] (t.east) -- node[below, sloped] {$t_1,\dots,t_p$} (x);
+  \draw[->, thick] (x) -- (o);
+\end{tikzpicture}
+\caption{DeepONet, redrawn from the slide. The $\times$ is the inner product $\sum_kb_kt_k$.}\label{fig:deeponet}
+\end{nfigure}
+
+\begin{coursenote}[Venue printed on the slides]
+The DeepONet slides read "Lu Lu, Jin, Karniadakis, JCP 378, 2023". Volume 378 of J. Comput. Phys. (2019) is the PINN
+paper of Raissi, Perdikaris and Karniadakis. DeepONet appeared as arXiv 1910.03193 (2019) and in Nature Machine
+Intelligence 3 (2021) 218, there also with G. Pang and Z. Zhang (reference list of the LNO paper).
+\end{coursenote}
+
+\begin{exercise}[An operator that is exactly a DeepONet]\label{ex:antiderivative}
+Let $G(u)(y)=\int_0^yu(\tau)\dd\tau$ on $[0,1]$ and replace $u$ by its piecewise linear interpolation through $m$
+sensors. Write the result in the form of \cref{eq:deeponet}. What are $p$, $b_k$ and $t_k$? Is the branch net
+linear or nonlinear, and why can it not stay so for a nonlinear $G$?
+\end{exercise}
+
+\subsection{The solution operator of an ODE}\label{sec:ode-operator}
+
+Ordinary differential equations are easier to picture than partial ones. Take a mechanical system one wants to
+control, the suspension of a car, a pendulum, with state $x$ obeying the rules of its physics (for instance
+$F=ma$), and an input $u(t)$, a control knob or a forcing
+\ts{9}{2}{5:53}\ts{9}{2}{6:15}\ts{9}{2}{6:35}:
+\begin{equation}\label{eq:forced-ode}
+  \frac{d}{dt}x(t)=f\bigl(x(t),u(t),t\bigr).
+\end{equation}
+Given $u$, one wants $x(t)$ for later times. In the language of DeepONet there is an operator $G$ that takes the
+function $u$ and returns the function $x$ \ts{9}{2}{6:56}\ts{9}{2}{7:17}; the slide writes it with the flow integral,
+\begin{equation}\label{eq:ode-operator}
+  (Gu)(t)=x(t\,|\,u)=x(0)+\int_0^tf\bigl((Gu)(\tau),u(\tau),\tau\bigr)\dd\tau .
+\end{equation}
+Note that $Gu$ appears on both sides: \cref{eq:ode-operator} defines the operator implicitly, it is not a formula to
+evaluate (compare the flow integral of \cref{eq:flow-integral}) \ts{9}{2}{7:17}.
+
+\paragraph{Chaos.} This flow map becomes arbitrarily sensitive when the dynamics are chaotic: perturb the input by a
+small $\varepsilon$ and $G$ may diverge at later times. It will be very hard to apply DeepONet, FNO and the other
+operator methods to chaotic systems, which ``probably'' will not work well; the advice is to code it and try one
+chaotic and one non-chaotic system \ts{9}{2}{7:38}\ts{9}{2}{8:00}\ts{9}{2}{8:21}.
+
+\subsection{Training and generalisation}
+
+The map $G$ is learned from data: many high-fidelity simulations for different inputs, or measurements from an
+experiment. Each input function is described by its values at a few fixed sensors (for a forcing in time, a few
+instants), and the outputs are requested at chosen future times
+\ts{9}{2}{8:41}\ts{9}{2}{9:01}\ts{9}{2}{9:22}. Branch and trunk learn latent features of the inputs that matter for
+this equation and of the outputs it is likely to produce, recombined into the solution at all the requested
+locations \ts{9}{2}{9:22}\ts{9}{2}{9:43}.
+
+One training example is a triplet $\bigl(u,y,G(u)(y)\bigr)$, and the same $u$ can appear with many locations $y$.
+The sensors must be the same for all inputs, but need not form a lattice; the locations $y$ are free (paper).
+
+Once trained, the network accepts a forcing it has never seen and predicts the solution: that is what
+\emph{generalisation} means here \ts{9}{2}{10:04}\ts{9}{2}{10:25}. At least for simple ODEs and PDEs, the split
+architecture converges better, has smaller error and generalises better than the large fully connected network fed
+with the same data, which is more prone to overfitting and harder to train
+\ts{9}{2}{10:25}\ts{9}{2}{10:45}\ts{9}{2}{11:06}.
+
+\begin{intuition}[Why split the inputs]
+The two inputs play different roles: $u$ says \emph{which problem} is being solved, $y$ says \emph{where} to look at
+its solution. \Cref{eq:deeponet} is a separation of variables with learned functions: a basis $t_k(y)$ shared by all
+problems, and coefficients $b_k$ that depend on the problem. It is the structure of a POD expansion
+(\cref{def:pod}), with the dependence on the input learned as well (our reading).
+\end{intuition}
+
+\subsection{Partial differential equations}\label{sec:deeponet-pde}
+
+The same works for PDEs, where the input may be a function of space that forces the equation, and one learns the
+operator from that forcing to the solution in space and time \ts{9}{2}{11:06}\ts{9}{2}{11:27}\ts{9}{2}{11:48}.
+The original paper used relatively simple equations, linear or weakly nonlinear and, as far as Brunton remembers,
+none chaotic: among them a pendulum and a reaction--diffusion equation without chaotic mixing
+\ts{9}{2}{11:48}\ts{9}{2}{12:09}.
+
+Solution operators of chaotic systems, he says, are irrepresentably complex, as Poincar\'e showed about a century
+ago, and universal approximation runs into the same limit; DeepONet works well for systems that are not chaotic
+\ts{9}{2}{12:09}\ts{9}{2}{12:30}.
+\begin{coursenote}[Irrepresentable?]
+Our remark, not in the video; the attribution to Poincare is not checked. The theorem for operators (continuous
+operator, compact set of inputs, bounded time) does not exclude a chaotic system. The practical problem is that the
+errors, and the data and network needed, grow quickly with the prediction time. Already for the forced pendulum the
+paper finds a mean squared error growing like 8 to the power of the final time T.
+\end{coursenote}
+
+\Needspace{8\baselineskip}
+One starts with simple examples, and the paper demonstrates generalisation on them carefully
+\ts{9}{2}{12:30}\ts{9}{2}{12:50}. The one on the slide is a one-dimensional PDE forced in space,
+\begin{equation}\label{eq:reaction-diffusion}
+  \pdv{t}{q}(x,t)=D\,\frac{\partial^2q}{\partial x^2}+k\,q^2+u(x),
+\end{equation}
+with random forcing functions $u$ \ts{9}{2}{12:50}\ts{9}{2}{13:11}. The paper takes $x,t\in[0,1]$, zero initial and
+boundary conditions, $D=k=0.01$, and reads each $u$ at 100 sensors. A ground-truth solution is computed for each $u$
+and sampled at $P$ random points $(x,t)$ (the white dots of the slide); these triplets train the two networks. For a
+new forcing $u(x)$ the solution then comes out without running the expensive simulation
+\ts{9}{2}{13:11}\ts{9}{2}{13:32}\ts{9}{2}{13:53}{} (\cref{fig:rd-data}).
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}
+  \begin{axis}[name=u, width=5.6cm, height=4.6cm, xlabel={$x$}, ylabel={$u(x)$}, title={a random forcing},
+      xmin=0, xmax=1, ytick=\empty, font=\footnotesize]
+    \addplot[defcol, thick, domain=0:1, samples=26, mark=*, mark size=1.1pt]
+      {0.6*sin(deg(9*x-1.4))+1.4*x^2};
+  \end{axis}
+  \begin{axis}[at={($(u.east)+(2cm,0)$)}, anchor=west, width=4.6cm, height=4.6cm, xlabel={$x$}, ylabel={$t$},
+      title={$P$ points per forcing}, xmin=0, xmax=1, ymin=0, ymax=1, font=\footnotesize]
+    \addplot[only marks, mark=*, mark size=1.5pt, fincol] coordinates {(0.04,0.78) (0.12,0.80) (0.06,0.52)
+      (0.20,0.23) (0.11,0.05) (0.52,0.55) (0.60,0.96) (0.82,0.40) (0.88,0.58) (0.33,0.66)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Training data for one input, schematic after the slide: the forcing read at the sensors, and the solution
+kept at random points of the space--time square.}\label{fig:rd-data}
+\end{nfigure}
+
+\subsection{Convergence and amount of data}
+
+The lecture points to a convergence of the test error that Brunton calls ``strong'' or exponential, and which he reads
+as a straight line in a log--log plot of error against amount of training data; he calls it one of the powerful
+features of DeepONet \ts{9}{2}{14:14}\ts{9}{2}{14:36}. The two plots of the slide show training and test mean
+squared error of the reaction--diffusion example, against $P$ with 100 inputs $u$ and against the number of inputs with
+$P=100$: the test error falls and then flattens near $10^{-5}$, where it meets the training error.
+\begin{coursenote}[Power law and exponential]
+A straight line in a log-log plot is a power law, error proportional to N to the power -a; an exponential is a
+straight line in a semi-log plot. The paper reports polynomial rates over most of the range in this example, and
+exponential convergence only at the beginning, for small data sets.
+\end{coursenote}
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}
+  \begin{loglogaxis}[name=a, width=6.6cm, height=4.8cm, xlabel={$N$}, ylabel={error}, title={log--log axes},
+      domain=10:1000, samples=60, font=\footnotesize, ymin=1e-5, ymax=1, legend pos=south west,
+      legend style={font=\scriptsize}]
+    \addplot[defcol, very thick] {20*x^(-2)};
+    \addplot[fincol, very thick, dashed] {0.5*exp(-x/100)};
+    \legend{$\propto N^{-2}$, $\propto e^{-N/100}$}
+  \end{loglogaxis}
+  \begin{semilogyaxis}[at={($(a.east)+(1.6cm,0)$)}, anchor=west, width=6.6cm, height=4.8cm, xlabel={$N$},
+      title={semi-log axes}, domain=10:1000, samples=60, font=\footnotesize, ymin=1e-5, ymax=1]
+    \addplot[defcol, very thick] {20*x^(-2)};
+    \addplot[fincol, very thick, dashed] {0.5*exp(-x/100)};
+  \end{semilogyaxis}
+\end{tikzpicture}
+\caption{A power law and an exponential on the two kinds of axes (our figure, arbitrary constants).}
+\label{fig:power-exp}
+\end{nfigure}
+
+\begin{exercise}[Which law?]\label{ex:power-exp}
+Made-up test errors at $N=100,200,400,800$ are (a) $4\cdot10^{-3}$, $1\cdot10^{-3}$, $2.5\cdot10^{-4}$,
+$6.25\cdot10^{-5}$; (b) $4\cdot10^{-3}$, $2\cdot10^{-3}$, $5\cdot10^{-4}$, $3.125\cdot10^{-5}$. Which is a power law,
+which an exponential, and with what exponent or decay constant? On which axes is each one straight?
+\end{exercise}
+
+The paper also studies carefully how much data is needed, comparing with the fully connected network over several
+ODEs and PDEs \ts{9}{2}{14:36}\ts{9}{2}{14:56}.
+
+\subsection{What to try next}
+
+Again, this was done for simple equations. Download the code, reproduce the results, then add harder features and see
+where it breaks; for instance the Lorenz system (\cref{eq:lorenz}), where Brunton expects much more difficulty,
+because its solution operator is irrepresentably complex \ts{9}{2}{14:56}\ts{9}{2}{15:18}. Operators are a much more
+natural language than functions for ODEs and PDEs, and for him this change of point of view, from function
+approximator to operator approximator, is one of the main contributions of the paper, one the community is still
+building on \ts{9}{2}{15:18}\ts{9}{2}{15:38}\ts{9}{2}{15:58}. It works well for simple equations; whether it works
+for one's own has to be tried, against the fully connected baseline and with different representations of the data
+\ts{9}{2}{15:58}\ts{9}{2}{16:19}.
+
+Open questions he leaves \ts{9}{2}{16:19}\ts{9}{2}{16:39}\ts{9}{2}{17:00}:
+\begin{enumerate}
+  \item how to build in conservation of energy or mass;
+  \item how to use a known symmetry of the operator, through a loss term or through the architecture;
+  \item whether a DeepONet can be combined with a physics informed neural network;
+  \item for which problems these methods work, for which they do not, and how to extend them.
+\end{enumerate}
+
+% ==================================================================
+\section{Fourier neural operator}\label{sec:fno}
+
+\subsection{Operators as image-to-image maps}
+
+A function goes from vectors to vectors; an operator, such as the solution of a differential equation, maps an
+initial condition or a forcing to a solution. For a physicist it is natural to see a neural network as an operator
+approximator, an idea that has been growing in the community \ts{9}{1}{0:21}\ts{9}{1}{0:42}. The Fourier neural
+operator (FNO) is one of the leading approaches. It is a special case of a neural operator, by Zongyi Li,
+Kovachki, Anandkumar, Stuart and coauthors; there are many variants, and the lecture stays at a high level, with
+codes and tutorials in the video description to be tried by hand
+\ts{9}{1}{0:42}\ts{9}{1}{1:03}\ts{9}{1}{1:24}\ts{9}{1}{1:45}.
+
+The slide quotes Li's point of view: operator learning can be treated as an image-to-image problem, and the Fourier
+layer replaces the convolutional layer. The solution of a two-dimensional flow does look like an image, and mapping
+an initial condition to a final one is mapping an image to an image
+\ts{9}{1}{1:45}\ts{9}{1}{2:05}\ts{9}{1}{2:26}. For images, convolutional layers extract features; computational
+physics, for half a century, has largely used Fourier spectral methods: transform in space, solve in Fourier space,
+transform back. The Fourier domain is a good coordinate system for physics, so work there
+\ts{9}{1}{2:26}\ts{9}{1}{2:47}\ts{9}{1}{3:08}\ts{9}{1}{3:29}.
+
+An aside: one often justifies networks by their universal approximation property, but, as Nathan Kutz remarked to
+Brunton, the Fourier transform is the original universal function approximator, and there are many others, so the
+property may not be that special \ts{9}{1}{3:29}\ts{9}{1}{3:49}\ts{9}{1}{4:10}\ts{9}{1}{4:31}.
+
+\subsection{The architecture and the Fourier layer}\label{sec:fourier-layer}
+
+The slide shows the network (\cref{fig:fno}): a map $P$ takes the input function $a(x)$ to a representation $v(x)$, a
+stack of Fourier layers transforms it, and a map $Q$ returns the output $u(x)$. Inside a layer, $v$ goes along two
+paths, one through Fourier space and one direct through $W$, that are added and passed through an activation
+$\sigma$.
+
+\begin{definition}[New concepts: lifting, projection, Fourier layer]\label{def:fourier-layer}
+The \emph{lifting} $P$ acts pointwise, $v_0(x)=P(a(x))$, and raises the number of channels to $d_v$; the
+\emph{projection} $Q$, also pointwise, brings it back, $u(x)=Q(v_T(x))$. A \emph{Fourier layer} is
+\begin{equation}\label{eq:fourier-layer}
+  v_{t+1}(x)=\sigma\Bigl(W v_t(x)+\mathcal F^{-1}\bigl(R\cdot\mathcal F v_t\bigr)(x)\Bigr),
+\end{equation}
+where $\mathcal F$ is the Fourier transform, $R(k)\in\C^{d_v\times d_v}$ are learned weights acting on the lowest modes
+(the higher ones are discarded), and $W$ is a learned $d_v\times d_v$ matrix applied at each point (paper).
+\end{definition}
+
+\Needspace{16\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, font=\footnotesize,
+    c/.style={circle, draw=defcol, thick, fill=defcol!12, minimum size=8mm, inner sep=0pt},
+    d/.style={circle, draw=fincol, thick, fill=fincol!14, minimum size=8mm, inner sep=0pt},
+    l/.style={draw=intucol, thick, fill=intucol!12, minimum height=7mm, inner sep=3pt}]
+  \node[d] (a) at (0,0) {$a(x)$}; \node[c] (P) at (1.3,0) {$P$};
+  \node[l] (l1) at (3.2,0) {Fourier layer 1}; \node[l] (l2) at (6,0) {Fourier layer 2};
+  \node (dots) at (7.8,0) {$\cdots$};
+  \node[l] (lT) at (9.6,0) {Fourier layer $T$};
+  \node[c] (Q) at (11.6,0) {$Q$}; \node[d] (u) at (12.9,0) {$u(x)$};
+  \foreach \s/\e in {a/P, P/l1, l1/l2, l2/dots, dots/lT, lT/Q, Q/u} \draw[->] (\s) -- (\e);
+  % one layer
+  \draw[dashed, srccol] (l2.south west) -- (1,-1.3);
+  \draw[dashed, srccol] (l2.south east) -- (12,-1.3);
+  \draw[srccol] (1,-1.3) rectangle (12,-4.4);
+  \node[d] (v) at (1.8,-2.8) {$v(x)$};
+  \node[c] (F) at (3.7,-2) {$\mathcal F$}; \node[c] (R) at (5.8,-2) {$R$}; \node[c] (Fi) at (7.9,-2) {$\mathcal F^{-1}$};
+  \node[c] (W) at (5.8,-3.6) {$W$};
+  \node[c] (plus) at (9.5,-2.8) {$+$}; \node[c] (s) at (10.9,-2.8) {$\sigma$};
+  \draw[->] (v) -- (F); \draw[->] (F) -- (R); \draw[->] (R) -- (Fi); \draw[->] (Fi) -- (plus);
+  \draw[->] (v) to[out=-20, in=180] (W);
+  \draw[->] (W) to[out=0, in=200] (plus);
+  \draw[->] (plus) -- (s);
+\end{tikzpicture}
+\caption{The Fourier neural operator and one Fourier layer, redrawn from the slide (Li et al.).}\label{fig:fno}
+\end{nfigure}
+
+The direct path looks like the jump connections of a ResNet (\cref{sec:resnet}), but $W$ is a learned pointwise linear
+map, not the identity.
+
+\begin{exercise}[The convolution theorem at work]\label{ex:convolution}
+Let $\kappa$ and $v$ be periodic on $[0,1]$ and $g(x)=\int_0^1\kappa(x-y)\,v(y)\dd y$. Show that the Fourier
+coefficients satisfy $\hat g_k=\hat\kappa_k\hat v_k$. Which object of \cref{eq:fourier-layer} is $\hat\kappa_k$? What
+condition must $R(-k)$ satisfy if $\kappa$ is real?
+\end{exercise}
+
+\begin{exercise}[Where high frequencies come from]\label{ex:high-modes}
+Take $d_v=1$, a layer that keeps only $|k|\le1$, and $v(x)=\cos 2\pi x$. Can the linear part create the mode $k=2$?
+What happens after $\sigma(z)=z^2$? Then count the real parameters of $R$ and $W$ in one dimension with $d_v=32$ and
+12 retained modes.
+\end{exercise}
+
+\subsection{Zero-shot super-resolution}\label{sec:super-resolution}
+
+What made the paper famous is the claim of \emph{zero-shot super-resolution}: train on a Navier--Stokes solver at low
+resolution and then refine the mesh. Because an operator between functions is learned, one can change the resolution
+at which the functions are specified \ts{9}{1}{4:31}\ts{9}{1}{4:53}\ts{9}{1}{5:15}.
+
+\begin{definition}[New concepts: zero-shot super-resolution]\label{def:zero-shot}
+Evaluating a model at a resolution finer than that of its training data, without having seen any data at that
+resolution: ``zero-shot'' means with zero examples of the new task.
+\end{definition}
+
+The demonstration goes from a $64\times64$ grid in space to $256\times256$, and from 20 snapshots in time to 80
+\ts{9}{1}{5:15}\ts{9}{1}{5:35}. The slide shows the vorticity of the initial condition and, at $t=15,20,25,30$, the
+ground truth above and the prediction below, for viscosity $\nu=10^{-4}$, trained on $64\times64\times20$ data and
+evaluated at $256\times256\times80$.
+
+Is it too good to be true? There is no free lunch (one of his favourite theorems), so ask when the upscaling
+will work. His guess: $64\times64\times20$ was fine enough to contain the essential physics; with data so coarse that
+the physics is botched it would probably fail \ts{9}{1}{5:35}\ts{9}{1}{5:56}\ts{9}{1}{6:16}. (The paper says that
+these data were generated on a $256\times256$ grid and then downsampled.)
+
+He would like to code it and find the limits of downsampling in space and time, and asks the viewer to do the same:
+how could the method be broken, on which data sets does it fail, how far can it be pushed, what could be added to
+make the leaps larger, and where is the code? No lecture replaces running it on one's own problem
+\ts{9}{1}{6:16}\ts{9}{1}{6:36}\ts{9}{1}{6:57}. The major claim is that FNOs are essentially mesh-free
+representations of the physics, hence super-resolution; with limits, but the demonstrations are interesting
+\ts{9}{1}{7:18}.
+
+\subsection{Neural operators: the kernel is a choice}\label{sec:neural-operator}
+
+The FNO is one case of the \emph{neural operator} of a more general paper (Kovachki, Li et al., \emph{JMLR} 23, 2022):
+a deep stack of layers, somewhat like a ResNet with jump connections around the main block
+\ts{9}{1}{7:18}\ts{9}{1}{7:38}\ts{9}{1}{7:59}.
+
+\begin{definition}[New concepts: neural operator, kernel integral]\label{def:neural-operator}
+A \emph{neural operator} is $Q\circ(\text{layers})\circ P$, with layers
+\begin{equation}\label{eq:neural-operator}
+  v_{t+1}(x)=\sigma\Bigl(W v_t(x)+\int\kappa(x,y)\,v_t(y)\dd\mu(y)+b(x)\Bigr).
+\end{equation}
+The \emph{kernel} $\kappa(x,y)$, a learned matrix-valued function, says how much the value at $y$ contributes at $x$;
+$\mu$ is a weighting (a measure) on the domain and $b$ a bias. ``Kernel'' is the name of the function under an
+integral sign that defines a linear operator, as in the theory of integral equations.
+\end{definition}
+
+The blue box of the slide is where the user, and perhaps the physics, comes in: Brunton reads the integral as a
+convolution with a kernel and a weighting $\mu$ (strictly it is a convolution only if $\kappa$ depends on $x-y$), and
+choosing $\kappa$ customises the operator. With ``Steve's kernel'' one gets
+Steve's neural operator \ts{9}{1}{7:59}\ts{9}{1}{8:20}\ts{9}{1}{8:41}. The authors give several variants
+(\cref{tab:kernels}): a graph neural operator, where the integral is an average over a graph, and the Fourier neural
+operator, where one Fourier transforms \ts{9}{1}{8:41}\ts{9}{1}{9:02}.
+\begin{coursenote}[What the L stands for]
+Brunton says he does not remember what L means in "LNO". In the paper of Kovachki et al. it is the Low-rank neural
+operator. The LNO of Cao et al., later in this chapter, is a different thing: the Laplace neural operator.
+\end{coursenote}
+
+\Needspace{12\baselineskip}
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}\footnotesize
+\begin{tabularx}{\linewidth}{@{}l l L@{}}
+\toprule
+\textbf{Layer} & \textbf{Kernel term (plus $b(x)$)} & \textbf{Idea}\\
+\midrule
+GNO (graph) & $\displaystyle\frac{1}{|B(x,r)|}\sum_{y_i\in B(x,r)}\kappa(x,y_i)\,v(y_i)$ & average over the neighbours in a ball of radius $r$\\
+LNO (low-rank) & $\displaystyle\sum_{j=1}^{r}\langle\psi^{(j)},v\rangle\,\varphi^{(j)}(x)$ & kernel of finite rank, $\kappa(x,y)=\sum_j\varphi^{(j)}(x)\psi^{(j)}(y)$\\
+FNO (Fourier) & $\displaystyle\mathcal F^{-1}\bigl(R\cdot\mathcal Fv\bigr)(x)$ & convolution kernel $\kappa(x-y)$, learned in Fourier space\\
+\bottomrule
+\end{tabularx}
+\caption{The instances of the neural operator layer on the slide (formulas as on the slide, the last column
+ours).}\label{tab:kernels}
+\end{center}
+
+This abstraction is what Brunton likes: with a kernel suited to one's physics one can design one's own layers. Fourier
+has very good properties for many PDEs, so it is a very reasonable choice for Navier--Stokes, which one would probably
+solve with a spectral method anyway \ts{9}{1}{9:02}\ts{9}{1}{9:23}\ts{9}{1}{9:43}. He describes the Fourier kernel as
+``just sines and cosines''.
+\begin{coursenote}[Sines and cosines]
+More precisely: the sines and cosines are the basis, the kernel is not fixed. It is a learned function of x-y (the
+translation invariance is what turns the integral into a convolution), and its Fourier coefficients on the retained
+modes are the weights R.
+\end{coursenote}
+
+\begin{exercise}[Two separations of variables]\label{ex:low-rank}
+Write the output of the low-rank layer of \cref{tab:kernels} as a sum of functions of $x$ with coefficients that depend
+on $v$. Compare with \cref{eq:deeponet}: what plays the role of branch and trunk? What limits the output of one such
+linear layer, and what in the whole network lifts this limit?
+\end{exercise}
+
+\subsection{Periodic boundaries and complex geometry}\label{sec:periodic}
+
+Solving Navier--Stokes with a spectral method assumes periodic boundary conditions, so it is no surprise that the
+example is a simple flow in a periodic box, which is how one would solve it by Fourier transforms in Python or Matlab
+\ts{9}{1}{9:43}\ts{9}{1}{10:04}. Would it work for the flow over a wind turbine or compressor blade, or a Boeing 747
+wing or tail? That is much less obvious: one has to ask whether Fourier is the right approximation for the flow or the
+physics at hand \ts{9}{1}{10:04}\ts{9}{1}{10:24}.
+\begin{coursenote}[Does FNO need periodicity?]
+The FNO paper states that it does not: the path through W keeps track of non-periodic boundaries, and its
+Darcy flow example has Dirichlet conditions. The FFT does require a uniform grid, however, so a complex geometry is
+still a real obstacle.
+\end{coursenote}
+
+Still, adding kernels to these layers is a methodical, mathematical approach. A figure of the neural operator paper
+shows precisely such a geometry, a wing-like profile with a flow around it and what looks to Brunton like a shock (the
+figure has no legend). He guesses that this is not an FNO, since the problem is not periodic, but a neural operator
+with a kernel suited to the physics and to the mesh
+\ts{9}{1}{10:24}\ts{9}{1}{10:45}\ts{9}{1}{11:06}\ts{9}{1}{11:26}.
+
+\subsection{Discretisation invariance}\label{sec:discretisation}
+
+The paper insists from the first page on one claim: neural operators, FNOs included, are mesh independent. They do
+not care on which mesh the training data live, because they learn a map from functions to functions, here the way
+Fourier coefficients map into each other; once learned, one can swap in a finer mesh
+\ts{9}{1}{11:26}\ts{9}{1}{11:47}\ts{9}{1}{12:07}.
+
+\begin{definition}[New concepts: discretisation invariance]\label{def:discretisation}
+A model for operators is \emph{discretisation invariant} if one and the same set of parameters can be used on any
+discretisation of the functions, and its predictions converge as the mesh is refined (the caption of Figure~1 of the
+neural operator paper; its Definition~4 makes this precise).
+\end{definition}
+
+In the figure, a relatively jagged coarse mesh is refined until the shock is captured reasonably well
+\ts{9}{1}{12:07}\ts{9}{1}{12:28}. The paper compares neural operators with the three closest relatives, plain neural
+networks, DeepONets and classical function approximation by interpolation (the spline fitting of applied mathematics
+thirty years ago); discretisation invariance is what the importance of the method rests on, and one can dig into
+whether one agrees with the claims \ts{9}{1}{12:28}\ts{9}{1}{12:49}\ts{9}{1}{13:09}{} (\cref{tab:comparison}).
+
+\Needspace{14\baselineskip}
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Property} & \textbf{NNs} & \textbf{DeepONets} & \textbf{Interpolation} & \textbf{Neural operators}\\
+\midrule
+Discretisation invariance & $\times$ & $\times$ & $\checkmark$ & $\checkmark$\\
+Is the output a function? & $\times$ & $\checkmark$ & $\checkmark$ & $\checkmark$\\
+Can query the output at any point? & $\times$ & $\checkmark$ & $\checkmark$ & $\checkmark$\\
+Can take the input at any point? & $\times$ & $\times$ & $\checkmark$ & $\checkmark$\\
+Universal approximation (of operators) & $\times$ & $\checkmark$ & $\times$ & $\checkmark$\\
+\bottomrule
+\end{tabular}
+\caption{Table~1 of the neural operator paper, as shown on the slide. The last row is about approximating
+\emph{operators}: ordinary networks are universal approximators of functions.}\label{tab:comparison}
+\end{center}
+
+The two crosses of DeepONet come from the sensors of \cref{def:deeponet}: the input must be read where the network was
+trained to read it, while the output location is free. The table is the authors' own assessment of their method.
+
+It comes back to the picture: one obtains a continuous Fourier representation. The Fourier coefficients can be
+approximated from data on a coarse mesh, but what is learned are continuous functions, the kernels, which can then be
+sampled on any mesh. A nice idea, to be coded and checked on one's own problem
+\ts{9}{1}{13:09}\ts{9}{1}{13:30}.
+
+\subsection{Learning a Green's function}\label{sec:fno-green}
+
+\begin{recall}[Green's functions]
+The function $G(x,\xi)$ that solves a linear boundary value problem by superposition,
+$v(x)=\int G(x,\xi)f(\xi)\dd\xi$ (\cref{sec:pde-koopman}). It is exactly a kernel integral as in
+\cref{eq:neural-operator}.
+\end{recall}
+\flushside
+
+Another figure of the neural operator paper compares the learned kernel (left) with the analytic Green's function
+(right) of a one-dimensional Poisson equation; according to the caption it is a proof of concept with a graph kernel
+network and the Nystr\"om approximation, which replaces the integral by a sum over sampled points
+\ts{9}{1}{13:30}\ts{9}{1}{13:51}. Qualitatively they are very good, same shape and same trends; quantitatively they
+are not that close, and Brunton would not design a system with such differences: solutions built with the learned
+kernel would be less accurate than with the classical analytic one
+\ts{9}{1}{13:51}\ts{9}{1}{14:12}\ts{9}{1}{14:33}.
+
+The paper is recent and much can surely be added to make neural operators more physical and more accurate. In a
+course on physics informed learning the question is how to bake the physics in: how knowledge of a symmetry, or of the
+governing PDE, would improve the quantitative agreement
+\ts{9}{1}{14:33}\ts{9}{1}{14:53}. In summary, an FNO is a neural operator whose kernel lives in Fourier space, good
+for physics with periodic boundary conditions such as Navier--Stokes in a periodic box
+\ts{9}{1}{15:15}\ts{9}{1}{15:35}.
+
+% ==================================================================
+\section{Laplace neural operator}\label{sec:laplace}
+
+A nice extension is due to Cao, Goswami and Karniadakis (arXiv 2303.10528; the slide prints the year as 20213, a typo
+for 2023). The Fourier transform, with pure oscillations, generalises to the Laplace transform, which also allows
+oscillations that grow or decay exponentially \ts{9}{1}{15:35}\ts{9}{1}{15:56}.
+
+\begin{definition}[New concepts: Laplace transform, poles and residues]\label{def:laplace}
+The \emph{Laplace transform} of a signal on $t\ge0$ is $V(s)=\int_0^\infty v(t)\,e^{-st}\dd t$, with complex
+$s=\sigma+i\omega$. A \emph{pole} $\mu$ is a point where a transform diverges; for a simple pole the coefficient
+$\beta$ of $1/(s-\mu)$ is its \emph{residue} (what is left in a contour integral around it). A term $\beta/(s-\mu)$
+corresponds to $\beta\,e^{\mu t}$ in time.
+\end{definition}
+
+The position of a pole in the complex plane fixes the behaviour (\cref{fig:poles}): on the imaginary axis, sines and
+cosines; with a negative real part, decaying ones; with a positive real part, growing ones. Brunton describes these poles as a
+kind of eigenvalues. A simple and clever
+generalisation, useful for a broader class of solution operators, those with exponential growth or decay
+\ts{9}{1}{16:17}\ts{9}{1}{16:37}\ts{9}{1}{16:57}.
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, font=\footnotesize, scale=1]
+  \draw[->] (-5,0) -- (5,0) node[right] {$\operatorname{Re}s$};
+  \draw[->] (0,-1.9) -- (0,2.1) node[above] {$\operatorname{Im}s$};
+  \foreach \x/\y in {-2.6/1.1, 0/1.1, 2.6/1.1} \node[thmcol, font=\large] at (\x,\y) {$\boldsymbol\times$};
+  \begin{scope}[shift={(-3.7,-1)}]
+    \draw[defcol, thick, domain=0:2.2, samples=80] plot (\x, {0.7*exp(-1.3*\x)*cos(deg(9*\x))});
+  \end{scope}
+  \begin{scope}[shift={(-1.1,-1.2)}]
+    \draw[defcol, thick, domain=0:2.2, samples=80, fill=none] plot (\x, {0.4*cos(deg(9*\x))});
+  \end{scope}
+  \begin{scope}[shift={(1.5,-1)}]
+    \draw[defcol, thick, domain=0:2.2, samples=80] plot (\x, {0.04*exp(1.3*\x)*cos(deg(9*\x))});
+  \end{scope}
+  \node at (-2.6,1.6) {decay};
+  \node at (0.9,1.6) {oscillation};
+  \node at (2.9,1.6) {growth};
+\end{tikzpicture}
+\caption{Poles and the corresponding signals (our figure; only one of each complex conjugate pair is marked).}
+\label{fig:poles}
+\end{nfigure}
+
+The slide shows the network (\cref{fig:lno}), with the shape of the neural operator: an input forcing $f(t)$ is lifted
+by $P$ to $v(t)$; the Laplace layer transforms it, combines it with a kernel $K_\phi(s)$ by the \emph{pole--residue
+method} and transforms back; a path through $W$ goes around it, and $Q$ gives the solution $x(t)$. In the paper the
+kernel is parametrised directly by trainable poles $\mu_n$ and residues $\beta_n$, and an input of period $T_0$ is
+expanded in Fourier modes $\alpha_\ell e^{i\omega_\ell t}$:
+\begin{equation}\label{eq:pole-residue}
+  U(s)=K_\phi(s)\,V(s),\qquad K_\phi(s)=\sum_{n=1}^{N}\frac{\beta_n}{s-\mu_n},\qquad
+  V(s)=\sum_\ell\frac{\alpha_\ell}{s-i\omega_\ell}.
+\end{equation}
+Splitting $U$ into partial fractions gives two sums, with residues $\gamma_n=\beta_nV(\mu_n)$ at the system poles (the
+transient response) and $\lambda_\ell=\alpha_\ell K_\phi(i\omega_\ell)$ at the input frequencies (the steady
+response): these are the two rows drawn inside the layer on the slide.
+
+\Needspace{14\baselineskip}
+\begin{nfigure}
+\begin{tikzpicture}[>=Stealth, font=\footnotesize,
+    c/.style={circle, draw=defcol, thick, fill=defcol!12, minimum size=9mm, inner sep=0pt},
+    d/.style={circle, draw=fincol, thick, fill=fincol!14, minimum size=9mm, inner sep=0pt},
+    b/.style={draw=intucol, thick, fill=intucol!12, align=center, inner sep=4pt}]
+  \node[d] (f) at (0,0) {$f(t)$};
+  \node[c] (v) at (1.8,0) {$v(t)$};
+  \node[c] (V) at (3.6,-1.6) {$V(s)$};
+  \node[c] (K) at (3.6,-2.9) {$K_\phi(s)$};
+  \node[b] (pr) at (6,-1.6) {pole--residue\\method};
+  \node[c] (U) at (8.3,-1.6) {$U(s)$};
+  \node[c] (u) at (10.1,0) {$u(t)$};
+  \node[d] (x) at (11.9,0) {$x(t)$};
+  \node[c] (W) at (6,1.1) {$W$};
+  \draw[->] (f) -- node[above] {$P$} (v);
+  \draw[->] (v) to[out=-70, in=180] node[left] {$\mathcal L$} (V);
+  \draw[->] (V) -- (pr);
+  \draw[->] (K) -| (pr);
+  \draw[->] (pr) -- (U);
+  \draw[->] (U) to[out=0, in=-110] node[right] {$\mathcal L^{-1}$} (u);
+  \draw[->] (v) to[out=40, in=180] (W);
+  \draw[->] (W) to[out=0, in=140] (u);
+  \draw[->] (u) -- node[above] {$Q$} (x);
+  \draw[dashed, srccol, rounded corners] (2.7,-3.65) rectangle (9.1,-0.8);
+  \node[srccol] at (7.9,-3.3) {Laplace layer};
+\end{tikzpicture}
+\caption{The Laplace neural operator, redrawn from the slide (Cao, Goswami, Karniadakis).}\label{fig:lno}
+\end{nfigure}
+
+\begin{exercise}[The residues of the Laplace layer]\label{ex:residues}
+From \cref{eq:pole-residue}, with simple and distinct poles, derive $\gamma_n$ and $\lambda_\ell$ as residues of $U$.
+Transform back to $u(t)$: which terms survive at late times if all $\operatorname{Re}\mu_n<0$? What would a layer that
+works only at the frequencies $i\omega_\ell$ miss?
+\end{exercise}
+
+This was the view from far above. Later lectures may go into the kernel functions, the reason for so many layers, the
+jump connections and a coded example; the hallmark of neural operators remains their mesh invariance
+\ts{9}{1}{16:57}\ts{9}{1}{17:18}\ts{9}{1}{17:39}.
+
+% ==================================================================
+\begin{keyconcepts}
+\keyquestions
+\begin{enumerate}[1.]
+  \item What is the difference between approximating a function and approximating an operator? Give an example from
+        differential equations.
+  \item What go into the branch net and into the trunk net, and how are their outputs combined?
+  \item Why is split better than one fully connected network, according to the paper?
+  \item What makes chaotic systems hard for operator learning?
+  \item Write a neural operator layer. Which term does the FNO change, and how?
+  \item What is zero-shot super-resolution, and when would you not trust it?
+  \item Why is a DeepONet not discretisation invariant?
+  \item What does the Laplace neural operator add to the Fourier one?
+\end{enumerate}
+\keylist
+\begin{description}
+  \keyconcept{Solution operator} The map from forcing or initial condition to solution (\cref{sec:operators},
+  \cref{thm:chen}).
+  \keyconcept{DeepONet} $G(u)(y)\approx\sum_kb_k(u)\,t_k(y)+b_0$, with fixed sensors for $u$
+  (\cref{def:deeponet}, \cref{fig:deeponet}).
+  \keyconcept{Neural operator} Lifting, layers with a kernel integral, projection (\cref{def:neural-operator}).
+  \keyconcept{Fourier layer} $\sigma\bigl(Wv+\mathcal F^{-1}(R\cdot\mathcal Fv)\bigr)$ (\cref{def:fourier-layer},
+  \cref{fig:fno}).
+  \keyconcept{Discretisation invariance} Same parameters on any mesh, convergent under refinement
+  (\cref{def:discretisation}, \cref{tab:comparison}).
+  \keyconcept{Laplace layer} Trainable poles and residues, for transient and growing or decaying responses
+  (\cref{sec:laplace}, \cref{eq:pole-residue}).
+\end{description}
+\end{keyconcepts}
+
+\flushside
+\end{paracol}
