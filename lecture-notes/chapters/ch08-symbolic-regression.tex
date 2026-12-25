@@ -53,8 +53,8 @@ size; in PySR, by default, the number of nodes of its tree (paper; the user can 
 \end{definition}
 
 The animation shows the algorithm searching over such trees: it adds nodes, optimises the constants and gets closer and
-closer to the observed function \ts{8}{1}{2:25}\ts{8}{1}{2:45}. Its frames start from $x\cdot x-y$, then wrap it in an
-absolute value with a prefactor (``add node''), attach a second branch with $\cos y$, extend it, and adjust the
+closer to the observed function \ts{8}{1}{2:25}\ts{8}{1}{2:45}. In the frames we read it passes through $x\cdot x-y$,
+then wraps it in an absolute value with a prefactor (``add node''), attaches a second branch with $\cos y$, extends it, and adjusts the
 constants (``constant optimization'') until prediction and data curve overlap; \cref{fig:tree} is one of the last
 stages. The goal is the simplest model that fits the data, and no simpler: symbolic regression is a natural way to
 build the principle of parsimony into a learning algorithm \ts{8}{1}{2:45}\ts{8}{1}{3:06}.
@@ -146,7 +146,7 @@ Cranmer's paper \ts{8}{1}{6:54}\ts{8}{1}{7:14}{} (\cref{fig:crossover}).
   \draw (a)--(b)--(d) (b)--(e) (a)--(c);
   \draw[dashed, thmcol, rounded corners] (-1.5,-1.95) rectangle (0.25,-0.45);
   % parent 2
-  \node[m] (f) at (3,0) {$\hat{}$}; \node[m] (g) at (2.45,-0.8) {$x$}; \node[m] (h) at (3.55,-0.8) {$x$};
+  \node[m] (f) at (3,0) {\textasciicircum}; \node[m] (g) at (2.45,-0.8) {$x$}; \node[m] (h) at (3.55,-0.8) {$x$};
   \draw (g)--(f)--(h);
   \draw[dashed, thmcol] (g) circle (4.2mm);
   \node[font=\footnotesize] at (0,0.6) {$1.15\,y+0.86$}; \node[font=\footnotesize] at (3,0.6) {$x^x$};
@@ -156,7 +156,7 @@ Cranmer's paper \ts{8}{1}{6:54}\ts{8}{1}{7:14}{} (\cref{fig:crossover}).
   \draw (j)--(i)--(k);
   \node[font=\footnotesize] at (0,-5.4) {$x+0.86$};
   % child 2
-  \node[m] (l) at (3,-3.2) {$\hat{}$}; \node[n] (p) at (2.45,-4) {$\times$}; \node[m] (q) at (3.55,-4) {$x$};
+  \node[m] (l) at (3,-3.2) {\textasciicircum}; \node[n] (p) at (2.45,-4) {$\times$}; \node[m] (q) at (3.55,-4) {$x$};
   \node[n] (r) at (1.95,-4.8) {$1.15$}; \node[n] (s) at (2.95,-4.8) {$y$};
   \draw (r)--(p)--(s) (p)--(l)--(q);
   \node[font=\footnotesize] at (3,-5.4) {$(1.15\,y)^x$};
@@ -174,7 +174,7 @@ Cranmer's paper \ts{8}{1}{6:54}\ts{8}{1}{7:14}{} (\cref{fig:crossover}).
     \node[font=\footnotesize\bfseries] at (1.5,-2.8) {mutation};
   \end{scope}
 \end{tikzpicture}
-\caption{Crossover and mutation, redrawn from the slide ($\hat{}$ is the power node).}\label{fig:crossover}
+\caption{Crossover and mutation, redrawn from the slide (\textasciicircum{} is the power node).}\label{fig:crossover}
 \end{nfigure}
 
 \begin{exercise}[One crossover]\label{ex:crossover}
@@ -207,7 +207,7 @@ population.
   \draw[->, thick] (j) |- node[above, font=\scriptsize, pos=0.75] {crossover} (c.west);
   \draw[->, thick] (j) |- node[above, font=\scriptsize, pos=0.75] {simplification} (s.west);
   \draw[->, thick] (j) |- node[above, font=\scriptsize, pos=0.75] {optimise constants} (k.west);
-  \draw[->, thick] (pop.north) to[bend left=25] node[right, font=\scriptsize, align=left]
+  \draw[->, thick] (pop.north) to[bend left=25] node[left=4pt, font=\scriptsize, align=right, pos=0.55]
     {randomly\\subsample} (sub.south);
   \draw[->, thick] (k.south) |- node[above, font=\scriptsize, pos=0.75] {replace oldest} (pop.east);
   \node[font=\scriptsize, above=1pt of sub] {select fittest};
@@ -230,11 +230,11 @@ expressions from one island into another, at the end of a given number of rounds
 \begin{nfigure}
 \begin{tikzpicture}[>=Stealth, font=\scriptsize]
   \fill[intcol!25] (0,0) ellipse (1.5 and 0.75); \node at (0,0) {$y^{0.64}$, $x^y$};
-  \fill[fincol!30] (4,0.3) ellipse (1.6 and 0.8); \node[align=center] at (4,0.3) {$1.15y+0.86$\\$xy^3$, $1.15y$};
-  \fill[recallcol!30] (8,0) ellipse (1.6 and 0.75);
-  \node[align=center] at (8,0) {$\exp(x-y)$\\$\exp(\exp(x)-x)$};
-  \fill[intucol!25] (11.3,0.2) ellipse (1.2 and 0.65); \node at (11.3,0.2) {$\cos(\cos x)$};
-  \draw[<->, very thick, srccol] (1.55,0.05) -- node[above] {migration} (2.35,0.2);
+  \fill[fincol!30] (4.9,0.3) ellipse (1.6 and 0.8); \node[align=center] at (4.9,0.3) {$1.15y+0.86$\\$xy^3$, $1.15y$};
+  \fill[recallcol!30] (8.7,0) ellipse (1.6 and 0.75);
+  \node[align=center] at (8.7,0) {$\exp(x-y)$\\$\exp(\exp(x)-x)$};
+  \fill[intucol!25] (11.9,0.2) ellipse (1.2 and 0.65); \node at (11.9,0.2) {$\cos(\cos x)$};
+  \draw[<->, very thick, srccol] (1.6,0.1) -- node[above=2pt] {migration} (3.2,0.2);
 \end{tikzpicture}
 \caption{Islands of expressions, schematic redrawing of the slide with its example expressions.}\label{fig:islands}
 \end{nfigure}
@@ -330,7 +330,8 @@ $\dot\theta$, as one would from data. (c) Apply the comparison to $f=\sin^2\thet
 
 Symbolic model discovery was also turned into a product, the software \emph{Eureqa} (developed, Brunton believes, by
 Schmidt and Lipson), where one uploads data of a dynamical system and gets differential equations out
-\ts{8}{1}{10:19}. It was the direct predecessor of SINDy, which is closely related to these ideas
+\ts{8}{1}{10:19}. This line of work was the direct predecessor of SINDy, which is closely related to these
+ideas
 \ts{8}{1}{10:40}.
 
 \begin{recall}[SINDy]
@@ -379,7 +380,8 @@ is that it makes the technique available to everybody \ts{8}{1}{12:02}\ts{8}{1}{
 \subsection{Features}
 A table in the paper compares PySR with many earlier implementations, among them Eureqa and PySINDy (the Python
 implementation of SINDy): it has been designed very thoughtfully to offer what is needed on hard problems
-\ts{8}{1}{12:23}\ts{8}{1}{12:44}. \Cref{tab:features} gives three of its twelve columns.
+\ts{8}{1}{12:23}\ts{8}{1}{12:44}. \Cref{tab:features} gives three of its twelve columns. Note that, according to this table, PySR does not support
+differential equations directly, although symbolic regression can discover them (\cref{sec:symbolic-discovery}).
 
 \Needspace{24\baselineskip}
 \begin{center}
@@ -454,32 +456,42 @@ organised (\cref{fig:code-structure}).
 \Needspace{14\baselineskip}
 \begin{nfigure}
 \begin{tikzpicture}[>=Stealth, obj/.style={draw=recallcol, thick, rounded corners=8pt, font=\scriptsize,
-    inner sep=4pt}, fun/.style={draw=srccol, thick, font=\scriptsize, inner sep=4pt}]
-  \node[obj] (o) at (-1,0) {Options}; \node[obj] (d) at (1,0) {Dataset};
-  \node[fun] (e) at (0,-1) {equation\_search (spawns one search per thread)};
+    inner sep=4pt, fill=white}, fun/.style={draw=srccol, thick, font=\scriptsize, inner sep=4pt, fill=white}]
+  \draw[srccol!60, fill=srccol!7] (-7.9,-0.7) rectangle (7.9,-5.8);
+  \node[font=\scriptsize\bfseries] at (0,-1) {equation\_search};
   \foreach \s/\k in {-1/1, 1/2} {
-    \node[obj] (p\k) at (\s*4,-2.2) {Population (thread \k)};
-    \node[fun] (c\k) at (\s*4,-3.2) {s\_r\_cycle};
-    \node[fun] (q\k) at (\s*4,-4.2) {optimize\_and\_simplify\_population};
-    \draw[->] (e) -| (p\k);
-    \draw[->] (p\k) -- (c\k);
-    \draw[->] (c\k) -- (q\k);
+    \draw[srccol!50] (\s*7.7,-2.1) rectangle (\s*2,-5.6);
+    \node[font=\scriptsize\bfseries] at (\s*6.8,-2.4) {Thread \k};
   }
-  \draw[->] (q1.west) to[bend left=45] (p1.west);
-  \draw[->] (q2.east) to[bend right=45] (p2.east);
-  \node[obj] (h) at (0,-2.8) {HallOfFame};
-  \node[fun] (mg) at (0,-3.8) {migrate!};
-  \node[obj] (out) at (0,-5.2) {HallOfFame (result)};
-  \draw[<->] (p1.south east) -- (h);
-  \draw[<->] (p2.south west) -- (h);
+  \node[obj] (o) at (-1,0) {Options}; \node[obj] (d) at (1,0) {Dataset};
+  \node[fun] (sp) at (0,-1.55) {sr\_spawner};
+  \foreach \s/\k in {-1/1, 1/2} {
+    \node[obj] (p\k) at (\s*4.6,-2.8) {Population};
+    \node[fun] (c\k) at (\s*5.8,-3.9) {s\_r\_cycle};
+    \node[fun] (q\k) at (\s*4.8,-5.05) {optimize\_and\_simplify\_population};
+  }
+  \node[obj] (h) at (0,-3.7) {HallOfFame};
+  \node[fun] (mg) at (0,-4.8) {migrate!};
+  \node[obj] (out) at (0,-6.5) {HallOfFame};
+  \draw[->] (o) -- (o |- 0,-0.7);
+  \draw[->] (d) -- (d |- 0,-0.7);
+  \draw[->] (sp.west) -| (-4.6,-2.1);
+  \draw[->] (sp.east) -| (4.6,-2.1);
+  \draw[->] (p1.west) -| (c1.north);
+  \draw[->] (p2.east) -| (c2.north);
+  \draw[->] (c1.south) -- (c1.south |- q1.north);
+  \draw[->] (c2.south) -- (c2.south |- q2.north);
+  \draw[->] ([xshift=2mm]p1.south |- q1.north) -- ([xshift=2mm]p1.south);
+  \draw[->] ([xshift=-2mm]p2.south |- q2.north) -- ([xshift=-2mm]p2.south);
+  \draw[->] (p1.east) -- (h.north west);
+  \draw[->] (p2.west) -- (h.north east);
   \draw[->] (h) -- (mg);
-  \draw[->, dashed] (mg) -- (p1.south east);
-  \draw[->, dashed] (mg) -- (p2.south west);
-  \draw[->] (mg) -- (out);
-  \draw[->] (o) -- (e); \draw[->] (d) -- (e);
+  \draw[<->, dashed] (p1.south east) -- (mg.west);
+  \draw[<->, dashed] (p2.south west) -- (mg.east);
+  \draw[->] (0,-5.8) -- (out);
 \end{tikzpicture}
-\caption{Organisation of \file{SymbolicRegression.jl}, simplified from the slide: rounded boxes are objects, the
-others functions; there is one population per thread (two drawn).}\label{fig:code-structure}
+\caption{Organisation of \file{SymbolicRegression.jl}, redrawn from the slide: rounded boxes are objects, the others
+functions; two threads are drawn, each with one population.}\label{fig:code-structure}
 \end{nfigure}
 
 \Needspace{22\baselineskip}
