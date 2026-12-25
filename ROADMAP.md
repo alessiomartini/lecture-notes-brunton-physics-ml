@@ -37,6 +37,7 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-25: content review of all 4 chapters; every finding checked before correcting. Slips of the slides and the lecture are flagged, slips of the notes fixed directly.
 - 2026-12-24: cap. 4 scritto (video 10-14). Aggiunte nostre, non dei video: definizioni di forma debole/derivata TV, numero di condizionamento e condizione di recupero esatto (Tropp 2004), spiegazione del tensor train; figura della crescita della libreria; tutti gli esercizi. Errata in note a margine: 81 termini sono 56 (grado 5, 3 variabili), "quadrilione" di modelli sono ~2 bilioni, 8 vincoli sono 10, "rotazione" è riscalamento più traslazione, il grafico non è il drag, predatore/preda invertiti, segni di KdV sulla slide, modello a ritardi con forzante, ruoli di coefficienti e variabile ausiliaria in SR3 invertiti a voce. Verifica nostra: la tabella di simmetria (V4.4) include anche il vincolo di energia (le sole simmetrie lasciano 9 coefficienti, non 8).
 - 2026-12-24: cap. 3 scritto (video 9), aggiunta la Parte "Methods". Definizione di Koopman ed esercizi (lifting, Duffing, Cole-Hopf) sono aggiunte nostre, non del video.
 - 2026-12-24: cap. 2 scritto (video 4-8), formule controllate sulle slide; confermata la loss del SINDy autoencoder del cap. 1. Sezioni del libro citate non rilette.

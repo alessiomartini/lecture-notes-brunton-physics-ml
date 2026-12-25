@@ -78,7 +78,7 @@ The same tool has many names \ts{3}{1}{5:52}. A few modes capture most of the en
 \ts{3}{1}{6:12}. It is a data-driven generalisation of the Fourier transform: a basis tailored to the data at hand
 \ts{3}{1}{6:32}. In neural-network terms it is a \emph{shallow linear autoencoder}: compress the flow field, stacked
 into a vector $\vb x$, to a few variables $\vb z$ from which as much of $\vb x$ as possible can be lifted back; the two
-weight matrices are the $U$ and $V$ of the SVD and $\vb z$ holds the mode amplitudes
+weight matrices are $U_r^T$ (encoder) and $U_r$ (decoder) of the SVD (in class: ``$U$ and $V$''; $V$ holds the time histories of the amplitudes, not weights) and $\vb z$ holds the mode amplitudes
 \ts{3}{1}{6:52}\ts{3}{1}{7:13}. In practice one should not compute an SVD by training a network: classical numerical
 linear algebra is far more efficient. The picture is an abstraction to be generalised
 \ts{3}{1}{7:13}\ts{3}{1}{7:33}.
@@ -164,8 +164,8 @@ and the slide's loss (\cref{eq:sindy-ae-loss}) has four terms
         expression.
   \item The two middle terms make the time derivatives of the different parts of the network consistent: the
         derivative predicted in $\vb z$ and pushed forward by the decoder must match $\dot{\vb x}$, and $\dot{\vb x}$ pulled
-        into the latent space must match the prediction. They also avoid a degenerate solution in which the network
-        just shrinks $\vb z$ as much as it can, so that the coefficients are small too
+        into the latent space must match the prediction. The $\dot{\vb x}$ term also rules out a degenerate solution in which the network
+        just shrinks $\vb z$ as much as it can, which makes the $\dot{\vb z}$ error small without a better model
         \ts{3}{1}{13:45}\ts{3}{1}{14:05}.
 \end{enumerate}
 
