@@ -35,7 +35,9 @@ Section titles read from the table of contents of the book; the sections themsel
 \end{reading}
 
 \section*{Motivation}
-Machine learning builds models from data with optimisation and regression. Humans have done that for
+Machine learning success stories are in the news and in daily life: a single still image of the Mona Lisa
+brought to life, or DALL-E~2 drawing a monster that plays a guitar (the guitar is a monster too)
+\ts{1}{1}{0:41}. Underneath, machine learning builds models from data with optimisation and regression. Humans have done that for
 centuries (early models of the planets were regressions on observations); what has changed is the amount of
 data and the power of the optimisation algorithms \ts{1}{1}{3:06}. This course is about the intersection
 of machine learning and physics, and it has two faces \ts{1}{1}{4:29}:
@@ -45,7 +47,7 @@ of machine learning and physics, and it has two faces \ts{1}{1}{4:29}:
         is baked into the model. The model then generalises better and needs less training data \ts{1}{1}{4:50}.
   \item \textbf{Discover physics.} Machine learning methods are used on measurement data to find models
         (ordinary or partial differential equations) of systems that humans could not describe, because they are
-        too complex \ts{1}{1}{5:31}.
+        too complex: galactic motion, a plasma, a biological system \ts{1}{1}{5:31}.
 \end{enumerate}
 The two are dual: the same machinery is used to impose what we know and to extract what we do not
 \ts{1}{1}{6:12}. Too often, Brunton remarks, machine learning researchers throw away centuries of knowledge
@@ -53,9 +55,11 @@ of physics \ts{1}{1}{4:08}; in the last five to ten years it has become clear th
 sciences and biology the physics has to go back in.
 
 \begin{application}[Where this is used]
-Designing new aircraft or materials; fluid flow and turbulence for aircraft, race cars, ships and wind
-turbines; climate and weather; robotics and digital twins for autonomy; drug discovery and protein design
-(there is physics in how proteins fold) \ts{1}{1}{1:22}\ts{1}{1}{38:03}\ts{1}{1}{39:48}.
+Besides the classic tasks (art, graphics, text, translation), designing new aircraft or materials
+\ts{1}{1}{1:22}; fluid flow and turbulence for aircraft, race cars, ships and wind turbines
+\ts{1}{1}{1:43}; climate and weather; robotics and digital twins for autonomy \ts{1}{1}{2:04}; drug discovery
+and protein design (there is physics in how proteins fold) \ts{1}{1}{39:48}. Brunton expects physics
+informed machine learning to become an essential tool for engineers and scientists \ts{1}{1}{2:45}.
 \end{application}
 
 % ------------------------------------------------------------------
@@ -94,13 +98,15 @@ but it is a good map, and it organises the whole series \ts{1}{1}{9:17}\ts{1}{1}
 \begin{definition}[New concepts: the five stages]\label{def:five-stages}
 \begin{enumerate}
   \item \textbf{Problem.} Decide what to model: the inputs, the outputs and the relationship between them
-        \ts{1}{1}{9:37}.
-  \item \textbf{Data.} Gather and curate the training data; often the most expensive stage, sometimes millions
-        of dollars \ts{1}{1}{10:18}.
+        \ts{1}{1}{9:37}, e.g.\ a classifier that labels pictures as dogs or cats \ts{1}{1}{9:58}.
+  \item \textbf{Data.} Gather and curate the training data (many pictures of dogs and cats, and do we have
+        the labels?); often the most expensive stage, sometimes millions or tens of millions of dollars
+        \ts{1}{1}{10:18}.
   \item \textbf{Architecture.} Choose a class of functions $f_{\boldsymbol\theta}$ able to represent the
         input--output relationship (a neural network of some type, a SINDy model, an autoencoder)
         \ts{1}{1}{10:38}. The tunable numbers $\boldsymbol\theta$ are its \emph{parameters}; for a neural network,
-        the weights of all connections.
+        the weights of all connections. Some architectures suit some tasks: convolutional networks for image
+        classification, recurrent networks for time series \ts{1}{1}{11:19}.
   \item \textbf{Loss function.} A number $\mathcal L(\boldsymbol\theta)$ that says whether the model did a good
         job: the prediction error on the data, plus other terms such as regularisers that make the model sparser or
         smoother \ts{1}{1}{11:40}.
@@ -119,32 +125,43 @@ machine learning in one line \ts{1}{1}{13:03}\ts{1}{1}{13:44}. Equation~\eqref{e
 Brunton says in words; in the slides the stages are just a list: 1.~Decide on problem (what are we modelling?),
 2.~Curate data (what data will inform the model?), 3.~Design an architecture (RNN, autoencoder, DMD, SINDy?),
 4.~Craft a loss function (what models are ``good''?), 5.~Employ optimisation (what algorithms to train the model?)
-\ts{1}{1}{13:20}.
+\ts{1}{1}{14:04}.
 
-Each stage is an opportunity to embed physics, and, in reverse, to extract it \ts{1}{1}{14:25}\ts{1}{1}{14:46}.
-The transcripts of the following videos all refer to this diagram. Note that the stages are not a linear
-pipeline: stages 3 and 4 are often mixed (each architecture usually has its own custom loss), and one iterates
-between problem and data \ts{1}{2}{42:30}.
+Each stage is an opportunity to embed physics, and, in reverse, to extract it \ts{1}{1}{14:25}. With partial
+knowledge of the physics (the lift over an airfoil, a material property, a robot arm with joints and linkages)
+one can embed it at every one of the five stages \ts{1}{1}{14:46}.
+The transcripts of the following videos all refer to this diagram, and the textbook of Kutz and Brunton covers
+part of this material \ts{1}{1}{15:47}. Note that the stages are not a linear
+pipeline: stages 3 and 4, where much of today's research is \ts{1}{1}{12:22}, are often mixed (each
+architecture usually has its own custom loss), and one iterates between problem and data \ts{1}{2}{42:30}.
+A problem for machine learning deserves the same principles of physics and engineering design as any other
+\ts{1}{2}{43:12}.
 
 \begin{aside}[Where the names come from]
 \emph{Parsimony}, from Latin \emph{parsimonia}, ``thriftiness'', from \emph{parcere}, ``to spare'': a
 parsimonious model spends as few terms as possible. A \emph{surrogate} (Latin \emph{surrogare}, ``to put in
 the place of another'') is a cheap model standing in for an expensive simulation or experiment.
 \end{aside}
+\flushside
 
 \subsection*{Physics in each stage: a preview}
 
 \paragraph{Stage 1: problem.} Merely choosing to model a physical quantity already puts physics in: learning
 the forces on a pendulum builds in $F=ma$; one may instead learn a Hamiltonian, a Lagrangian or a free energy
-\ts{1}{1}{20:56}\ts{1}{1}{21:16}.
+\ts{1}{1}{20:56}\ts{1}{1}{21:16}. The stage often goes unstated and is taken for granted, yet one should ask
+what the data can model, what would be a useful model and why it is wanted \ts{1}{1}{20:35}; a lava lamp, a
+pendulum, a fluid flow or a materials process already are physical problems.
 
 \paragraph{Stage 2: data.} Physics enters through where the data come from (a physical system)
 and through how they are prepared. Brunton jokes that collecting enough data of the world is the ``Google
 way'' to get physics into a model, since a model that has to reconcile it all must end up learning $F=ma$; but
 this needs nearly infinite data, which scientists and engineers do not have \ts{1}{1}{21:57}. We have small,
-targeted data sets, and we need models that extrapolate from them \ts{1}{1}{22:38}. Two tools: \emph{data
-augmentation} with transformed copies (rotations, translations), when the physics is invariant under them
-\ts{1}{1}{23:19}\ts{1}{1}{24:00}, and the choice of \emph{coordinates}: with the Sun at the centre the
+targeted data sets, and we need models that extrapolate from them \ts{1}{1}{22:38}. The choice of data also
+fixes which physics is captured: flow fields at a single flow velocity give a very different model from fields
+over a range of velocities \ts{1}{1}{22:58}. Two tools: \emph{data
+augmentation} with transformed copies (rotations, translations), when the physics is invariant under them (the
+picture shown is cloud formation past Guadalupe Island) \ts{1}{1}{23:19}\ts{1}{1}{24:00}, and the choice of
+\emph{coordinates}, sometimes learned and sometimes imposed from prior knowledge: with the Sun at the centre the
 planetary data are simple, in the Earth-centred frame they are hard to model \ts{1}{1}{24:41}\ts{1}{1}{25:01}.
 
 \paragraph{Stage 3: architecture.} Examples shown \ts{1}{1}{25:22}:
@@ -169,8 +186,10 @@ planetary data are simple, in the Earth-centred frame they are hard to model \ts
   \item the \textbf{tensor basis network} of Julia Ling and collaborators (JFM 807, 2016), a closure model for turbulent flows
         with an extra input layer, the tensor input layer, that makes the prediction invariant under Galilean transformations;
         the slide compares an ordinary network (input layer, hidden layers, output layer) with the one with an invariant input
-        layer and a final hidden layer merged with the tensor input \ts{1}{1}{27:04}\ts{1}{1}{27:46}.
+        layer and a final hidden layer merged with the tensor input \ts{1}{1}{27:04}\ts{1}{1}{27:46}. It performs
+        far better than a network without this invariance \ts{1}{1}{28:06}.
 \end{enumerate}
+These are just three of hundreds of custom architectures that can give a system some type of physics.
 Choosing an architecture that has the right physics is an \emph{inductive bias}, a preference built into the
 model that steers all the downstream learning, usually without being stated \ts{1}{1}{28:27}.
 
@@ -218,17 +237,26 @@ towards a wire and a bead threaded on the wire.
 mirror symmetry, the rotations and reflections of a hexagonal potential well) \ts{1}{1}{33:37}. For example,
 \emph{physics informed DMD} forces the solution to live on the manifold of operators with a given symmetry
 \ts{1}{1}{34:18}. A whole mini-course is planned on putting symmetries into machine learning and extracting
-them from data \ts{1}{1}{34:39}.
+them from data \ts{1}{1}{34:39}. What is ``physics'' in the first place, why bake it in, and what does it mean
+to learn it from data? The series keeps returning to these questions \ts{1}{1}{45:20}; time and again the
+answer is encapsulated in conservation laws, invariances and symmetries (in drug discovery and protein folding,
+fluid, mechanical, material and quantum systems) \ts{1}{1}{45:41}, together with \emph{parsimony}, the
+simplicity of the model \ts{1}{1}{46:02}.
 
 \begin{example}[Model reduction of a fluid, in five stages]\label{ex:model-reduction}
-\ts{1}{1}{35:00}{} \emph{Problem:} replace an expensive fluid simulation by a simpler one that runs faster on a
-smaller computer. \emph{Data:} snapshots $X$ of the full numerical simulation (a cylinder wake in the slide).
+\ts{1}{1}{35:20}{} \emph{Problem:} replace an expensive fluid simulation by a simpler one that runs faster on a
+smaller computer. \emph{Data:} snapshots $X$ of the full numerical simulation (a cylinder wake in the slide)
+\ts{1}{1}{35:40}. The autoencoder is chosen because it goes from high to low dimension, with latent states
+chosen so as to reconstruct the full state as well as possible; learning a differential equation for them is
+what ``model reduction'' means here \ts{1}{1}{36:00}: a simulation that runs much faster, perhaps in real time,
+and keeps most of the physics \ts{1}{1}{36:41}.
 \emph{Architecture:} $f(\vb x,\boldsymbol\theta)=f_3\circ f_2\circ f_1$, three networks with parameters
 $\boldsymbol\theta_1,\boldsymbol\theta_2,\boldsymbol\theta_3$: the encoder $f_1(\vb x,\boldsymbol\theta_1)$ takes the
 high-dimensional state $\vb x$ to a low-dimensional $\vb z$, the network $f_2(\vb z,\boldsymbol\theta_2)$ gives the dynamics $\dot{\vb z}$
 in the latent space, and the decoder $f_3(\dot{\vb z},\boldsymbol\theta_3)$ maps back to $\dot{\vb x}$.
-\emph{Loss:} $\mathcal L(\boldsymbol\theta,X)$. \emph{Optimisation:} tune all $\boldsymbol\theta_j$ together
-to minimise the loss over the data.
+\emph{Loss:} $\mathcal L(\boldsymbol\theta,X)$, which quantifies what a better fit means \ts{1}{1}{37:22}.
+\emph{Optimisation:} tune all $\boldsymbol\theta_j$ together to minimise the loss over the data
+\ts{1}{1}{37:43}.
 \end{example}
 
 \begin{exercise}[Five stages of a problem of your choice]\label{ex:five-stages}
@@ -246,7 +274,9 @@ a mix of intuition, Reddit posts and what a friend did, one tries a number of ar
 lead into gold \ts{1}{1}{16:49}\ts{1}{1}{17:10}. Applying machine learning to physical systems, where we often
 \emph{know} the answer, may let us learn when and why each architecture is appropriate, and go from alchemy to
 chemistry: from trial and error to principles \ts{1}{1}{17:30}\ts{1}{1}{18:11}. This is a main aim of the NSF AI
-Institute in Dynamic Systems (University of Washington) \ts{1}{1}{18:53}.
+Institute in Dynamic Systems (University of Washington) \ts{1}{1}{18:53}, within a larger collaborative effort;
+with many open problems and large industries to transform, it is a great time to enter the field
+\ts{1}{1}{19:33}.
 
 \begin{history}[From alchemy to chemistry, from astrology to astronomy]
 Brunton returns several times to two parallels from the history of science \ts{1}{1}{46:22}\ts{1}{2}{41:09}: alchemy
@@ -256,22 +286,35 @@ asked questions they can (when to launch a rocket, when to sow).\par
 \textit{References:} lecture transcripts; the history of both pairs is standard, e.g.\ in Henry, \emph{The Scientific
 Revolution and the Origins of Modern Science} (Palgrave, 2008).
 \end{history}
+\flushside
 
 % ------------------------------------------------------------------
 \section{Stage 1: choosing what to model}\label{sec:stage1}
 
 This may be the most important stage. The scientific method and the engineering design process still apply: a
-machine learning model is an experiment \ts{1}{2}{0:41}\ts{1}{2}{3:47}. One starts with a hypothesis ("I can
-model the lift as a function of the wing shape"), gets the data, builds the model, sees whether it worked, and
-tweaks the experiment, often going back all the way to refine the problem statement \ts{1}{2}{4:07}. A vague
-goal (``build a better wing'') is not yet a problem: one must say what ``better'' means, and what is hard
-today \ts{1}{2}{2:03}\ts{1}{2}{22:57}\ts{1}{2}{23:18}.
+machine learning model is an experiment \ts{1}{2}{0:41}. It is the most foundational step of any model
+building: what is to be modelled, for what purpose, and how the model will be used \ts{1}{2}{1:22}. Sometimes
+the problem is clear (a turbulence closure with Reynolds stresses that are not understood but plenty of data)
+\ts{1}{2}{1:42}. A vague goal (``build a better race car or wing'') is not yet a problem: one must say what
+``better'' means, and what is hard today \ts{1}{2}{2:03}\ts{1}{2}{22:57}\ts{1}{2}{23:18}. So one breaks it
+down: which data could help, which architectures suit them \ts{1}{2}{2:23}, what data are accessible, cheap or
+expensive, and how much there is; this can force a return to the problem statement, even after a model has been
+trained and turns out not to be useful as hoped, though much has been learnt \ts{1}{2}{2:44}\ts{1}{2}{3:04}.
+It is no different from designing experiments and numerical simulations for a new system or for a discovery
+\ts{1}{2}{3:25}. One starts with a hypothesis ("I can model the lift as a function of the wing shape"), gets
+the data, builds the model, sees whether it worked, and tweaks the experiment, often going back all the way to
+refine the problem statement \ts{1}{2}{3:47}\ts{1}{2}{4:07}. There is some trial and error, as in building a
+laboratory experiment or a simulation \ts{1}{2}{4:27}.
 
+Data science, in Brunton's view, is asking and answering questions from a data-centric point of view, and much
+of the history of science has been driven by observations \ts{1}{2}{5:28}. Too often a machine learning model
+is built just because it can be, as if it were in itself the solution to a problem \ts{1}{2}{6:09}.
 \begin{coursenote}[Picasso]
 Brunton, via Nathan Kutz, quotes ``Computers are useless; they can only give you answers'' (attributed to
-Picasso) \ts{1}{2}{6:09}: data-driven models are useless unless a human decides what is the right model, with
+Picasso) \ts{1}{2}{6:29}: data-driven models are useless unless a human decides what is the right model, with
 what fidelity, for which use \ts{1}{2}{6:49}.
 \end{coursenote}
+\flushside
 
 \subsection{Why a machine learning model at all?}
 Training a model is expensive in data and time, so one should know why one needs it \ts{1}{2}{7:11}.
@@ -286,7 +329,8 @@ The reasons given \ts{1}{2}{7:52}:
         speeds up design, optimisation, drug and materials discovery \ts{1}{2}{9:14}\ts{1}{2}{10:16}.
   \item \textbf{Capturing multiphysics.} We model single-scale, single-physics systems well, but multiphase
         flows, or planets with tides and oceans, become hopelessly complicated. Cloud formation (ice crystals,
-        condensation, precipitation) is the example, learned from Tapio Schneider's group at Caltech. A good recipe: keep the
+        condensation, precipitation) is the example, learned from Tapio Schneider's group at Caltech
+        \ts{1}{2}{12:18}. A good recipe: keep the
         part of the physics we understand and model the \emph{discrepancy} (\cref{ch:discrepancy}) with machine learning
         \ts{1}{2}{11:37}\ts{1}{2}{13:20}.
   \item \textbf{Updating with new data.} $F=ma$ does not change, but the bearings of a pendulum age and the
@@ -301,8 +345,9 @@ The reasons given \ts{1}{2}{7:52}:
 \subsection{Typical problem statements}
 \begin{enumerate}
   \item \textbf{Super-resolution.} Fill in a high-resolution field from a low-resolution one, using the
-        statistics learned from many pairs. Used to improve experimental measurements and to speed up
-        simulations (climate, fluids) \ts{1}{2}{14:42}. It needs paired high- and low-resolution training data
+        statistics learned from many pairs, an idea from image science \ts{1}{2}{14:42}. Used to improve
+        experimental measurements of limited resolution and to speed up simulations run on coarse grids (climate,
+        fluids) \ts{1}{2}{15:23}. It needs paired high- and low-resolution training data
         \ts{1}{2}{16:04}, and one would like the result to respect mass and momentum conservation,
         i.e.\ to actually solve Navier--Stokes; how to do that is an open question \ts{1}{2}{16:25}.
   \item \textbf{Discovering physics from observations.} From the planets one could discover Kepler's laws or,
@@ -311,28 +356,40 @@ The reasons given \ts{1}{2}{7:52}:
   \item \textbf{Materials discovery.} Accelerate or characterise it, or find low-dimensional patterns that
         simplify the search in a very high-dimensional design space \ts{1}{2}{18:28}.
   \item \textbf{Computational chemistry and biochemistry.} Protein folding, drug design, combustion: machine
-        learning surrogates speed up high-fidelity codes over long and fast time scales (a role in the covid vaccine
-        is mentioned), and should respect the conservation laws and quantum mechanics \ts{1}{2}{19:09}\ts{1}{2}{20:31}.
+        learning surrogates \ts{1}{2}{19:09}{} speed up high-fidelity codes over long and fast time scales
+        \ts{1}{2}{19:50}{} (a role in the covid vaccine is mentioned), and should respect the conservation laws and
+        quantum mechanics \ts{1}{2}{20:31}.
   \item \textbf{Digital twins and discrepancy models} (\cref{ch:discrepancy}). A digital representation of a physical asset, to control it
         (model predictive control), to follow its ageing, and to correct the difference between an idealised physics model
         of a robot and the real device (bearing chatter, wind) \ts{1}{2}{20:52}\ts{1}{2}{21:33}.
-  \item \textbf{Shape optimisation.} Wings, wind turbines, bullet trains, ship hulls, artificial hearts: a
-        multi-objective problem (lift/drag, weight, materials, reliability, maintenance). The machine learning
+  \item \textbf{Shape optimisation.} Wings, wind turbines, bullet trains, ship hulls (less fuel, less carbon
+        dioxide), artificial hearts and surgery on cardiovascular flows: a
+        multi-objective problem (lift/drag, weight, materials, reliability, maintenance) \ts{1}{2}{21:54}. Ask what
+        holds the design back: if the fluid simulation is the expensive part, a faster learned simulator can be
+        plugged into the design loop \ts{1}{2}{23:38}. The machine learning
         model is a surrogate that returns many figures of merit; if the objective later changes (the price of fuel), the
-        optimisation can be repeated on the same surrogate \ts{1}{2}{21:54}\ts{1}{2}{24:40}.
+        optimisation can be repeated on the same surrogate \ts{1}{2}{24:40}.
 \end{enumerate}
 
-\begin{coursenote}[Digital twin]
-A digital twin is, in Brunton's words, a hierarchy of models of different fidelity: crude simulations, expensive
-high-fidelity ones, and learned models in the middle that stitch them together \ts{1}{2}{25:21}. Data come from a
-pyramid, with cheap and plentiful low-fidelity simulation at the base and rare, costly flight or field tests at the top
+\subsection{Digital twins}\label{sec:digital-twin}
+A \emph{digital twin} is a living digital model of a complex physical system (an aircraft, a factory floor, the
+baking of a composite), trained from data and partly based on physics \ts{1}{1}{40:29}. It should update as new
+data arrive and estimate its own uncertainty, which says where it can be trusted and where to collect more data
+\ts{1}{1}{40:50}, so as to design, test and evaluate better, cheaper, faster and safer \ts{1}{1}{41:31}. A
+diagram from Kapteyn et al.\ shows the duality between the physical asset and its twin; a twin of an aircraft
+had better have the physics in it \ts{1}{1}{41:52}.
+
+It is a hierarchy of models of different fidelity: crude simulations, expensive high-fidelity ones, and learned
+models in the middle that stitch them together \ts{1}{2}{25:21}; the learned parts must respect the physics and
+work with the physics-based ones \ts{1}{2}{25:42}. Its data come from a pyramid, with cheap and plentiful
+low-fidelity simulation at the base and rare, costly flight or field tests at the top (\cref{sec:twin-data})
 \ts{1}{2}{27:24}. A good surrogate hopes to take the best of both worlds: lower cost \emph{and} lower error
-\ts{1}{2}{28:26}. The slide (Kapteyn, Pretorius, Willcox, \emph{Nat.\ Comput.\ Sci.}\ 2021; Brunton et al., \emph{AIAA J.}\ 2021)
-lists three properties: a hierarchy of multi-fidelity models; hybrid physics-based and ML/AI models; end-to-end
-adjoint-free optimisation. The data pyramid has low-fidelity and high-fidelity simulations and laboratory and field
-experiments, feeding the twin with data and receiving back requests (\emph{active learning}); the twin then drives an
-optimisation \ts{1}{3}{31:24}\ts{1}{3}{32:46}. A dedicated module is planned.
-\end{coursenote}
+\ts{1}{2}{28:26}. The slide (Kapteyn, Pretorius, Willcox, \emph{Nat.\ Comput.\ Sci.}\ 2021; Brunton et al.,
+\emph{AIAA J.}\ 2021) lists three properties: a hierarchy of multi-fidelity models; hybrid physics-based and
+ML/AI models; end-to-end adjoint-free optimisation. In its data pyramid, low-fidelity and high-fidelity
+simulations and laboratory and field experiments feed the twin with data and receive back requests
+(\emph{active learning}), and the twin then drives an optimisation \ts{1}{3}{31:24}\ts{1}{3}{32:46}. Whether the goal is design, modelling or only a faster
+simulation changes everything downstream \ts{1}{2}{27:03}. A dedicated module is planned.
 
 \begin{history}[The digital twin]
 The idea comes from Michael Grieves (2002, product lifecycle management); the name ``digital twin'' is usually
@@ -341,10 +398,11 @@ credited to John Vickers of NASA (c.\ 2010), whose roadmap used it for spacecraf
 complex systems'', in \emph{Transdisciplinary Perspectives on Complex Systems} (Springer, 2017). Brunton's diagram
 is from Kapteyn et al., \emph{Nature Computational Science} 1 (2021).
 \end{history}
+\flushside
 
 \subsection{Dynamics: what exactly to learn?}\label{sec:what-to-learn}
-Most problems of interest vary in time, and then even the form of the question is a choice
-\ts{1}{2}{29:27}. Take a state $\vb x(t)$, e.g.\ the Lorenz system
+Most problems of interest vary in time (not all: materials discovery perhaps not, though baking a composite in
+an autoclave does), and then even the form of the question is a choice \ts{1}{2}{29:27}. Take a state $\vb x(t)$, e.g.\ the Lorenz system
 \ts{1}{2}{29:47}. One may learn
 
 \begin{enumerate}
@@ -372,7 +430,18 @@ impossible \ts{1}{2}{33:56}. Hence uncertainty quantification and probability de
 \end{intuition}
 
 Climate modelling is a good example: downscaling, nowcasting and sub-seasonal prediction are different tasks with
-different data, architectures and goals \ts{1}{2}{34:19}\ts{1}{2}{34:39}{} (a figure from Microsoft's ClimaX).
+different data, architectures and goals (a figure from Microsoft's ClimaX); machine learning can speed up the
+fluid simulations, improve uncertainty estimates and propagate probability densities
+\ts{1}{2}{34:19}\ts{1}{2}{34:39}.
+
+Knowing the physics still matters a lot, and this points to the need for \emph{benchmarks} \ts{1}{2}{35:00}:
+systems that do for dynamics, engineering and control what ImageNet did for image classification, to test
+whether models solve the intended tasks, which tasks go with which models and vice versa, and what can be asked
+of a fluid or a mechanical system \ts{1}{2}{35:21}. Brunton also mentions a paper written with ``Ricardo'' of
+KTH, who took the lead, on how machine learning can help computational fluid dynamics \ts{1}{2}{35:41}: it can
+accelerate simulations, improve turbulence modelling, and discover new physics or reduced-order models
+\ts{1}{2}{36:01}. We take it to be R.~Vinuesa and S.~L.~Brunton, \emph{Enhancing computational fluid dynamics
+with machine learning}, arXiv:2110.02085 (the captions give only a first name and the university).
 
 \subsection{A model case: turbulence closure}
 In the Reynolds-averaged Navier--Stokes (RANS) equations the Reynolds stresses are unknown and must be modelled
@@ -381,7 +450,9 @@ predict them, with an architecture constrained to the known symmetries \ts{1}{2}
 \ts{1}{2}{37:43}: analytic progress on closures stopped around the 1970s--80s, as the functions are too nasty to write down
 by pencil and paper, but partial physical knowledge (symmetries) remained. This is exactly the situation
 for machine learning, which approximates arbitrarily nasty functions, while the
-physics guarantees the right form \ts{1}{2}{38:24}.
+physics guarantees the right form \ts{1}{2}{38:24}. Super-resolution could likewise make turbulence modelling
+faster, e.g.\ with large eddy simulations, a mainstay of high-fidelity fluid and climate simulation
+\ts{1}{2}{39:06}.
 
 \begin{history}[Ling, Kurzawski, Templeton (2016)]
 J.~Ling, A.~Kurzawski, J.~Templeton, \emph{Reynolds averaged turbulence modelling using deep neural networks with
@@ -391,6 +462,7 @@ representation, 1975) with coefficients computed by the network from the scalar 
 this makes the prediction invariant under rotations and Galilean transformations by construction.\par
 \textit{References:} the paper cited.
 \end{history}
+\flushside
 
 \subsection{When not to use machine learning}
 Equally important \ts{1}{2}{39:26}. Brunton has seen papers modelling a simple two-dimensional flow, which a small
@@ -398,7 +470,9 @@ linear model (e.g.\ dynamic mode decomposition) captures, with a network of a mi
 to train: huge overkill \ts{1}{2}{39:46}\ts{1}{2}{40:07}. Ask whether the physics-based model is already good
 enough and whether a simpler method will do: ``if linear regression works, please use linear regression''
 \ts{1}{2}{40:27}. (His guess is that a lot of ``AI-powered'' fitness equipment is linear regression \ts{1}{2}{40:48}.) Asking
-the wrong questions is what separated astrology from astronomy \ts{1}{2}{41:09}.
+the wrong questions is what separated astrology from astronomy \ts{1}{2}{41:09}: the same data cannot say
+whether to marry on a given day \ts{1}{2}{41:29}, but they can say when to launch a rocket or sow the crops
+\ts{1}{2}{41:50}.
 
 \begin{exercise}[Which problem statement?]\label{ex:problem-statement}
 For each goal pick the problem statement of this section that fits best, and say what you need before starting
@@ -411,20 +485,24 @@ The same section uses the terms \emph{surrogate model}, \emph{reduced-order mode
 loosely; in these notes: surrogate = cheap stand-in for an expensive model; digital twin = surrogate (plus
 uncertainty and updating) tied to one physical asset.
 \end{coursenote}
+\flushside
 
 % ------------------------------------------------------------------
 \section{Stage 2: curating the data}\label{sec:stage2}
 
 Data are so diverse that there is ``no one-size-fits-all'' recipe; Brunton gives a series of questions to ask
-\ts{1}{3}{0:22}\ts{1}{3}{0:42}. A first fact: with physics built in, a model can often be trained on far
-less data. That is crucial for expensive experiments, where a big neural network cannot be trained from a few samples
+\ts{1}{3}{0:22}\ts{1}{3}{0:42}. The ``Google way'' of \cref{sec:five-stages} returns: with enough data of the
+world some of its physics can be learnt, as biological learning did with gravity and $F=ma$ over a very long
+time; we cannot wait hundreds of millions of years, so experts should teach machines the physics we already know
+\ts{1}{3}{1:24}. A first fact: with physics built in, which reduces the search space of the model, it can often
+be trained on far less data. That is crucial for expensive experiments, where a big neural network cannot be trained from a few samples
 \ts{1}{3}{2:06}\ts{1}{3}{2:28}.
 
 \subsection{Augmentation and coordinates}
 \begin{enumerate}
   \item \textbf{Augmentation.} If the system is invariant under rotations or translations, add rotated or
         translated copies to the data, so that less data go further \ts{1}{3}{3:09}\ts{1}{3}{3:30}. The same
-        is done to classify cars and trucks: rotate, translate and scale the images \ts{1}{2}{24:21}.
+        is done to classify cars and trucks: rotate, translate and scale the images \ts{1}{1}{24:00}.
   \item \textbf{Coordinates matter enormously.} The geocentric and heliocentric descriptions of the planets
         (the animation by Malin Christersson) differ in how many terms are needed and how complicated the curves are;
         measuring in the right frame is a head start \ts{1}{3}{4:11}\ts{1}{3}{4:52}. The dual problem: if the right
@@ -440,24 +518,33 @@ less data. That is crucial for expensive experiments, where a big neural network
   \item \emph{Experiments} (a wind tunnel) give long time series but few spatial points \ts{1}{3}{6:35}\ts{1}{3}{7:17}.
   \item Simulations are based on a physics principle, so the approximations and omissions are inside the data;
         experiments contain the real nitty-gritty. The pendulum of Brunton's lab does not match the Euler--Lagrange double
-        pendulum: nonlinear friction, bearing chatter, wind resistance \ts{1}{3}{7:38}\ts{1}{3}{8:20}.
+        pendulum: nonlinear friction, bearing chatter, wind resistance \ts{1}{3}{7:38}. Experiments remain the
+        gold standard, because there one sees whether the assumptions broke \ts{1}{3}{7:59}\ts{1}{3}{8:20}.
   \item Often one has \emph{hybrid} data: plenty of simplified-physics simulations and limited but realistic
         experiments (multi-fidelity data). Machine learning can act as a ``common data-processing framework'' that stitches
-        together simulation and experiment, different modalities, fidelities and resolutions (an observation attributed to Petros Koumoutsakos)
-        \ts{1}{3}{8:40}\ts{1}{3}{9:22}. It can also improve the simulation with corrections learned from
-        experiments (a laboratory apparatus whose simulation was painstakingly matched to the real one is shown)
-        \ts{1}{3}{10:04}.
+        together simulation and experiment, different modalities, fidelities and resolutions \ts{1}{3}{8:40}{}
+        (an observation of Petros Koumoutsakos, from the review on machine learning for fluid dynamics written
+        with Bernd Noack: Brunton, Noack, Koumoutsakos, \emph{Annu.\ Rev.\ Fluid Mech.}\ 52, 2020)
+        \ts{1}{3}{9:22}. It can also improve the simulation with corrections learned from
+        experiments (a Quanser laboratory apparatus whose simulation was painstakingly matched to the real one
+        is shown) \ts{1}{3}{10:04}\ts{1}{3}{10:24}.
 \end{enumerate}
+Questions to ask of the data: are there enough, are they rich in time, space and parameters, are they
+realistic? And if you model something already modelled (a simulation), its prejudices are baked into your model
+\ts{1}{3}{9:43}.
 
 \subsection{Big but narrow data}
 A single snapshot of a 3D turbulent flow can be a gigabyte; a whole data set petabytes \ts{1}{3}{10:45}. But is it
 useful? Data can be big in one dimension only: high spatial resolution without parametric variation or
 time series, or long time series with little spatial information \ts{1}{3}{11:05}\ts{1}{3}{11:25}.
-For design, the training data should resemble the cases to be designed \ts{1}{3}{12:06}.
+For design, the training data should resemble the cases to be designed \ts{1}{3}{12:06}: to optimise a wing
+one needs different shapes with different lifts and drags, or a radically new wing cannot be expected
+\ts{1}{3}{12:28}.
 
 \subsection{Generalising beyond the data}\label{sec:extrapolate}
 Design usually aims at something that does not exist yet (a cooling fin, a wing better than any before): the
-target is by definition not in the training data \ts{1}{3}{12:49}\ts{1}{3}{13:31}. Most machine learning is excellent at
+target is by definition not in the training data \ts{1}{3}{12:49}\ts{1}{3}{13:31}: in a space of parameters
+(camber, aspect ratio) one looks for designs outside the distribution already tested \ts{1}{3}{13:52}. Most machine learning is excellent at
 \emph{interpolating} between the examples seen \ts{1}{3}{14:12}. To go beyond them it must \emph{generalise}, and the
 way is, in general (not a theorem), to build in the physics: symmetries, conservation laws, and parsimony through sparsity
 regularisers \ts{1}{3}{14:54}\ts{1}{3}{15:15}. Brunton's cartoon: train on three velocities of a ``super turbulent
@@ -477,22 +564,30 @@ main reason to bother with physics informed machine learning \ts{1}{3}{16:16}.
   \item \textbf{Bias.} In drug and materials discovery the training set contains what worked (real proteins) and not the
         infinite space of failures, so the model is biased towards what works the traditional way. Think about what
         the data, the architecture or the problem must be to allow real discovery \ts{1}{3}{17:38}\ts{1}{3}{18:40}.
-  \item \textbf{Rare events.} Rogue waves (Themis Sapsis) are extremely rare: if 99.99\% of the data are
-        boring, one gets an extremely accurate model by ignoring them. Remedies: re-weight or balance the data so
+  \item \textbf{Rare events.} Rogue waves (Themis Sapsis): one would like to know how likely they are, how big
+        they get, when and where they occur \ts{1}{3}{19:22}. They are extremely rare, yet they are the ones that
+        wipe out an oil rig \ts{1}{3}{19:42}: if 99.99\% of the data are
+        boring, one gets an extremely accurate model by ignoring them \ts{1}{3}{20:03}. Remedies: re-weight or balance the data so
         rare events are not washed out, and use physics so the dynamics can be run long enough to see them. ``If the thing
         you want is a needle in a haystack, make it look like a stack of needles'' \ts{1}{3}{19:00}\ts{1}{3}{20:24}\ts{1}{3}{21:06}.
-  \item \textbf{Tiny signals.} Newtonian mechanics explains 99\% or more of the motion of Mercury; the part
-        explained by relativity is a tiny rest. A model that minimises error will pick Newton's second law and never
-        discover the next step; humans created the whole scientific method to decide whether a small signal is real or noise
-        \ts{1}{3}{21:27}\ts{1}{3}{23:12}.
+  \item \textbf{Tiny signals.} Newtonian physics predicts the motion in the solar system very accurately, with
+        a small discrepancy for Mercury \ts{1}{3}{21:27}\ts{1}{3}{21:48}, which general relativity corrects with
+        the effects of warping, one of the great success stories of physics \ts{1}{3}{22:09}\ts{1}{3}{22:30}.
+        Yet Newton's law explains 99\% or 99.9\% of the motion, and the part explained by relativity is a tiny
+        rest: a model that minimises error will almost certainly pick Newton's second law and never discover the
+        next step \ts{1}{3}{22:51}\ts{1}{3}{23:12}.
 \end{enumerate}
-
 \begin{coursenote}[Erratum: the transit of Mercury]
 Brunton says ``transit of Mercury'' (the passage of Mercury in front of the Sun) \ts{1}{2}{17:47}\ts{1}{3}{21:48}. The
 discrepancy in question is another thing: the anomalous \emph{precession of Mercury's perihelion} (about 43 arcseconds
 per century not explained by Newtonian gravity).
 \end{coursenote}
+\flushside
 
+Humans, with logic, induction and the scientific method, have built whole processes to decide whether a very
+small signal is real or measurement noise, and then to probe the physics behind it \ts{1}{3}{23:32}. This is
+very hard for machine learning: when something fundamental is washed out by a much bigger signal, human
+guidance remains important \ts{1}{3}{23:53}.
 \begin{history}[Le Verrier, Newcomb, Einstein]
 U.~Le Verrier showed in 1859 that the perihelion of Mercury advances faster than Newtonian perturbations by the other
 planets allow; S.~Newcomb's refined value (1882) is about 43 arcseconds per century. A.~Einstein explained it with
@@ -501,32 +596,46 @@ general relativity in November 1915, his first test of the theory.\par
 \end{history}
 
 \begin{aside}[Galileo, Aristotle and the beach ball]
-Brunton \ts{1}{3}{24:14}\ts{1}{3}{25:56}: if you drop a bowling ball and a beach ball, they fall at different
-rates, because the drag coefficient, a complicated function of velocity, is not in the constant-gravity model.
-Galileo (strategically, with human insight) used dense objects to neglect that. With light objects, Aristotle's
-model, in which motion depends on density, fits the data better. Moral: a machine does not ignore any part of the
-data unless it is helped, and the choice of what to ignore is human. (The tale of the Tower of Pisa is
-probably a legend, first told by Viviani; Galileo's documented work used inclined planes.)
+A favourite story of Brunton, who has written on it with Nathan Kutz (see also \cref{ch:discrepancy}): Galileo
+drops two spheres of different density and they land together \ts{1}{3}{24:14}. But if you drop a bowling ball
+and a beach ball, they fall at different rates, because the drag coefficient, a complicated function of
+velocity (a NASA diagram), is not in the constant-gravity model \ts{1}{3}{24:54}\ts{1}{3}{25:15}. Galileo
+(strategically, with human insight) used dense objects to neglect that \ts{1}{3}{25:35}. With light objects,
+Aristotle's model, in which motion depends on density, fits the data better, which is why he came up with it
+(a whiffle ball and a baseball do behave differently) \ts{1}{3}{25:56}\ts{1}{3}{26:16}. When collecting data,
+ask what you want to model and what is a confounding factor; the extra physics may itself be an opportunity for
+machine learning. A machine does not ignore any part of the data unless it is guided, and the choice of what to
+ignore has always been human \ts{1}{3}{26:36}. (The tale of the Tower of Pisa is probably a legend, first told
+by Viviani; Galileo's documented work used inclined planes.)
 \end{aside}
+\flushside
 
 \subsection{Hidden variables}
-In most systems we cannot measure all the variables: the brain, the flow around a wing in flight. Machine learning
-can help fill in the gaps \ts{1}{3}{26:57}. Example: of the Lorenz system $(x,y,z)$ only $x(t)$ is measured; dynamical
-systems theory says when the full state can be recovered (time-delay embedding), and a custom neural network can
-learn the coordinate transformation and a simple differential equation on it \ts{1}{3}{28:19}\ts{1}{3}{29:42}
-\ts{1}{3}{30:02}. The slides are \emph{Time delay coordinates \& latent variables} (the three Lorenz time series
+In most systems we cannot measure all the variables, yet must build models and decide, as in a game of poker
+\ts{1}{3}{27:18}: the hidden states of a brain in which one tries to prevent seizures, the flow around a wing in
+flight \ts{1}{3}{27:38}. Machine learning can help fill in the gaps \ts{1}{3}{26:57}. Example: of the Lorenz system $(x,y,z)$ only $x(t)$ is measured; dynamical
+systems theory \ts{1}{3}{28:19}{} says when something at least qualitatively similar to the full system can be recovered
+from the partial measurements (time-delay embedding) and when not, which guides when to try machine learning
+\ts{1}{3}{28:39}\ts{1}{3}{29:00}; a custom neural network can
+learn the coordinate transformation and a simple differential equation on it \ts{1}{3}{29:42}
+\ts{1}{3}{30:02}. Most of the time there are many hidden variables, and one still needs good models and
+predictions \ts{1}{3}{30:23}. The slides are \emph{Time delay coordinates \& latent variables} (the three Lorenz time series
 $x,y,z$, of which only $x$ is kept; Brunton, Brunton, Proctor, Kaiser, Kutz, \emph{Nature Communications} 2017, i.e.\ HAVOK) and
 \emph{Discovering governing equations with deep delay autoencoders} (Bakarji, Champion, Kutz, Brunton), which shows the
 learned latent trajectory and a polynomial model $\dot z_i=\sum c\,z_1^a z_2^b z_3^c\dots$ with sparse
 coefficients. (The autoencoder lecture is \cref{ch:autoencoders}.)
 
-\subsection{Data for digital twins: multi-fidelity and active learning}
-Data come with different cost and fidelity: rough low-fidelity simulations for rapid design, a few
+\subsection{Data for digital twins: multi-fidelity and active learning}\label{sec:twin-data}
+Digital twins (\cref{sec:digital-twin}), one of the main industrial motivations, rest on real-world data: these
+are the lifeblood of the models \ts{1}{3}{30:43}\ts{1}{3}{31:03}. Data come with different cost and fidelity: rough low-fidelity simulations for rapid design, a few
 high-fidelity ones, laboratory tests to calibrate them, finally the real aircraft. The curated data feed the machine
 learning model that is the digital twin \ts{1}{3}{31:24}\ts{1}{3}{32:06}. Better still is to close the loop: the twin
 estimates its own \emph{uncertainty} at each design input, and if the design is promising but uncertain it asks for
-more data, at the right fidelity: \emph{active learning} \ts{1}{3}{32:46}\ts{1}{3}{33:28}. The result is lower cost
-\emph{and} lower error. In practice stages 1 and 2 are iterated: sometimes you have data and must find a problem,
+more data, at the right fidelity: \emph{active learning} \ts{1}{3}{32:46}\ts{1}{3}{33:28}. Sometimes one only
+inherits a static data set, e.g.\ collected by a predecessor; but when designing a new system it pays to be
+able to query simulations and experiments of different fidelity \ts{1}{3}{33:48}, which is cheaper, faster and
+performs better \ts{1}{3}{34:29}. The result is lower cost
+\emph{and} lower error \ts{1}{3}{34:50}. In practice stages 1 and 2 are iterated: sometimes you have data and must find a problem,
 sometimes a problem and must find data, most often both \ts{1}{3}{35:10}.
 
 \begin{exercise}[Rare events]\label{ex:rare}
@@ -543,11 +652,25 @@ improve its chances.
 
 % ------------------------------------------------------------------
 \section*{What comes next}
-\ts{1}{1}{43:57}\ts{1}{1}{44:18}\ts{1}{3}{35:52}{} The overview video announces, after the five stages, modules on
-digital twins, benchmark systems (the analogue of ImageNet for dynamics and control, from static data sets to
-interactive simulations and real laboratory equipment \ts{1}{1}{42:12}\ts{1}{1}{43:37}), and on architectures:
-ResNets and U-Nets, Fourier neural operators, SINDy and symbolic regression, PINNs, DeepONets \ts{1}{1}{44:18}.
-\Cref{ch:architecture} covers the stages 3--5 in the lectures that follow.
+After the five stages the overview video previews the rest of the series:
+\begin{enumerate}
+  \item \textbf{Applications and case studies}: fluid flows and turbulence; shape optimisation of a wing with
+        the right lift over drag and structure \ts{1}{1}{38:03}. This is a big multi-objective optimisation, and
+        training a model is one too, so the two go together \ts{1}{1}{38:46}. Also composites and alloys, with a
+        very high-dimensional design space \ts{1}{1}{39:06}, digital twins, robotics and autonomy
+        \ts{1}{1}{39:28}, climate and weather \ts{1}{1}{40:09}.
+  \item \textbf{Digital twin engineering}, a short course (\cref{sec:digital-twin}) \ts{1}{1}{41:10}.
+  \item \textbf{Benchmark systems}. Much of the progress on images and language came from good benchmark
+        problems and data sets, which let researchers concentrate on the algorithms \ts{1}{1}{42:12}; dynamics and
+        control, physics and engineering need the same \ts{1}{1}{42:33}. From static data sets of simulated or
+        experimental systems \ts{1}{1}{42:53}{} to interactive simulations where the model controls the fluid and
+        closes the loop \ts{1}{1}{43:16}, and ideally real laboratory equipment \ts{1}{1}{43:37}. What must a
+        benchmark have, how are models tested, is there a ground truth \ts{1}{1}{43:57}?
+  \item \textbf{Architectures} and their loss functions: ResNets and U-Nets, Fourier neural operators, SINDy and
+        symbolic regression, PINNs, DeepONets and more \ts{1}{1}{44:18}\ts{1}{1}{44:39}, with whole videos on how
+        to train and code them and where they work \ts{1}{1}{45:00}.
+\end{enumerate}
+\Cref{ch:architecture} covers the stages 3--5 in the lectures that follow \ts{1}{3}{35:52}.
 
 \begin{keyconcepts}
 \keyquestions
