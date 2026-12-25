@@ -231,6 +231,18 @@ and whose prediction at a later time is obtained with a numerical ODE solver.
 
 \subsection{The residual network is an Euler step}\label{sec:resnet-euler}
 
+The ResNet of 2015 copies the input across and models the difference between output and input, a simple idea that
+allowed much deeper networks which do not forget their input \ts{7}{2}{2:04}\ts{7}{2}{2:25}\ts{7}{2}{2:45}. Written out,
+\cref{eq:residual} is, for anyone who has done scientific computing, the textbook Euler integrator of
+$\dot{\vb x}=\vb f(\vb x)$ with time step one \ts{7}{2}{3:05}\ts{7}{2}{3:26}. Euler with large steps is a poor way to
+integrate, but it is an analogy to improve on: what the ResNet learns can be seen as a vector field stepped forward in
+time \ts{7}{2}{3:47}\ts{7}{2}{4:08}. Euler integration is quick and dirty, prone to instability, with large errors, the
+worst way to carry a particle through a vector field; Brunton has lectures on the alternatives
+\ts{7}{2}{4:08}\ts{7}{2}{4:29}\ts{7}{2}{4:49}. If ResNets are so successful with it, a better integrator might do even
+better: instead of the discrepancy of one large step $\vb x_k\mapsto\vb x_{k+1}$, model the vector field itself, very
+accurately, and integrate it with a better scheme, training on the data points
+\ts{7}{2}{4:49}\ts{7}{2}{5:11}\ts{7}{2}{5:31}\ts{7}{2}{5:51}.
+
 \begin{definition}[New concepts: residual block, skip connection]\label{def:residual}
 A \emph{residual block} adds its input to the output of a network,
 \begin{equation}\label{eq:residual}
@@ -247,18 +259,6 @@ $\vb x_{k+1}=\vb x_k+\Delta t\,\vb f(\vb x_k)$; its error over a fixed time is o
 schemes (after C.~Runge and M.~W.~Kutta) evaluate $\vb f$ at intermediate points and combine the slopes; the errors of
 the usual second- and fourth-order ones are of order $\Delta t^2$ and $\Delta t^4$.
 \end{definition}
-
-The ResNet of 2015 copies the input across and models the difference between output and input, a simple idea that
-allowed much deeper networks which do not forget their input \ts{7}{2}{2:04}\ts{7}{2}{2:25}\ts{7}{2}{2:45}. Written out,
-\cref{eq:residual} is, for anyone who has done scientific computing, the textbook Euler integrator of
-$\dot{\vb x}=\vb f(\vb x)$ with time step one \ts{7}{2}{3:05}\ts{7}{2}{3:26}. Euler with large steps is a poor way to
-integrate, but it is an analogy to improve on: what the ResNet learns can be seen as a vector field stepped forward in
-time \ts{7}{2}{3:47}\ts{7}{2}{4:08}. Euler integration is quick and dirty, prone to instability, with large errors, the
-worst way to carry a particle through a vector field; Brunton has lectures on the alternatives
-\ts{7}{2}{4:08}\ts{7}{2}{4:29}\ts{7}{2}{4:49}. If ResNets are so successful with it, a better integrator might do even
-better: instead of the discrepancy of one large step $\vb x_k\mapsto\vb x_{k+1}$, model the vector field itself, very
-accurately, and integrate it with a better scheme, training on the data points
-\ts{7}{2}{4:49}\ts{7}{2}{5:11}\ts{7}{2}{5:31}\ts{7}{2}{5:51}.
 
 \subsection{Learning the vector field}
 
@@ -519,6 +519,10 @@ The schematic is an identity copy of the input plus whatever the network finds i
 \ts{7}{3}{3:28}. The standard block (\cref{fig:resblock}) is customisable, with other activations,
 normalisations or layers, but the basic recipe is: convolution, normalisation, activation, convolution, normalisation,
 add $\vb x$ back, and a final ReLU \ts{7}{3}{3:49}\ts{7}{3}{4:09}\ts{7}{3}{4:29}.
+\begin{coursenote}[The final ReLU]
+With the ReLU after the sum the standard block computes ReLU(x + f(x)), not x + f(x): the analogy with an Euler step is
+exact only without it (our remark).
+\end{coursenote}
 
 \begin{nfigure}
 \begin{tikzpicture}[>=Stealth, lay/.style={draw=defcol, thick, fill=defcol!12, minimum height=1.5cm, minimum width=0.55cm,
@@ -533,11 +537,6 @@ add $\vb x$ back, and a final ReLU \ts{7}{3}{3:49}\ts{7}{3}{4:09}\ts{7}{3}{4:29}
 \end{tikzpicture}
 \caption{The ResNet block of the slide (our redrawing).}\label{fig:resblock}
 \end{nfigure}
-
-\begin{coursenote}[The final ReLU]
-With the ReLU after the sum the standard block computes ReLU(x + f(x)), not x + f(x): the analogy with an Euler step is
-exact only without it (our remark).
-\end{coursenote}
 
 \begin{definition}[New concepts: stride, padding, batch normalisation]\label{def:conv}
 A convolutional layer slides a filter of width $k$ over its input. The \emph{stride} $s$ is the step of the slide, the
@@ -574,16 +573,16 @@ that vanishing gradients are unlikely to be the cause, batch normalisation keepi
 very slow convergence.
 \end{coursenote}
 
+\begin{exercise}[Plain against residual]\label{ex:jacobians}
+Scalar layers, $L$ of them, each with derivative $f'=\varepsilon$ small. Compare the derivative of the output with respect
+to the input for $x_{k+1}=f(x_k)$ and for $x_{k+1}=x_k+f(x_k)$. What changes if $\varepsilon=1/L$?
+\end{exercise}
+
 \begin{intuition}[A path for the gradient]
 Our remark. The Jacobian of a residual block is $I+\partial\vb f/\partial\vb x$. The product over many blocks contains
 the identity, so that a signal or a gradient can cross the whole network even where the $\vb f$ do little. With
 $\vb f\approx0$ a block is the identity: adding blocks need not make the network worse.
 \end{intuition}
-
-\begin{exercise}[Plain against residual]\label{ex:jacobians}
-Scalar layers, $L$ of them, each with derivative $f'=\varepsilon$ small. Compare the derivative of the output with respect
-to the input for $x_{k+1}=f(x_k)$ and for $x_{k+1}=x_k+f(x_k)$. What changes if $\varepsilon=1/L$?
-\end{exercise}
 
 The block above keeps the size, for image-to-image tasks. For classification one goes from a large image to a small set
 of features: set the stride to two and double the convolutional filters, halving the spatial dimension while doubling the
@@ -672,7 +671,7 @@ benefits are large, and the connection with differential equations is useful to 
   (\cref{def:nif}).
   \keyconcept{Latent form} With only the last layer parametrised, $u\approx\sum_ia_i(t)\phi_i(\vb x)$
   (\cref{eq:nif-last-layer}).
-  \keyconcept{Residual block} $\vb x_{k+1}=\vb x_k+\vb f(\vb x_k)$ (\cref{def:residual}); a stable way to build depth
+  \keyconcept{Residual block} $\vb x_{k+1}=\vb x_k+\vb f(\vb x_k)$ (\cref{def:residual}); what makes great depth trainable
   (\cref{sec:resnet}).
   \keyconcept{Integrators} Euler, Runge--Kutta (\cref{def:euler-rk}), midpoint as a network (\cref{eq:midpoint}).
   \keyconcept{Neural ODE} $\dot{\vb x}=\vb f_{\boldsymbol\theta}$ fitted through a solver (\cref{eq:node-loss}); irregular
