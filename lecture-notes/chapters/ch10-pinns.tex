@@ -444,7 +444,7 @@ says nothing about the intrinsic one.}\label{fig:hairpin}
 \end{nfigure}
 
 \paragraph{The examples.} The first slide of this part shows a coil: the eigenfunctions $v_1,v_{10},v_{100}$, and the
-geodesic distance from a point as exact solution, plain PINN and $\Delta$-PINN \ts{10}{1}{21:46}. The plain PINN
+geodesic distance from a point (the length of the shortest path along the surface) as exact solution, plain PINN and $\Delta$-PINN \ts{10}{1}{21:46}. The plain PINN
 misses the variations and predicts a nearly constant value, while the $\Delta$-PINN reproduces the solution (paper:
 normalised mean squared error $0.98$ against $3.7\times10^{-3}$, with the equation of geodesics below in the loss and 40
 data points).
@@ -463,7 +463,7 @@ with the plus sign heat would flow in, and a positive temperature with u = 1 on 
 the colour scale goes down to 0.4 (our check).
 \end{coursenote}
 
-A second example computes \emph{geodesics}, the shortest paths on a manifold, on the surface of a bunny (the Stanford
+Another example computes \emph{geodesics}, the shortest paths on a manifold, on the surface of a bunny (the Stanford
 bunny). On the sphere of the Earth, ``if you believe that the Earth is in fact a sphere'', the shortest path to
 Switzerland is an arc of great circle. There is a partial differential equation governing geodesics, which can be
 added as a loss, and with the Laplace--Beltrami eigenfunctions of the shape the solutions are obtained very accurately:
@@ -555,6 +555,7 @@ coefficients inside the loss that are raised to their target values, not the los
         segment; its prediction at the end of the segment is the initial condition of the next one, marching in time
         \ts{10}{1}{29:02}.
 \end{enumerate}
+\flushside
 
 All the code is available in PyTorch, and much work has gone into understanding when these networks train and
 generalise and how to make them robust. A vanilla PINN designed from scratch may work, but it may also run into the
@@ -611,7 +612,8 @@ The paper relates this to the shape of the front that is reached in practice (th
 \emph{apparent} Pareto front), which
 for $\kappa=1$ is concave at $M=0.2$, mixed at $M=1$ and convex at $M=5$. A weighted sum of two losses finds the points
 where a straight line of slope $-\alpha/(1-\alpha)$ first touches the set of attainable values; on a concave stretch
-these are only its ends (\cref{fig:fronts}, our remark).
+these are only its ends (\cref{fig:fronts}, our remark; the
+paper reads the shapes off log--log plots, while the straight-line argument holds on linear axes).
 \begin{coursenote}[Authors and versions]
 The slide cites Rohrhofer, Posch, Geiger, IEEE Access 2023. The figures are those of the first arXiv version (2021);
 the published version, "Data vs. physics: the apparent Pareto front of PINNs", has a fourth author, C. Goessnitzer.
