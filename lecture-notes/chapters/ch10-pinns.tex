@@ -342,11 +342,9 @@ axis, so the PINN is not extrapolating beyond the region on which it was trained
 where it was given the equation instead of measurements.
 
 \begin{exercise}[Try it: the oscillator]\label{ex:oscillator}
-Code the example yourself, as the lecture asks (the specification is ours). Choose $m,\gamma,k$ giving an underdamped
-motion and take about ten data points in the first third of the time window. Train a small network on the data alone,
-then with the residual of \cref{eq:damped} at collocation points over the whole window. Then vary the weight of the
-physics term, restrict the collocation points to the interval of the data, and note training times. Write down what
-you expect before each run.
+Write down what you expect, then code it, as the lecture asks (our specification): about ten data points in the first
+third of the window, a small network trained without and with the residual of \cref{eq:damped} at collocation points
+over the whole window.
 \end{exercise}
 
 % ==================================================================
