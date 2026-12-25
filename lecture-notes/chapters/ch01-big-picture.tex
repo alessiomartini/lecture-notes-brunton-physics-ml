@@ -246,11 +246,12 @@ simplicity of the model \ts{1}{1}{46:02}.
 \begin{example}[Model reduction of a fluid, in five stages]\label{ex:model-reduction}
 \ts{1}{1}{35:20}{} \emph{Problem:} replace an expensive fluid simulation by a simpler one that runs faster on a
 smaller computer. \emph{Data:} snapshots $X$ of the full numerical simulation (a cylinder wake in the slide)
-\ts{1}{1}{35:40}. The autoencoder is chosen because it goes from high to low dimension, with latent states
+\ts{1}{1}{35:40}.
+\emph{Architecture:} an autoencoder, chosen because it goes from high to low dimension, with latent states
 chosen so as to reconstruct the full state as well as possible; learning a differential equation for them is
 what ``model reduction'' means here \ts{1}{1}{36:00}: a simulation that runs much faster, perhaps in real time,
-and keeps most of the physics \ts{1}{1}{36:41}.
-\emph{Architecture:} $f(\vb x,\boldsymbol\theta)=f_3\circ f_2\circ f_1$, three networks with parameters
+and keeps most of the physics \ts{1}{1}{36:41}. In formulas,
+$f(\vb x,\boldsymbol\theta)=f_3\circ f_2\circ f_1$, three networks with parameters
 $\boldsymbol\theta_1,\boldsymbol\theta_2,\boldsymbol\theta_3$: the encoder $f_1(\vb x,\boldsymbol\theta_1)$ takes the
 high-dimensional state $\vb x$ to a low-dimensional $\vb z$, the network $f_2(\vb z,\boldsymbol\theta_2)$ gives the dynamics $\dot{\vb z}$
 in the latent space, and the decoder $f_3(\dot{\vb z},\boldsymbol\theta_3)$ maps back to $\dot{\vb x}$.
@@ -301,7 +302,7 @@ down: which data could help, which architectures suit them \ts{1}{2}{2:23}, what
 expensive, and how much there is; this can force a return to the problem statement, even after a model has been
 trained and turns out not to be useful as hoped, though much has been learnt \ts{1}{2}{2:44}\ts{1}{2}{3:04}.
 It is no different from designing experiments and numerical simulations for a new system or for a discovery
-\ts{1}{2}{3:25}. One starts with a hypothesis ("I can model the lift as a function of the wing shape"), gets
+\ts{1}{2}{3:25}. One starts with a hypothesis (``I can model the lift as a function of the wing shape''), gets
 the data, builds the model, sees whether it worked, and tweaks the experiment, often going back all the way to
 refine the problem statement \ts{1}{2}{3:47}\ts{1}{2}{4:07}. There is some trial and error, as in building a
 laboratory experiment or a simulation \ts{1}{2}{4:27}.
@@ -526,8 +527,8 @@ be trained on far less data. That is crucial for expensive experiments, where a 
         (an observation of Petros Koumoutsakos, from the review on machine learning for fluid dynamics written
         with Bernd Noack: Brunton, Noack, Koumoutsakos, \emph{Annu.\ Rev.\ Fluid Mech.}\ 52, 2020)
         \ts{1}{3}{9:22}. It can also improve the simulation with corrections learned from
-        experiments (a Quanser laboratory apparatus whose simulation was painstakingly matched to the real one
-        is shown) \ts{1}{3}{10:04}\ts{1}{3}{10:24}.
+        experiments (a laboratory apparatus, probably by Quanser as the captions say ``quaner'', whose simulation
+        was painstakingly matched to the real one is shown) \ts{1}{3}{10:04}\ts{1}{3}{10:24}.
 \end{enumerate}
 Questions to ask of the data: are there enough, are they rich in time, space and parameters, are they
 realistic? And if you model something already modelled (a simulation), its prejudices are baked into your model
@@ -613,8 +614,8 @@ by Viviani; Galileo's documented work used inclined planes.)
 \subsection{Hidden variables}
 In most systems we cannot measure all the variables, yet must build models and decide, as in a game of poker
 \ts{1}{3}{27:18}: the hidden states of a brain in which one tries to prevent seizures, the flow around a wing in
-flight \ts{1}{3}{27:38}. Machine learning can help fill in the gaps \ts{1}{3}{26:57}. Example: of the Lorenz system $(x,y,z)$ only $x(t)$ is measured; dynamical
-systems theory \ts{1}{3}{28:19}{} says when something at least qualitatively similar to the full system can be recovered
+flight \ts{1}{3}{27:38}. Machine learning can help fill in the gaps \ts{1}{3}{26:57}. Example: of the Lorenz system $(x,y,z)$ only $x(t)$ is measured \ts{1}{3}{28:19}; dynamical
+systems theory says when something at least qualitatively similar to the full system can be recovered
 from the partial measurements (time-delay embedding) and when not, which guides when to try machine learning
 \ts{1}{3}{28:39}\ts{1}{3}{29:00}; a custom neural network can
 learn the coordinate transformation and a simple differential equation on it \ts{1}{3}{29:42}
@@ -654,8 +655,8 @@ improve its chances.
 \section*{What comes next}
 After the five stages the overview video previews the rest of the series:
 \begin{enumerate}
-  \item \textbf{Applications and case studies}: fluid flows and turbulence; shape optimisation of a wing with
-        the right lift over drag and structure \ts{1}{1}{38:03}. This is a big multi-objective optimisation, and
+  \item \textbf{Applications and case studies} \ts{1}{1}{38:03}: fluid flows and turbulence; shape optimisation
+        of a wing with the right lift over drag and structure \ts{1}{1}{38:25}. This is a big multi-objective optimisation, and
         training a model is one too, so the two go together \ts{1}{1}{38:46}. Also composites and alloys, with a
         very high-dimensional design space \ts{1}{1}{39:06}, digital twins, robotics and autonomy
         \ts{1}{1}{39:28}, climate and weather \ts{1}{1}{40:09}.

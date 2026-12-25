@@ -13,7 +13,7 @@
 - [x] Cap. 5: discrepancy modeling (video 15), con fotogrammi delle slide
 - [x] Cap. 1: due coppie di commenti PDF sovrapposti: "Digital twin" è ora una sottosezione del testo (1.4.3), l'errata su Mercurio è staccata dalla nota History
 - [x] Cap. 1: copertura ricontrollata sulle trascrizioni (video 1-3)
-- [ ] Cap. 1: controllare sulle slide il nome Quanser e il paper di Vinuesa (video 2 @ 35:41, video 3 @ 10:04): YouTube ha rifiutato lo scaricamento (errore 429)
+- [ ] Cap. 1: controllare sulle slide il nome Quanser (video 3 @ 10:04) e il paper di Vinuesa (video 2 @ 35:41): YouTube ha rifiutato lo scaricamento (errore 429)
 - [x] Cap. 6: Hamiltonian e Lagrangian NN (video 16-17), con fotogrammi delle slide
 - [x] Cap. 7: NIF, Neural ODE, ResNet (video 18, 19, 21), con fotogrammi delle slide
 - [x] Cap. 8: symbolic regression PySR (video 20), con fotogrammi delle slide
