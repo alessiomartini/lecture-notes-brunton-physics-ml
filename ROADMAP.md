@@ -18,7 +18,7 @@
 - [x] Cap. 9: operator learning FNO e DeepONet (video 22-23), con fotogrammi delle slide
 - [x] Cap. 10: PINN (video 24), con fotogrammi delle slide
 - [ ] Edizione del libro: il PDF in Dropbox si chiama "(2nd ed)" ma è la prima edizione (2019). Box Sources del cap. 6 corretto ("1st ed., 2019"); restano: procurare la seconda edizione o rinominare il file, e correggere il nome in `CLAUDE.md`
-- [ ] Appendice "Pseudo-exam and second reading" per gli esercizi lunghi (oltre 15-20 min): candidati l'esercizio di codice sull'oscillatore (cap. 10) e quello HNN sul doppio pendolo (cap. 6), da decidere
+- [x] Appendice "Pseudo-exam and second reading": esercizi di codice dei cap. 6 (HNN, doppio pendolo) e 10 (oscillatore)
 - [x] Cap. 1: fotogrammi letti, formule corrette, riferimenti al libro (indice)
 - [ ] Leggere le sezioni del libro citate nel box Reading del cap. 1 per eventuali integrazioni
 
@@ -38,6 +38,7 @@
 - Errata di Brunton annotata nel cap. 1: "transit of Mercury" è in realtà la precessione del perielio.
 
 ## Log
+- 2026-12-26: i due esercizi lunghi (cap. 6 e 10) spostati in appendice, con una domanda breve nel testo (scritta da noi).
 - 2026-12-26: controllo dei contenuti del cap. 9: formule, teorema e tabelle corretti; corretti l'anno del paper sui neural operator (JMLR 24, 2023) e "stacked/unstacked" (due versioni della rete, non del paper); precisati l'errore 8^T del pendolo e il conteggio dei modi nell'esercizio.
 - 2026-12-26: cap. 10 scritto (video 24), libro completo (10 capitoli, 24 video). Aggiunte nostre, non del video: definizioni (differenziazione automatica e punti di collocazione, rigidità, assimilazione dati con Kalman e 4D-Var, derivata frazionaria, operatore di Laplace-Beltrami, curriculum e sequence-to-sequence), residui scritti, figure ridisegnate o schematiche, 6 esercizi (quello sull'oscillatore con specifica nostra, senza codice). Dai paper (arXiv 1711.10561, 1808.04327, 1811.08967, 2209.03984, 2109.01050, 2105.00862v1): forma originale della loss, esempio dell'aneurisma, formula di Grünwald-Letnikov, dettagli dei Delta-PINN, problema di convezione, sistema del fronte di Pareto. Note a margine (controlli nostri): aneurisma e non trombosi; 620 e 12450 sono i contatori dei fotogrammi; segno della condizione convettiva sulla slide; il drago è una regressione senza fisica; sede dei Delta-PINN (Eng. Appl. Artif. Intell. 2024, slide: ICLR 2023); nel curriculum crescono i coefficienti della PDE e non il peso; direzione dell'effetto del peso; quale estremo di alpha è il dato; quarto autore del paper sul fronte di Pareto.
 - 2026-12-25: controllo dei contenuti del cap. 8: formule, tabelle e figure corrette; precisati il ciclo di PySR (figura semplificata rispetto allo pseudocodice del paper) e il pendolo di lunghezza 1 nell'esercizio sugli invarianti.

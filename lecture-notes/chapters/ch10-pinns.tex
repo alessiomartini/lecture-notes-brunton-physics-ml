@@ -341,10 +341,10 @@ Note what ``the future'' means here (our remark): the slide marks the points of 
 axis, so the PINN is not extrapolating beyond the region on which it was trained; it is extending the data into a region
 where it was given the equation instead of measurements.
 
-\begin{exercise}[Try it: the oscillator]\label{ex:oscillator}
-Write down what you expect, then code it, as the lecture asks (our specification): about ten data points in the first
-third of the window, a small network trained without and with the residual of \cref{eq:damped} at collocation points
-over the whole window.
+\begin{exercise}[What the physics loss adds]\label{ex:oscillator-predict}
+A small network sees about ten data points in the first third of the motion. Before running anything, sketch what you
+expect it to predict over the whole window without and with the residual of \cref{eq:damped} at collocation points, and
+say why. (Coding it is \cref{ex:oscillator}.)
 \end{exercise}
 
 % ==================================================================
