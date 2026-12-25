@@ -65,8 +65,8 @@ $\mathcal H(q,p)$, the Hamiltonian (after W.~R.~Hamilton), such that
   \dot q=\pdv{p}{\mathcal H},\qquad \dot p=-\pdv{q}{\mathcal H}.
 \end{equation}
 With $z=(q,p)$ this reads $\dot z=J\,\nabla_z\mathcal H$, $J=\begin{pmatrix}0&I\\-I&0\end{pmatrix}$. The antisymmetry of
-$J$ is the \emph{symplectic structure} (the word was introduced by Hermann Weyl as a Greek analogue of ``complex'', in
-the sense of intertwined). Variables $(q,p)$ in which the equations take this form are \emph{canonical coordinates};
+$J$ is the \emph{symplectic structure} (the word was introduced by Hermann Weyl as a Greek analogue of ``complex'').
+Variables $(q,p)$ in which the equations take this form are \emph{canonical coordinates};
 $p$ is the momentum \emph{conjugate} to $q$.
 \end{definition}
 
@@ -128,8 +128,8 @@ by construction, and so are much more likely to conserve energy (R.~Ruth, \emph{
 CERN-LEP/TH/83-14; H.~Yoshida, \emph{Construction of higher order symplectic integrators}, Phys.\ Lett.~A~150, 1990)
 \ts{6}{1}{8:58}\ts{6}{1}{9:20}\ts{6}{1}{9:40}.
 \begin{coursenote}[Date of Ruth's paper]
-Brunton says ``1988 I think'' for the first of the two papers; the report number on the slide, CERN-LEP/TH/83-14, is from
-1983.
+The captions have ``1988 I think'' for the first of the two papers (possibly a mis-hearing); the report number on the
+slide, CERN-LEP/TH/83-14, is from 1983.
 \end{coursenote}
 
 \begin{exercise}[Explicit against symplectic Euler]\label{ex:euler}
@@ -193,8 +193,8 @@ equal $\partial\mathcal H/\partial p$, and $\dot p$ should equal $-\partial\math
 The paper has the squared norms (the slide omits the squares); the targets $dq/dt$, $dp/dt$ are analytic derivatives
 when available and finite differences otherwise (paper).
 \begin{coursenote}[The sign in the loss]
-Brunton says that the loss on the slide also misses a minus sign. The signs printed in the loss, minus in the first term
-and plus in the second, are already right; the missing one is in the equation for dp/dt above it.
+The signs printed in the loss (minus in the first term, plus in the second) are right; the missing minus is in the
+equation for dp/dt, to which Brunton returns here.
 \end{coursenote}
 
 So instead of learning $\dot q$ and $\dot p$ directly, one learns an intermediate function, essentially the total (or
@@ -340,7 +340,7 @@ although it too obeys Euler--Lagrange equations. The point is the parallel betwe
 modelling (\cref{sec:integrators}) \ts{6}{2}{6:53}\ts{6}{2}{7:14}\ts{6}{2}{7:36}. The same figure, \cref{fig:drift}: energy
 should be 60 throughout, ODE45 diverges and blows up, which one does not want from a conserved quantity
 \ts{6}{2}{7:36}\ts{6}{2}{7:56}\ts{6}{2}{8:16}. Variational integrators, built on the Euler--Lagrange structure of a given
-Lagrangian, keep it much more constant (the pink curve). They are used all over scientific computing, for instance for
+Lagrangian, keep it much more constant (pink on the slide, dashed in \cref{fig:drift}). They are used all over scientific computing, for instance for
 the chaotic motion of planets, asteroids and moons over 500 years
 \ts{6}{2}{8:16}\ts{6}{2}{8:37}\ts{6}{2}{8:57}\ts{6}{2}{9:18}. The same holds for networks: bake the structure in, and
 conserved quantities and symmetries have a much better chance to survive \ts{6}{2}{9:18}\ts{6}{2}{9:38}.
@@ -362,7 +362,7 @@ The modern counterpart: instead of learning the differential equation for the st
 $(\theta,\dot\theta)$, learn a Lagrangian with a network, take the necessary partial derivatives by automatic
 differentiation, and ask in the loss that the Euler--Lagrange equations be satisfied
 \ts{6}{2}{10:41}\ts{6}{2}{11:01}\ts{6}{2}{11:22}. The authors compare with several strong alternatives: a plain network, the
-neural ODE, the Hamiltonian network and others (\cref{tab:lnn-compare}), with key benefits over the last, the closest idea
+neural ODE, the Hamiltonian network and others (\cref{tab:lnn-compare}), with key benefits over the Hamiltonian network, the closest idea
 \ts{6}{2}{11:22}\ts{6}{2}{11:43}.
 
 \begin{center}
@@ -456,8 +456,8 @@ and this expression \ts{6}{2}{15:10}\ts{6}{2}{15:31}: if it is small, the Euler-
   \mathcal L_\theta .
 \end{equation}
 \begin{coursenote}[Which derivative enters the loss]
-In the captions and in places in the speech it is $\dot q$ minus the expression; it must be the acceleration $\ddot q$, as
-in the slide formula and the paper.
+The captions print ``Q dot'' minus the expression; it must be the acceleration $\ddot q$, as in the slide formula and the
+paper.
 \end{coursenote}
 
 So one chooses an architecture (learn $\mathcal L$) and adds a loss that asks for the Euler--Lagrange equations, with all
@@ -510,7 +510,7 @@ on GitHub \ts{6}{2}{17:56}; the term with the inverse could have been a real mes
 \end{enumerate}
 
 On the double pendulum (masses and lengths 1, $600\,000$ random initial conditions) the paper reports similar final losses
-for the Lagrangian and baseline networks, $7.3$ and $7.4\times10^{-2}$, but a very different energy: over 40 initial
+for the Lagrangian and baseline networks, $(7.3$ and $7.4)\times10^{-2}$, but a very different energy: over 40 initial
 conditions and 100 steps, the mean discrepancy from the true energy is $0.4\%$ of the maximum potential energy against
 $8\%$ for the baseline. A similar loss does not mean similar physics.
 
@@ -549,7 +549,7 @@ $q_1-q_2$, the sum $p_1+p_2$ is conserved.
 \keyquestions
 \begin{enumerate}[1.]
   \item Write Hamilton's equations. What does the baseline network learn, and what does a Hamiltonian network learn?
-  \item Why does a generic integrator lose energy, and what do symplectic and variational integrators preserve?
+  \item Why does the energy drift with a generic integrator, and what do symplectic and variational integrators preserve?
   \item Write the loss of the Hamiltonian network. Where is the physics: in the loss or in the architecture?
   \item What can a Hamiltonian network not represent on a real pendulum?
   \item Derive $\ddot q$ from a Lagrangian. Which derivatives does automatic differentiation have to provide?
