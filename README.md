@@ -7,7 +7,8 @@ Same layout as the other lecture notes (see `lecture-notes-brunton-dynamical-sys
 course notes and history as PDF comments, `\ts{chapter}{video}{m:ss}` tags that link to the video at that second.
 
 ## Status
-Chapters 1-5 (videos 1-15: the five stages, autoencoders, SINDy, discrepancy modelling) are written and built. Video 11
+Chapters 1-6 (videos 1-17: the five stages, autoencoders, SINDy, discrepancy modelling, Hamiltonian and
+Lagrangian networks) are written and built. Video 11
 has no captions, so its section reports only the slides. Plan of the other chapters: `ROADMAP.md`. Playlist index: `sources/playlist.md`.
 
 ## Layout

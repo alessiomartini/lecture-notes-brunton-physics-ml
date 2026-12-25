@@ -35,7 +35,6 @@ Bernoulli, Newton, Euler, Lagrange and Hamilton, and Hamiltonian dynamics in its
 old \ts{6}{1}{1:03}\ts{6}{1}{1:24}\ts{6}{1}{1:45}. It describes many mechanical systems, such as the double pendulum
 of the slide, and also idealised flows: in incompressible irrotational flow the stream function is a Hamiltonian
 \ts{6}{1}{1:45}\ts{6}{1}{2:05}\ts{6}{1}{2:26}.
-
 \begin{coursenote}[Stream function]
 Our remark: irrotationality is not needed. In any two-dimensional incompressible flow the particle paths obey Hamilton's
 equations with the stream function as Hamiltonian (exercise below).
@@ -100,7 +99,7 @@ too, and whether an asteroid will pass near the Earth in 300 years needs integra
     \addplot[thick,notecol!90!black] coordinates {(0,60) (25,60)};
     \addplot[thick,thmcol] coordinates {(0,60) (2,60) (2.2,61.8) (3,62.15) (6,62.2) (10,62.45) (13,62.5) (13.5,62.75)
       (16.7,62.7) (17,63.1) (20.3,63.7) (20.4,64.45) (23,64.6) (25,64.95)};
-    \addplot[intucol,dashed] coordinates {(0,60) (4,60) (4.1,60.25) (4.2,60) (10,60) (10.1,60.6) (10.2,60) (17,60)
+    \addplot[thick,intucol,dashed] coordinates {(0,60) (4,60) (4.1,60.25) (4.2,60) (10,60) (10.1,60.6) (10.2,60) (17,60)
       (17.1,60.45) (17.2,60) (24,60) (24.1,60.4) (24.2,60) (25,60)};
     \legend{benchmark,ODE45,variational}
   \end{axis}
@@ -128,7 +127,6 @@ Using the structure numerically is decades old: the slide shows the papers that 
 by construction, and so are much more likely to conserve energy (R.~Ruth, \emph{A canonical integration technique},
 CERN-LEP/TH/83-14; H.~Yoshida, \emph{Construction of higher order symplectic integrators}, Phys.\ Lett.~A~150, 1990)
 \ts{6}{1}{8:58}\ts{6}{1}{9:20}\ts{6}{1}{9:40}.
-
 \begin{coursenote}[Date of Ruth's paper]
 Brunton says ``1988 I think'' for the first of the two papers; the report number on the slide, CERN-LEP/TH/83-14, is from
 1983.
@@ -150,6 +148,10 @@ in the right combination, satisfy Hamilton's equations (\cref{fig:hnn}) \ts{6}{1
 version is what a neural ODE would do; baking the structure in should give better energy conservation and clean
 conservative phase portraits from noisier data. The idea is simple and powerful
 \ts{6}{1}{10:42}\ts{6}{1}{11:03}\ts{6}{1}{11:26}.
+\begin{coursenote}[Signs in the slide diagram]
+The slide labels the outputs of the gradient under (q, p) as ($\dot p$, $-\dot q$). By Hamilton's equations the gradient
+of H is ($-\dot p$, $\dot q$), so the labels have the opposite sign (our check).
+\end{coursenote}
 
 \begin{nfigure}
 \begin{tikzpicture}[>=Stealth, box/.style={draw, thick, rounded corners, minimum height=0.8cm, minimum width=1.5cm, align=center},
@@ -170,16 +172,10 @@ conservative phase portraits from noisier data. The idea is simple and powerful
 $p=m\dot q$).}\label{fig:hnn}
 \end{nfigure}
 
-\begin{coursenote}[Signs in the slide diagram]
-The slide labels the outputs of the gradient under (q, p) as ($\dot p$, $-\dot q$). By Hamilton's equations the gradient
-of H is ($-\dot p$, $\dot q$), so the labels have the opposite sign (our check).
-\end{coursenote}
-
 Here $q$ are generalised positions, such as the angle of a pendulum, and $p$ the generalised momenta associated with
 them: the moment of inertia times $\dot\theta$ for the pendulum, the mass times $\dot q$ for the mass on a spring
 \ts{6}{1}{11:26}\ts{6}{1}{11:46}. For the dynamics to be Hamiltonian they must have the structure of \cref{eq:hamilton},
 with its minus sign \ts{6}{1}{12:08}\ts{6}{1}{12:28}.
-
 \begin{coursenote}[Errata of the slide: Hamilton's equations]
 The slide prints dq/dt = dH/d$\dot p$ and dp/dt = dH/d$\dot q$. Brunton corrects the missing minus sign aloud. The
 derivatives must also be with respect to p and q, not $\dot p$ and $\dot q$ (our correction, also for the loss).
@@ -196,7 +192,6 @@ equal $\partial\mathcal H/\partial p$, and $\dot p$ should equal $-\partial\math
 \end{equation}
 The paper has the squared norms (the slide omits the squares); the targets $dq/dt$, $dp/dt$ are analytic derivatives
 when available and finite differences otherwise (paper).
-
 \begin{coursenote}[The sign in the loss]
 Brunton says that the loss on the slide also misses a minus sign. The signs printed in the loss, minus in the first term
 and plus in the second, are already right; the missing one is in the equation for dp/dt above it.
@@ -370,7 +365,8 @@ differentiation, and ask in the loss that the Euler--Lagrange equations be satis
 neural ODE, the Hamiltonian network and others (\cref{tab:lnn-compare}), with key benefits over the last, the closest idea
 \ts{6}{2}{11:22}\ts{6}{2}{11:43}.
 
-\begin{nfigure}
+\begin{center}
+\expandafter\def\csname @captype\endcsname{table}
 \small
 \begin{tabularx}{\linewidth}{@{}Lccccc@{}}
 \toprule
@@ -384,7 +380,7 @@ Learns arbitrary Lagrangians & & & & & \checkmark\\
 \bottomrule
 \end{tabularx}
 \caption{The comparison table of the slide (Cranmer et al.).}\label{tab:lnn-compare}
-\end{nfigure}
+\end{center}
 
 \emph{DeLaN} (Deep Lagrangian Networks, Lutter et al.\ 2019) also learns a Lagrangian, but assumes a kinetic energy
 $T=\dot q^{T}M(q)\,\dot q$ with $M$ positive definite, good for rigid bodies and robotics, not for a charged particle in a
@@ -419,12 +415,11 @@ would you need to know to prepare the training data of a Hamiltonian network fro
 The paper's second test: a particle in a uniform potential, where the momentum is not $\dot q$ times the mass. A
 Hamiltonian network given $(q,\dot q)$ fails; a Lagrangian network with the same variables is as accurate as a Hamiltonian
 one given canonical coordinates.
-\end{application}
-
 \begin{coursenote}[The relativistic Lagrangian of the paper]
 The paper writes L = $(1-\dot q^2)^{-1/2} - 1 + gq$. The textbook Lagrangian of special relativity (mass 1, c = 1) is
 $-\sqrt{1-\dot q^2} + gq$, with momentum $\gamma\dot q$ (our check).
 \end{coursenote}
+\end{application}
 
 \subsection{The equations}
 
@@ -434,7 +429,6 @@ action, one of the most fundamental and universal statements of physics: it hold
 relativity, classical mechanics, optics and electromagnetism \ts{6}{2}{13:47}\ts{6}{2}{14:08}. That is why Brunton loves
 Lagrangian dynamics: time and again, new fundamental forces and new viewpoints leave the principle unchanged, so the learned
 $\mathcal L$ should satisfy it \ts{6}{2}{14:08}\ts{6}{2}{14:28}\ts{6}{2}{14:49}.
-
 \begin{coursenote}[Least or stationary]
 Strictly the action of the physical path is stationary, not necessarily minimal; the paper says ``stationary (e.g.,
 minimum)''.
@@ -461,7 +455,6 @@ and this expression \ts{6}{2}{15:10}\ts{6}{2}{15:31}: if it is small, the Euler-
   \mathrm{Loss}=\bigl\|\ddot q-\ddot q_\theta\bigr\|,\qquad \ddot q_\theta=\text{right-hand side of \cref{eq:lnn-accel} with }
   \mathcal L_\theta .
 \end{equation}
-
 \begin{coursenote}[Which derivative enters the loss]
 In the captions and in places in the speech it is $\dot q$ minus the expression; it must be the acceleration $\ddot q$, as
 in the slide formula and the paper.
